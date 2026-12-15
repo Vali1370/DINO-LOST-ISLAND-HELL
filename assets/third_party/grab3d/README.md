@@ -1,18 +1,36 @@
 # Grab3D asset evaluation
 
-The CI pipeline downloads a curated set of CC0 GLB models from [Grab3D](https://grab3d.com/models/) into this folder during import and smoke testing.
+The CI pipeline uses Grab3D's documented, keyless JSON catalogue API:
 
-## Selected assets
+- Catalogue: https://grab3d.com/api/v1/models.json
+- Developer/API documentation: https://grab3d.com/developers/
+- Download URL format: https://grab3d.com/dl/<slug>/<file>
 
-- Dinosaurs: Spinosaurus, Brachiosaurus, Stegosaurus, Triceratops, Velociraptor, Realistic T-Rex, T-Rex and Low Poly T-Rex.
-- Environment: Jungle Tree, Fern and Rainforest.
-- The downloader prefers the **Light** GLB variant when the catalog offers one.
-- Exact URLs, variants, triangle/vertex counts, dimensions, rig state and animation clips are written to `asset-register.json` in the CI workspace.
+## Selected static dinosaurs
+
+The downloader fetches these verified catalogue slugs, preferring the **Light** GLB variant:
+
+- Spinosaurus
+- Brachiosaurus
+- Stegosaurus
+- Triceratops
+- Velociraptor
+- Realistic T-Rex
+- T-Rex
+- Low Poly T-Rex
+
+The downloader also scans the live catalogue for additional dinosaur-tagged models with a non-null `rigged` record and downloads up to eight rigged candidates into `rigged_candidates/`. Every selected model must report CC0-1.0. Exact source URLs, variants, dimensions, topology, skins and animation clips are recorded in `asset-register.json`.
 
 ## Gameplay compatibility
 
-The selected dinosaur models currently have **no rig and no animation clips**. Godot can import and render them, but they are not drop-in replacements for the moving enemies. Replacing the current animated enemy GLBs with these static meshes would make enemies slide/rotate as rigid statues and remove walk/run/roar animation. The CI smoke test therefore verifies their GLB import and renderable geometry without promoting them into the live enemy roster.
+The eight named Grab3D showcase dinosaurs are static poses without skeletons or animation clips. They are **not** substituted for moving enemies. Doing so would remove the existing Idle/Walk/Run/Roar animation and produce sliding statues. Godot smoke tests import each static GLB to verify that its materials and renderable geometry are usable.
 
-The low-poly T-Rex (about 4k triangles) may be evaluated later as a distant LOD. High-detail dinosaurs are better suited to static set pieces, turntable/cinematic shots or after proper skeletal rigging and animation have been authored and tested.
+A discovered rigged dinosaur candidate is not automatically promoted into the live roster. It must first pass GLB skin/animation checks, then Godot import and in-scene animation playback tests. Only a compatible model for a matching species can replace an existing enemy.
 
-All models are listed as **CC0-1.0** in Grab3D's per-model metadata. See https://grab3d.com/developers/ and the model-specific license field.
+## Mobile considerations
+
+The full versions contain 4K textures and hundreds of thousands of triangles. The downloader prefers each model's 1K Light variant. Even these are treated as showcase/reference assets until a mobile performance test justifies using them in active encounters.
+
+## License and provenance
+
+Grab3D marks the selected catalogue entries CC0-1.0. Each downloaded package includes its own `LICENSE.txt` and `manifest.json`; the catalogue record is retained in the generated asset register.
