@@ -23,3 +23,13 @@ Poly Haven environment model
 - Source: https://polyhaven.com/a/rock_face_01
 - License: CC0 1.0; free to use, modify and redistribute without attribution.
 - The build pipeline obtains the glTF and its dependent files through the public Poly Haven API.
+
+
+4K forest PBR materials (ambientCG)
+- Ground037: 4K JPG ground albedo, normal and roughness maps.
+- Rock064: 4K JPG mossy rock albedo, normal and roughness maps.
+- Bark016: 4K JPG bark albedo, normal and roughness maps; used by procedural tree trunks and fallen logs.
+- LeafSet024: 4K JPG leaf albedo, normal and roughness maps; used by forest understory materials.
+- Source: https://ambientcg.com/view?id=Ground037, https://ambientcg.com/view?id=Rock064, https://ambientcg.com/view?id=Bark016, https://ambientcg.com/view?id=LeafSet024
+- License: CC0 1.0.
+- The build pipeline downloads the selected 4K JPG archives, validates the maps, and packages them in the game.
