@@ -44,6 +44,38 @@ func _validate_live_dinosaur(stage_root: Node, enemy_name: String, expected_heig
     return ""
 
 
+func _validate_crimson_visual(stage_root: Node) -> String:
+    var boss: CharacterBody3D
+    for candidate in stage_root.find_children("*", "CharacterBody3D", true, false):
+        if candidate.is_in_group("crimson_monsters"):
+            boss = candidate as CharacterBody3D
+            break
+    if boss == null:
+        return "CRIMSON boss did not spawn."
+    var visual := boss.get_node_or_null("CrimsonVisual") as Node3D
+    if visual == null:
+        return "CRIMSON visual root is missing."
+    var meshes := visual.find_children("*", "MeshInstance3D", true, false)
+    var renderable_count := 0
+    var bounds := AABB()
+    var has_bounds := false
+    for node in meshes:
+        var mesh_instance := node as MeshInstance3D
+        if mesh_instance.mesh == null:
+            continue
+        renderable_count += 1
+        var mesh_bounds: AABB = mesh_instance.global_transform * mesh_instance.get_aabb()
+        bounds = mesh_bounds if not has_bounds else bounds.merge(mesh_bounds)
+        has_bounds = true
+    if renderable_count < 18 or not has_bounds:
+        return "CRIMSON has insufficient renderable geometry (%d meshes)." % renderable_count
+    if bounds.size.y < 2.5:
+        return "CRIMSON visual is unexpectedly small (%.2f m)." % bounds.size.y
+    if boss.get_node_or_null("CollisionShape3D") == null:
+        return "CRIMSON gameplay collision is missing."
+    return ""
+
+
 func _run_tests() -> void:
     # Verify every newly downloaded dinosaur and PBR resource is available to Godot.
     var required_assets := [
@@ -400,7 +432,11 @@ func _run_tests() -> void:
     if not tyrannosaurus_error.is_empty():
         _fail("Stage 06 T-Rex validation failed: " + tyrannosaurus_error)
         return
+    var crimson_visual_error := _validate_crimson_visual(final_stage)
+    if not crimson_visual_error.is_empty():
+        _fail("Stage 06 CRIMSON visual validation failed: " + crimson_visual_error)
+        return
 
-    print("ANDROID SMOKE TEST PASSED: player rig, mobile controls, combat, stage transition, three live Stage 02 species and Stage 06 T-Rex geometry/animations.")
+    print("ANDROID SMOKE TEST PASSED: player rig, mobile controls, combat, stage transition, three live Stage 02 species, Stage 06 T-Rex and CRIMSON visual geometry.")
 
     quit(0)
