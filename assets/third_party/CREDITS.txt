@@ -34,3 +34,5 @@ Poly Haven environment model
 - Source: https://ambientcg.com/view?id=Ground037, https://ambientcg.com/view?id=Rock064, https://ambientcg.com/view?id=Bark016, https://ambientcg.com/view?id=LeafSet024
 - License: CC0 1.0.
 - The build pipeline downloads the selected 4K JPG archives, validates the maps, and packages them in the game.
+
+- Detailed life-size dinosaur showcase models (Tyrannosaurus rex, Triceratops, Stegosaurus, Brachiosaurus, Ankylosaurus and Parasaurolophus): vinish.dev, https://vinish.dev/free-3d-models/dinosaurs, CC BY 4.0. Used as campaign species with included Idle/Walk/Run/Roar animation clips.
