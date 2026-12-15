@@ -174,7 +174,12 @@ func _run_tests() -> void:
             _fail("Quaternius model has an empty animation clip: " + quaternius_path)
             return
         var mesh_count := 0
-        for mesh_node in dinosaur_instance.find_children("*", "MeshInstance3D", true, false):
+        var dinosaur_mesh_nodes := dinosaur_instance.find_children("*", "MeshInstance3D", true, false)
+        # Some glTF files place the renderable mesh on the imported scene root.
+        # find_children() only returns descendants, so include the root explicitly.
+        if dinosaur_instance is MeshInstance3D:
+            dinosaur_mesh_nodes.push_front(dinosaur_instance)
+        for mesh_node in dinosaur_mesh_nodes:
             var mesh_instance := mesh_node as MeshInstance3D
             if mesh_instance.mesh != null and mesh_instance.mesh.get_aabb().size.length() > 0.1:
                 mesh_count += 1
