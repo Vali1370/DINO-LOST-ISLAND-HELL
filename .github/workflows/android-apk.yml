@@ -34,16 +34,19 @@ jobs:
 
       - name: Download quality dinosaur and environment asset packs
         run: |
-          mkdir -p assets/third_party/dinosaurs assets/third_party/jungle assets/third_party/trees
+          mkdir -p assets/third_party/dinosaurs assets/third_party/jungle assets/third_party/trees assets/third_party/soldiers
           curl -L --fail --retry 3 "https://models.vinish.dev/dinosaurs/dinosaurs.zip" -o /tmp/dinosaurs.zip
           curl -L --fail --retry 3 "https://models.vinish.dev/jungle/jungle.zip" -o /tmp/jungle.zip
           curl -L --fail --retry 3 "https://models.vinish.dev/trees/trees.zip" -o /tmp/trees.zip
+          curl -L --fail --retry 3 "https://models.vinish.dev/soldiers/soldiers.zip" -o /tmp/soldiers.zip
           unzip -oq /tmp/dinosaurs.zip -d assets/third_party/dinosaurs
           unzip -oq /tmp/jungle.zip -d assets/third_party/jungle
           unzip -oq /tmp/trees.zip -d assets/third_party/trees
-          rm /tmp/dinosaurs.zip /tmp/jungle.zip /tmp/trees.zip
+          unzip -oq /tmp/soldiers.zip -d assets/third_party/soldiers
+          rm /tmp/dinosaurs.zip /tmp/jungle.zip /tmp/trees.zip /tmp/soldiers.zip
           echo "Imported asset pack sizes:"
           du -sh assets/third_party/*
+          find assets/third_party/soldiers -type f -iname "*.glb" -print
 
 
       - name: Download expanded dinosaur species and mobile PBR materials
