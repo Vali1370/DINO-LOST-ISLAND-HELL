@@ -35,11 +35,16 @@ jobs:
           echo "Imported asset pack sizes:"
           du -sh assets/third_party/*
 
+
+      - name: Download expanded dinosaur species and mobile PBR materials
+        run: |
+          python3 scripts/download_quality_assets.py
+
       - name: Inventory downloaded 3D models
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          roots = [Path("assets/dinosaurs"), Path("assets/third_party")]
+          roots = [Path("assets/dinosaurs"), Path("assets/third_party"), Path("assets/materials")]
           extensions = {".glb", ".gltf", ".obj", ".fbx"}
           models = sorted(p for root in roots if root.exists() for p in root.rglob("*") if p.is_file() and p.suffix.lower() in extensions)
           print(f"Discovered {len(models)} model files")

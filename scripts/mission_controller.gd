@@ -44,9 +44,9 @@ func _spawn_stage_dinosaurs() -> void:
             ]
         2:
             roster = [
-                {"path": "res://assets/third_party/dinosaurs/dinosaurs/triceratops.glb", "pos": Vector3(-10, 0, -22), "scale": 1.25, "speed": 2.7},
-                {"path": "res://assets/third_party/dinosaurs/dinosaurs/stegosaurus.glb", "pos": Vector3(10, 0, -32), "scale": 1.2, "speed": 2.8},
-                {"path": "res://assets/third_party/dinosaurs/dinosaurs/ankylosaurus.glb", "pos": Vector3(0, 0, -45), "scale": 1.25, "speed": 2.5}
+                {"path": "res://assets/dinosaurs/expanded/styracosaurus.glb", "pos": Vector3(-10, 0, -22), "scale": 0.85, "speed": 2.7},
+                {"path": "res://assets/dinosaurs/expanded/iguanodon.glb", "pos": Vector3(10, 0, -32), "scale": 0.82, "speed": 2.8},
+                {"path": "res://assets/dinosaurs/expanded/diplodocus.glb", "pos": Vector3(0, 0, -45), "scale": 0.62, "speed": 2.5}
             ]
         3:
             roster = [
@@ -55,21 +55,21 @@ func _spawn_stage_dinosaurs() -> void:
             ]
         4:
             roster = [
-                {"path": "res://assets/third_party/dinosaurs/dinosaurs/brachiosaurus.glb", "pos": Vector3(-9, 0, -36), "scale": 1.3, "speed": 2.3},
-                {"path": "res://assets/third_party/dinosaurs/dinosaurs/parasaurolophus.glb", "pos": Vector3(8, 0, -25), "scale": 1.25, "speed": 2.8},
-                {"path": "res://assets/third_party/dinosaurs/dinosaurs/velociraptor.glb", "pos": Vector3(2, 0, -47), "scale": 1.25, "speed": 3.5}
+                {"path": "res://assets/dinosaurs/expanded/spinosaurus.glb", "pos": Vector3(-9, 0, -36), "scale": 0.78, "speed": 2.3},
+                {"path": "res://assets/dinosaurs/expanded/baryonyx.glb", "pos": Vector3(8, 0, -25), "scale": 0.82, "speed": 2.8},
+                {"path": "res://assets/dinosaurs/expanded/compsognathus.glb", "pos": Vector3(2, 0, -47), "scale": 0.95, "speed": 3.5}
             ]
         5:
             roster = [
-                {"path": "res://assets/third_party/dinosaurs/dinosaurs/tyrannosaurus-rex.glb", "pos": Vector3(0, 0, -48), "scale": 1.7, "speed": 3.0},
-                {"path": "res://assets/third_party/dinosaurs/dinosaurs/velociraptor.glb", "pos": Vector3(-7, 0, -20), "scale": 1.3, "speed": 3.7},
-                {"path": "res://assets/third_party/dinosaurs/dinosaurs/velociraptor.glb", "pos": Vector3(8, 0, -30), "scale": 1.3, "speed": 3.7}
+                {"path": "res://assets/dinosaurs/expanded/allosaurus.glb", "pos": Vector3(0, 0, -48), "scale": 0.88, "speed": 3.0},
+                {"path": "res://assets/dinosaurs/expanded/carnotaurus.glb", "pos": Vector3(-7, 0, -20), "scale": 0.9, "speed": 3.7},
+                {"path": "res://assets/dinosaurs/expanded/utahraptor.glb", "pos": Vector3(8, 0, -30), "scale": 0.82, "speed": 3.7}
             ]
         6:
             roster = [
-                {"path": "res://assets/third_party/dinosaurs/dinosaurs/tyrannosaurus-rex.glb", "pos": Vector3(0, 0, -48), "scale": 1.85, "speed": 3.2},
-                {"path": "res://assets/third_party/dinosaurs/dinosaurs/velociraptor.glb", "pos": Vector3(-8, 0, -22), "scale": 1.35, "speed": 3.8},
-                {"path": "res://assets/third_party/dinosaurs/dinosaurs/velociraptor.glb", "pos": Vector3(8, 0, -31), "scale": 1.35, "speed": 3.8}
+                {"path": "res://assets/third_party/dinosaurs/dinosaurs/tyrannosaurus-rex.glb", "pos": Vector3(0, 0, -48), "scale": 1.0, "speed": 3.2},
+                {"path": "res://assets/dinosaurs/expanded/giganotosaurus.glb", "pos": Vector3(-8, 0, -22), "scale": 0.82, "speed": 3.8},
+                {"path": "res://assets/dinosaurs/expanded/dilophosaurus.glb", "pos": Vector3(8, 0, -31), "scale": 0.9, "speed": 3.8}
             ]
     for entry in roster:
         var enemy := enemy_scene.instantiate() as CharacterBody3D

@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Download licensed dinosaur and PBR environment assets for the Android build."""
+from __future__ import annotations
+
+import shutil
+import tempfile
+import urllib.parse
+import urllib.request
+import zipfile
+from html.parser import HTMLParser
+from pathlib import Path, PurePosixPath
+
+ROOT = Path(__file__).resolve().parents[1]
+USER_AGENT = "DINO-LOST-ISLAND-HELL-AssetPipeline/1.0"
+
+class AnchorParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links = []
+        self.current = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag.lower() == "a":
+            href = dict(attrs).get("href", "")
+            self.current = {"href": href, "text": ""}
+
+    def handle_data(self, data):
+        if self.current is not None:
+            self.current["text"] += data
+
+    def handle_endtag(self, tag):
+        if tag.lower() == "a" and self.current is not None:
+            self.links.append(self.current)
+            self.current = None
+
+def request_bytes(url: str) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(req, timeout=90) as response:
+        return response.read()
+
+def safe_extract(archive: Path, destination: Path) -> None:
+    destination.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(archive) as zf:
+        for info in zf.infolist():
+            member = PurePosixPath(info.filename)
+            if member.is_absolute() or ".." in member.parts:
+                raise RuntimeError(f"Unsafe archive path rejected: {info.filename}")
+            zf.extract(info, destination)
+
+def find_category_zip(page_url: str) -> str:
+    html = request_bytes(page_url).decode("utf-8", errors="replace")
+    parser = AnchorParser()
+    parser.feed(html)
+    candidates = []
+    for item in parser.links:
+        href = item["href"].strip()
+        label = " ".join(item["text"].split()).lower()
+        if not href:
+            continue
+        if ".zip" in href.lower() or ("download all" in label and "zip" in label):
+            candidates.append(urllib.parse.urljoin(page_url, href))
+    if not candidates:
+        raise RuntimeError(f"No downloadable ZIP link found on {page_url}")
+    return candidates[0]
+
+def normalize(value: str) -> str:
+    return "".join(ch for ch in value.lower() if ch.isalnum())
+
+def download_dinosaur_pack(slug: str, expected: list[str], output_dir: Path, temp: Path) -> None:
+    page = f"https://vinish.dev/free-3d-models/{slug}"
+    archive_url = find_category_zip(page)
+    archive = temp / f"{slug}.zip"
+    archive.write_bytes(request_bytes(archive_url))
+    extracted = temp / slug
+    safe_extract(archive, extracted)
+    all_models = [p for p in extracted.rglob("*.glb") if p.is_file()]
+    output_dir.mkdir(parents=True, exist_ok=True)
+    missing = []
+    for name in expected:
+        wanted = normalize(name)
+        matches = [p for p in all_models if normalize(p.stem) == wanted]
+        if not matches:
+            missing.append(name)
+            continue
+        target = output_dir / f"{name}.glb"
+        shutil.copy2(matches[0], target)
+        print(f"ASSET: {target.relative_to(ROOT)} ({target.stat().st_size} bytes)")
+    if missing:
+        available = ", ".join(sorted(p.stem for p in all_models))
+        raise RuntimeError(f"{slug} pack is missing {missing}; available GLBs: {available}")
+    print(f"LICENSE: {page} — CC BY 4.0; credit vinish.dev")
+
+def download_ambientcg_pack(asset_id: str, kind: str, destination: Path, temp: Path) -> None:
+    archive_url = f"https://ambientcg.com/get?file={asset_id}_1K-JPG.zip"
+    archive = temp / f"{asset_id}.zip"
+    archive.write_bytes(request_bytes(archive_url))
+    extracted = temp / asset_id
+    safe_extract(archive, extracted)
+    images = [p for p in extracted.rglob("*.jpg") if p.is_file()]
+    if not images:
+        raise RuntimeError(f"No JPG texture maps found in {asset_id}")
+    destination.mkdir(parents=True, exist_ok=True)
+
+    def choose(*tokens: str):
+        for token in tokens:
+            found = [p for p in images if token.lower() in p.stem.lower()]
+            if found:
+                return found[0]
+        return None
+
+    maps = {
+        f"{kind}_albedo.jpg": choose("Color"),
+        f"{kind}_normal.jpg": choose("NormalGL", "Normal"),
+        f"{kind}_roughness.jpg": choose("Roughness"),
+    }
+    if maps[f"{kind}_albedo.jpg"] is None:
+        raise RuntimeError(f"{asset_id} has no Color map")
+    for filename, source in maps.items():
+        if source is not None:
+            shutil.copy2(source, destination / filename)
+            print(f"ASSET: {(destination / filename).relative_to(ROOT)} ({source.stat().st_size} bytes)")
+    print(f"LICENSE: https://ambientcg.com/view?id={asset_id} — CC0")
+
+def main() -> None:
+    expanded = ROOT / "assets/dinosaurs/expanded"
+    with tempfile.TemporaryDirectory(prefix="dino-assets-") as tmp_dir:
+        temp = Path(tmp_dir)
+        download_dinosaur_pack(
+            "plant-eating-dinosaurs",
+            ["styracosaurus", "iguanodon", "diplodocus", "edmontosaurus",
+             "corythosaurus", "pachycephalosaurus", "kentrosaurus",
+             "edmontonia", "amargasaurus", "therizinosaurus",
+             "protoceratops", "psittacosaurus"],
+            expanded, temp)
+        download_dinosaur_pack(
+            "meat-eating-dinosaurs",
+            ["spinosaurus", "allosaurus", "carnotaurus", "giganotosaurus",
+             "utahraptor", "dilophosaurus", "baryonyx", "ceratosaurus",
+             "deinonychus", "albertosaurus", "microraptor", "compsognathus"],
+            expanded, temp)
+        download_ambientcg_pack("Ground037", "ground", ROOT / "assets/materials/ground", temp)
+        download_ambientcg_pack("Rock064", "rock", ROOT / "assets/materials/rock", temp)
+
+if __name__ == "__main__":
+    main()

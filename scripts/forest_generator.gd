@@ -35,7 +35,34 @@ var _imported_understory_paths := [
 
 func _ready() -> void:
     _rng.seed = 2004
+    _apply_ground_pbr()
     _create_forest()
+
+func _apply_ground_pbr() -> void:
+    var ground_mesh := get_parent().get_node_or_null("Ground/MeshInstance3D") as MeshInstance3D
+    if not is_instance_valid(ground_mesh):
+        return
+    var ground_material := _load_pbr_material("res://assets/materials/ground/ground", 18.0)
+    if ground_material != null:
+        ground_mesh.material_override = ground_material
+
+func _load_pbr_material(base_path: String, tile_scale: float) -> StandardMaterial3D:
+    var albedo := load(base_path + "_albedo.jpg") as Texture2D
+    if albedo == null:
+        return null
+    var material := StandardMaterial3D.new()
+    material.albedo_texture = albedo
+    material.roughness = 1.0
+    material.uv1_scale = Vector3(tile_scale, tile_scale, 1.0)
+    var normal_map := load(base_path + "_normal.jpg") as Texture2D
+    if normal_map != null:
+        material.normal_enabled = true
+        material.normal_texture = normal_map
+        material.normal_scale = 0.72
+    var roughness_map := load(base_path + "_roughness.jpg") as Texture2D
+    if roughness_map != null:
+        material.roughness_texture = roughness_map
+    return material
 
 func _create_forest() -> void:
     var bark := _material(Color(0.075, 0.043, 0.026), 1.0)
@@ -44,7 +71,9 @@ func _create_forest() -> void:
     var leaf_mid := _material(Color(0.022, 0.095, 0.043), 1.0)
     var leaf_light := _material(Color(0.055, 0.15, 0.064), 1.0)
     var moss := _material(Color(0.045, 0.105, 0.045), 1.0)
-    var rock_mat := _material(Color(0.075, 0.09, 0.078), 1.0)
+    var rock_mat: Material = _load_pbr_material("res://assets/materials/rock/rock", 1.8)
+    if rock_mat == null:
+        rock_mat = _material(Color(0.075, 0.09, 0.078), 1.0)
     var bush_mat := _material(Color(0.018, 0.07, 0.032), 1.0)
     var fern_mat := _material(Color(0.035, 0.13, 0.052), 0.95)
     var dead_leaf := _material(Color(0.13, 0.105, 0.055), 1.0)
