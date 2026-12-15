@@ -259,8 +259,23 @@ func _run_tests() -> void:
     if stage_progress == null:
         _fail("Campaign progress singleton is not available in the smoke-test tree.")
         return
-    stage_progress.set("current_stage", 1)
-    var stage_hud := level.get_node("HUD")
+    level.queue_free()
+    await process_frame
+    var stage_one_scene := load("res://scenes/Level01.tscn") as PackedScene
+    if stage_one_scene == null:
+        _fail("Stage 01 scene could not be instantiated for the victory-flow test.")
+        return
+    var stage_one := stage_one_scene.instantiate()
+    root.add_child(stage_one)
+    await process_frame
+    await process_frame
+    var stage_hud := stage_one.get_node_or_null("HUD")
+    if stage_hud == null:
+        _fail("Stage 01 HUD is missing from the victory-flow test scene.")
+        return
+    if int(stage_progress.get("current_stage")) != 1:
+        _fail("Stage 01 did not synchronize the campaign's current-stage state.")
+        return
     stage_hud.call("show_victory")
     var next_button := stage_hud.get("next_stage_button") as Button
     if next_button == null or not next_button.visible or next_button.disabled:
