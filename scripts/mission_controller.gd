@@ -5,6 +5,8 @@ var has_keycard: bool = false
 var hud: Node
 
 func _ready() -> void:
+    # Keep the campaign singleton synchronized even when a level is launched directly.
+    StageProgress.current_stage = clampi(stage_number, 1, StageProgress.LAST_STAGE)
     call_deferred("_setup_mission")
 
 func _setup_mission() -> void:
@@ -43,35 +45,35 @@ func _spawn_stage_dinosaurs() -> void:
     match stage_number:
         1:
             roster = [
-                {"path": "res://assets/third_party/dinosaurs/dinosaurs/velociraptor.glb", "pos": Vector3(-5, 0, -13), "scale": 1.25, "speed": 3.4},
-                {"path": "res://assets/dinosaurs/expanded/compsognathus.glb", "pos": Vector3(6, 0, -25), "scale": 0.72, "speed": 3.6}
+                {"path": "res://assets/third_party/dinosaurs/dinosaurs/velociraptor.glb", "pos": Vector3(-5, 0, -13), "scale": 1.0, "height": 1.8, "speed": 3.4},
+                {"path": "res://assets/dinosaurs/expanded/compsognathus.glb", "pos": Vector3(6, 0, -25), "scale": 1.0, "height": 0.65, "speed": 3.6}
             ]
         2:
             roster = [
-                {"path": "res://assets/dinosaurs/expanded/styracosaurus.glb", "pos": Vector3(-10, 0, -22), "scale": 0.85, "speed": 2.7},
-                {"path": "res://assets/dinosaurs/expanded/iguanodon.glb", "pos": Vector3(10, 0, -32), "scale": 0.82, "speed": 2.8},
-                {"path": "res://assets/dinosaurs/expanded/diplodocus.glb", "pos": Vector3(0, 0, -45), "scale": 0.62, "speed": 2.5}
+                {"path": "res://assets/dinosaurs/expanded/styracosaurus.glb", "pos": Vector3(-10, 0, -22), "scale": 1.0, "height": 2.7, "speed": 2.7},
+                {"path": "res://assets/dinosaurs/expanded/iguanodon.glb", "pos": Vector3(10, 0, -32), "scale": 1.0, "height": 2.4, "speed": 2.8},
+                {"path": "res://assets/dinosaurs/expanded/diplodocus.glb", "pos": Vector3(0, 0, -45), "scale": 1.0, "height": 4.2, "speed": 2.5}
             ]
         3:
             roster = [
-                {"path": "res://assets/third_party/dinosaurs/dinosaurs/velociraptor.glb", "pos": Vector3(-5, 0, -17), "scale": 1.3, "speed": 3.8},
-                {"path": "res://assets/dinosaurs/expanded/deinonychus.glb", "pos": Vector3(7, 0, -28), "scale": 0.9, "speed": 3.8}
+                {"path": "res://assets/third_party/dinosaurs/dinosaurs/velociraptor.glb", "pos": Vector3(-5, 0, -17), "scale": 1.0, "height": 1.8, "speed": 3.8},
+                {"path": "res://assets/dinosaurs/expanded/deinonychus.glb", "pos": Vector3(7, 0, -28), "scale": 1.0, "height": 1.5, "speed": 3.8}
             ]
         4:
             roster = [
-                {"path": "res://assets/dinosaurs/expanded/spinosaurus.glb", "pos": Vector3(-9, 0, -36), "scale": 0.78, "speed": 2.3},
+                {"path": "res://assets/dinosaurs/expanded/spinosaurus.glb", "pos": Vector3(-9, 0, -36), "scale": 1.0, "height": 4.0, "speed": 2.3},
                 {"path": "res://assets/dinosaurs/expanded/baryonyx.glb", "pos": Vector3(8, 0, -25), "scale": 0.82, "speed": 2.8},
-                {"path": "res://assets/dinosaurs/expanded/compsognathus.glb", "pos": Vector3(2, 0, -47), "scale": 0.95, "speed": 3.5}
+                {"path": "res://assets/dinosaurs/expanded/compsognathus.glb", "pos": Vector3(2, 0, -47), "scale": 1.0, "height": 0.65, "speed": 3.5}
             ]
         5:
             roster = [
-                {"path": "res://assets/dinosaurs/expanded/allosaurus.glb", "pos": Vector3(0, 0, -48), "scale": 0.88, "speed": 3.0},
-                {"path": "res://assets/dinosaurs/expanded/carnotaurus.glb", "pos": Vector3(-7, 0, -20), "scale": 0.9, "speed": 3.7},
-                {"path": "res://assets/dinosaurs/expanded/utahraptor.glb", "pos": Vector3(8, 0, -30), "scale": 0.82, "speed": 3.7}
+                {"path": "res://assets/dinosaurs/expanded/allosaurus.glb", "pos": Vector3(0, 0, -48), "scale": 1.0, "height": 3.4, "speed": 3.0},
+                {"path": "res://assets/dinosaurs/expanded/carnotaurus.glb", "pos": Vector3(-7, 0, -20), "scale": 1.0, "height": 3.2, "speed": 3.7},
+                {"path": "res://assets/dinosaurs/expanded/utahraptor.glb", "pos": Vector3(8, 0, -30), "scale": 1.0, "height": 1.8, "speed": 3.7}
             ]
         6:
             roster = [
-                {"path": "res://assets/third_party/dinosaurs/dinosaurs/tyrannosaurus-rex.glb", "pos": Vector3(0, 0, -48), "scale": 1.0, "speed": 3.2},
+                {"path": "res://assets/third_party/dinosaurs/dinosaurs/tyrannosaurus-rex.glb", "pos": Vector3(0, 0, -48), "scale": 1.0, "height": 4.1, "speed": 3.2},
                 {"path": "res://assets/dinosaurs/expanded/giganotosaurus.glb", "pos": Vector3(-8, 0, -22), "scale": 0.82, "speed": 3.8},
                 {"path": "res://assets/dinosaurs/expanded/dilophosaurus.glb", "pos": Vector3(8, 0, -31), "scale": 0.9, "speed": 3.8}
             ]
@@ -80,7 +82,8 @@ func _spawn_stage_dinosaurs() -> void:
         enemy.name = "Stage%d_%s" % [stage_number, String(entry["path"]).get_file().get_basename()]
         enemy.position = entry["pos"]
         enemy.set("model_path", entry["path"])
-        enemy.set("model_scale", float(entry["scale"]))
+        enemy.set("model_scale", float(entry.get("scale", 1.0)))
+        enemy.set("target_height_meters", float(entry.get("height", 1.8)))
         enemy.set("move_speed", float(entry["speed"]))
         enemy.set("detection_range", 30.0)
         enemy.set("attack_damage", 10.0 + float(stage_number) * 1.5)
