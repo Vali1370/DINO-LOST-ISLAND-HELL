@@ -104,8 +104,15 @@ func _load_imported_raptor() -> bool:
     var model_instance := model_scene.instantiate()
     model_root.add_child(model_instance)
     var visible_meshes := model_root.find_children("*", "MeshInstance3D", true, false)
-    if visible_meshes.is_empty():
-        push_warning("Dinosaur asset contains no MeshInstance3D: " + model_path)
+    var renderable_mesh_count := 0
+    for mesh_node in visible_meshes:
+        var mesh_instance := mesh_node as MeshInstance3D
+        if mesh_instance.mesh == null:
+            mesh_instance.free()
+        else:
+            renderable_mesh_count += 1
+    if renderable_mesh_count == 0:
+        push_warning("Dinosaur asset contains no renderable MeshInstance3D: " + model_path)
         model_root.free()
         return false
     # Attach the imported GLB only after confirming that it contains renderable geometry.
@@ -122,7 +129,7 @@ func _collect_flash_meshes() -> void:
     _flash_meshes.clear()
     var found := find_children("*", "MeshInstance3D", true, false)
     for node in found:
-        if node is MeshInstance3D:
+        if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
             _flash_meshes.append(node as MeshInstance3D)
 
 

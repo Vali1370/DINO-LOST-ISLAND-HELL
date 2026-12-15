@@ -166,6 +166,18 @@ func _spawn_imported_model(resource_path: String, origin: Vector3, min_scale: fl
         return false
 
     var model := instance as Node3D
+    var renderable_mesh_count := 0
+    var mesh_nodes := model.find_children("*", "MeshInstance3D", true, false)
+    for mesh_node in mesh_nodes:
+        var mesh_instance := mesh_node as MeshInstance3D
+        if mesh_instance.mesh == null:
+            mesh_instance.free()
+        else:
+            renderable_mesh_count += 1
+    if renderable_mesh_count == 0:
+        model.free()
+        push_warning("Imported environment asset has no renderable mesh: " + resource_path)
+        return false
     model.position = origin
     var uniform_scale := _rng.randf_range(min_scale, max_scale)
     model.scale = Vector3.ONE * uniform_scale

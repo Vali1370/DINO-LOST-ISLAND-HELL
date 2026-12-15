@@ -139,8 +139,12 @@ func _run_tests() -> void:
         _fail("Imported Velociraptor visual model is not attached to the live scene.")
         return
     var imported_meshes := imported_raptor.find_children("*", "MeshInstance3D", true, false)
-    if imported_meshes.is_empty():
-        _fail("Imported Velociraptor has no visible mesh instances.")
+    var imported_renderable_mesh_count := 0
+    for mesh_node in imported_meshes:
+        if (mesh_node as MeshInstance3D).mesh != null:
+            imported_renderable_mesh_count += 1
+    if imported_renderable_mesh_count == 0:
+        _fail("Imported Velociraptor has no renderable mesh instances.")
         return
     if player.get_node_or_null("CollisionShape3D") == null or raptor.get_node_or_null("CollisionShape3D") == null:
         _fail("Player or dinosaur has no body collision shape.")
