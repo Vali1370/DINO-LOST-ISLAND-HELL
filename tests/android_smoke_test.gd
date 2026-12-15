@@ -11,6 +11,12 @@ func _run_tests() -> void:
     # Verify every newly downloaded dinosaur and PBR resource is available to Godot.
     var required_assets := [
         "res://assets/dinosaurs/expanded/styracosaurus.glb",
+        "res://assets/dinosaurs/showcase/tyrannosaurus-rex.glb",
+        "res://assets/dinosaurs/showcase/triceratops.glb",
+        "res://assets/dinosaurs/showcase/stegosaurus.glb",
+        "res://assets/dinosaurs/showcase/brachiosaurus.glb",
+        "res://assets/dinosaurs/showcase/ankylosaurus.glb",
+        "res://assets/dinosaurs/showcase/parasaurolophus.glb",
         "res://assets/dinosaurs/expanded/iguanodon.glb",
         "res://assets/dinosaurs/expanded/diplodocus.glb",
         "res://assets/dinosaurs/expanded/spinosaurus.glb",
