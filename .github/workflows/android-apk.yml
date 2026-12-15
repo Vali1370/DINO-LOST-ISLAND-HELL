@@ -71,6 +71,9 @@ jobs:
       - name: Download and audit Grab3D CC0 models
         run: python3 scripts/download_grab3d_assets.py
 
+      - name: Audit Grab3D GLB register and rigged candidates
+        run: python3 scripts/inspect_grab3d_register.py
+
       - name: Validate higher-detail dinosaur geometry and animation
         run: python3 scripts/inspect_dinosaur_glbs.py
 
