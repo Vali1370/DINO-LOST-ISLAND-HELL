@@ -79,7 +79,9 @@ func _run_tests() -> void:
         _fail("Cinematic lens grade overlay is missing.")
         return
     var character_visual := player.get_node_or_null("CharacterVisual") as Node3D
-    var imported_character := character_visual.get_node_or_null("ImportedCharacter") as Node3D if character_visual != null else null
+    var imported_character: Node3D = null
+    if character_visual != null:
+        imported_character = character_visual.get_node_or_null("ImportedCharacter") as Node3D
     if imported_character == null:
         _fail("The rigged player character model was not attached.")
         return
@@ -98,7 +100,7 @@ func _run_tests() -> void:
     var character_animation_player := character_animations[0] as AnimationPlayer
     var character_animation_names := character_animation_player.get_animation_list()
     for required_animation in ["Idle", "Walk", "Run"]:
-        if not character_animation_names.has(required_animation):
+        if not character_animation_names.has(StringName(required_animation)):
             _fail("The player character is missing its " + required_animation + " animation.")
             return
     if absf(float(character_visual.get("measured_height_meters")) - 1.72) > 0.12:
