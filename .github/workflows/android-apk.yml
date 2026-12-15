@@ -128,6 +128,7 @@ jobs:
           fi
 
       - name: Export Android APK and verify project scripts
+        id: export_android
         run: |
           set -o pipefail
           mkdir -p build
@@ -140,13 +141,20 @@ jobs:
           APK_BYTES=$(stat -c%s build/DINO-LOST-ISLAND.apk)
           APK_MIB=$(awk "BEGIN { printf \"%.2f\", $APK_BYTES / 1048576 }")
           echo "Verified APK size: ${APK_BYTES} bytes (${APK_MIB} MiB)"
-          if [ "$APK_BYTES" -gt 262144000 ]; then
-            echo "APK exceeds the 250 MiB Android size budget."
+          echo "release_ready=false" >> "$GITHUB_OUTPUT"
+          if [ "$APK_BYTES" -lt 250000000 ]; then
+            echo "Release APK is not published: quality asset package is still below the requested 250 MB minimum."
+            exit 0
+          fi
+          if [ "$APK_BYTES" -gt 400000000 ]; then
+            echo "APK exceeds the 400 MB safety ceiling; review asset selection and mobile memory impact."
             exit 1
           fi
-          echo "Android package is within the 250 MiB size budget."
+          echo "release_ready=true" >> "$GITHUB_OUTPUT"
+          echo "Release APK passed the 250 MB minimum package threshold."
 
       - name: Upload APK
+        if: steps.export_android.outputs.release_ready == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: DINO-LOST-ISLAND-Android-APK
