@@ -1,0 +1,289 @@
+extends Node3D
+
+@export_range(30, 260, 1) var tree_count: int = 92
+@export var area_radius: float = 58.0
+@export var minimum_spacing: float = 3.0
+@export_range(20, 220, 1) var undergrowth_count: int = 52
+
+var _rng := RandomNumberGenerator.new()
+var _tree_positions: Array[Vector2] = []
+var _asset_cache: Dictionary = {}
+var _imported_tree_paths := [
+    "res://assets/third_party/trees/trees/fan-palm.glb",
+    "res://assets/third_party/trees/trees/oak-tree.glb",
+    "res://assets/third_party/trees/trees/pine-tree.glb",
+    "res://assets/third_party/trees/trees/weeping-willow.glb",
+    "res://assets/third_party/trees/trees/dead-tree.glb",
+    "res://assets/third_party/trees/trees/acacia-tree.glb",
+    "res://assets/third_party/trees/trees/birch-tree.glb",
+    "res://assets/third_party/trees/trees/italian-cypress.glb",
+    "res://assets/third_party/jungle/jungle/coconut-palm.glb",
+    "res://assets/third_party/jungle/jungle/banana-plant.glb"
+]
+var _imported_understory_paths := [
+    "res://assets/third_party/trees/trees/fern.glb",
+    "res://assets/third_party/trees/trees/flowering-shrub.glb",
+    "res://assets/third_party/trees/trees/round-bush.glb",
+    "res://assets/third_party/jungle/jungle/monstera.glb",
+    "res://assets/third_party/jungle/jungle/bamboo-clump.glb",
+    "res://assets/third_party/jungle/jungle/mossy-boulders.glb",
+    "res://assets/third_party/jungle/jungle/fallen-log.glb",
+    "res://assets/third_party/trees/trees/grass-tuft.glb",
+    "res://assets/third_party/trees/trees/mushroom-cluster.glb",
+    "res://assets/third_party/trees/trees/wildflower-patch.glb"
+]
+
+func _ready() -> void:
+    _rng.seed = 2004
+    _create_forest()
+
+func _create_forest() -> void:
+    var bark := _material(Color(0.075, 0.043, 0.026), 1.0)
+    var bark_light := _material(Color(0.16, 0.095, 0.052), 1.0)
+    var leaf_dark := _material(Color(0.012, 0.043, 0.025), 1.0)
+    var leaf_mid := _material(Color(0.022, 0.095, 0.043), 1.0)
+    var leaf_light := _material(Color(0.055, 0.15, 0.064), 1.0)
+    var moss := _material(Color(0.045, 0.105, 0.045), 1.0)
+    var rock_mat := _material(Color(0.075, 0.09, 0.078), 1.0)
+    var bush_mat := _material(Color(0.018, 0.07, 0.032), 1.0)
+    var fern_mat := _material(Color(0.035, 0.13, 0.052), 0.95)
+    var dead_leaf := _material(Color(0.13, 0.105, 0.055), 1.0)
+
+    for index in range(tree_count):
+        var point := _find_tree_position()
+        if point == Vector2.ZERO:
+            continue
+        _tree_positions.append(point)
+        var canopy: Material = leaf_dark if index % 4 == 0 else (leaf_light if index % 3 == 0 else leaf_mid)
+        var tree_origin := Vector3(point.x, 0.0, point.y)
+        if index < 42 and _spawn_imported_model(_imported_tree_paths[index % _imported_tree_paths.size()], tree_origin, 0.78, 1.28):
+            continue
+        _make_tree(tree_origin, bark if index % 3 else bark_light, canopy, index)
+
+    for index in range(undergrowth_count):
+        var point := Vector2(_rng.randf_range(-area_radius, area_radius), _rng.randf_range(-area_radius, area_radius))
+        if absf(point.x) < 4.5 and point.y > -22.0 and point.y < 14.0:
+            continue
+        var understory_origin := Vector3(point.x, 0.0, point.y)
+        if index < 24 and _spawn_imported_model(_imported_understory_paths[index % _imported_understory_paths.size()], understory_origin, 0.65, 1.15):
+            continue
+        _make_fern(understory_origin, fern_mat)
+
+    for index in range(30):
+        var bush := MeshInstance3D.new()
+        var mesh := SphereMesh.new()
+        mesh.radius = _rng.randf_range(0.35, 0.85)
+        mesh.height = mesh.radius * 1.25
+        bush.mesh = mesh
+        bush.material_override = bush_mat
+        bush.position = Vector3(_rng.randf_range(-area_radius, area_radius), mesh.radius * 0.36, _rng.randf_range(-area_radius, area_radius))
+        bush.scale = Vector3(_rng.randf_range(0.8, 1.6), _rng.randf_range(0.45, 0.8), _rng.randf_range(0.8, 1.5))
+        add_child(bush)
+
+    for index in range(18):
+        var rock := MeshInstance3D.new()
+        var mesh := SphereMesh.new()
+        mesh.radius = _rng.randf_range(0.3, 1.0)
+        mesh.height = mesh.radius * _rng.randf_range(0.7, 1.25)
+        rock.mesh = mesh
+        rock.material_override = rock_mat
+        rock.position = Vector3(_rng.randf_range(-area_radius, area_radius), mesh.radius * 0.28, _rng.randf_range(-area_radius, area_radius))
+        rock.scale = Vector3(_rng.randf_range(0.8, 1.7), _rng.randf_range(0.35, 0.7), _rng.randf_range(0.8, 1.5))
+        add_child(rock)
+        var rock_body := StaticBody3D.new()
+        rock_body.name = "RockCollider"
+        rock_body.position = rock.position
+        rock_body.rotation = rock.rotation
+        var rock_collision := CollisionShape3D.new()
+        var rock_shape := BoxShape3D.new()
+        rock_shape.size = Vector3(mesh.radius * 1.75 * rock.scale.x, mesh.radius * 1.45 * rock.scale.y, mesh.radius * 1.75 * rock.scale.z)
+        rock_collision.shape = rock_shape
+        rock_body.add_child(rock_collision)
+        add_child(rock_body)
+
+    for index in range(36):
+        var litter := MeshInstance3D.new()
+        var leaf_mesh := SphereMesh.new()
+        leaf_mesh.radius = _rng.randf_range(0.08, 0.22)
+        leaf_mesh.height = 0.035
+        litter.mesh = leaf_mesh
+        litter.material_override = dead_leaf if index % 3 else moss
+        litter.position = Vector3(_rng.randf_range(-area_radius, area_radius), 0.025, _rng.randf_range(-area_radius, area_radius))
+        litter.rotation.y = _rng.randf_range(0.0, TAU)
+        litter.scale = Vector3(_rng.randf_range(1.0, 2.5), 1.0, _rng.randf_range(0.6, 1.4))
+        add_child(litter)
+
+    for index in range(4):
+        _make_fallen_log(bark, moss)
+
+
+func _spawn_imported_model(resource_path: String, origin: Vector3, min_scale: float, max_scale: float) -> bool:
+    var packed_scene: PackedScene = _asset_cache.get(resource_path) as PackedScene
+    if packed_scene == null:
+        if not ResourceLoader.exists(resource_path):
+            return false
+        var loaded_resource = load(resource_path)
+        if not loaded_resource is PackedScene:
+            push_warning("Imported environment asset is not a PackedScene: " + resource_path)
+            return false
+        packed_scene = loaded_resource as PackedScene
+        _asset_cache[resource_path] = packed_scene
+
+    var instance := packed_scene.instantiate()
+    if not instance is Node3D:
+        instance.queue_free()
+        push_warning("Imported environment model root is not Node3D: " + resource_path)
+        return false
+
+    var model := instance as Node3D
+    model.position = origin
+    var uniform_scale := _rng.randf_range(min_scale, max_scale)
+    model.scale = Vector3.ONE * uniform_scale
+    model.rotation.y = _rng.randf_range(0.0, TAU)
+    # Imported trees get a low-cost trunk collider; leaves remain non-solid.
+    if _imported_tree_paths.has(resource_path):
+        var imported_body := StaticBody3D.new()
+        imported_body.name = "TreeTrunkCollider"
+        imported_body.position = Vector3(0.0, 2.5, 0.0)
+        var imported_shape := CollisionShape3D.new()
+        var imported_cylinder := CylinderShape3D.new()
+        imported_cylinder.radius = 0.52
+        imported_cylinder.height = 5.0
+        imported_shape.shape = imported_cylinder
+        imported_body.add_child(imported_shape)
+        model.add_child(imported_body)
+    add_child(model)
+    return true
+
+func _material(color: Color, roughness_value: float) -> StandardMaterial3D:
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = roughness_value
+    return material
+
+func _find_tree_position() -> Vector2:
+    for attempt in range(36):
+        var point := Vector2(_rng.randf_range(-area_radius, area_radius), _rng.randf_range(-area_radius, area_radius))
+        if point.length() < 9.0:
+            continue
+        if absf(point.x) < 5.5 and point.y > -23.0 and point.y < 15.0:
+            continue
+        var valid := true
+        for other in _tree_positions:
+            if point.distance_to(other) < minimum_spacing:
+                valid = false
+                break
+        if valid:
+            return point
+    return Vector2.ZERO
+
+func _make_tree(tree_position: Vector3, bark: Material, leaves: Material, index: int) -> void:
+    var tree := Node3D.new()
+    tree.position = tree_position
+    tree.rotation.y = _rng.randf_range(0.0, TAU)
+    tree.set_meta("sway_phase", float(index) * 0.73)
+    add_child(tree)
+
+    var trunk_height := _rng.randf_range(5.5, 10.0)
+    var trunk := MeshInstance3D.new()
+    var trunk_mesh := CylinderMesh.new()
+    trunk_mesh.top_radius = 0.16
+    trunk_mesh.bottom_radius = _rng.randf_range(0.32, 0.5)
+    trunk_mesh.height = trunk_height
+    trunk.mesh = trunk_mesh
+    trunk.material_override = bark
+    trunk.position.y = trunk_height * 0.5
+    tree.add_child(trunk)
+    var trunk_body := StaticBody3D.new()
+    trunk_body.name = "TreeTrunkCollider"
+    trunk_body.position.y = trunk_height * 0.5
+    var trunk_collision := CollisionShape3D.new()
+    var trunk_shape := CylinderShape3D.new()
+    trunk_shape.radius = trunk_mesh.bottom_radius * 0.88
+    trunk_shape.height = trunk_height
+    trunk_collision.shape = trunk_shape
+    trunk_body.add_child(trunk_collision)
+    tree.add_child(trunk_body)
+
+    for root_index in range(2):
+        var root := MeshInstance3D.new()
+        var root_mesh := CylinderMesh.new()
+        root_mesh.top_radius = 0.045
+        root_mesh.bottom_radius = 0.19
+        root_mesh.height = _rng.randf_range(1.0, 1.8)
+        root.mesh = root_mesh
+        root.material_override = bark
+        root.position = Vector3(0, 0.13, 0.55)
+        root.rotation_degrees = Vector3(-48, root_index * 90.0, _rng.randf_range(-12.0, 12.0))
+        tree.add_child(root)
+
+    for branch_index in range(3):
+        var branch := MeshInstance3D.new()
+        var branch_mesh := CylinderMesh.new()
+        branch_mesh.top_radius = 0.045
+        branch_mesh.bottom_radius = 0.13
+        branch_mesh.height = _rng.randf_range(1.3, 2.3)
+        branch.mesh = branch_mesh
+        branch.material_override = bark
+        branch.position = Vector3(_rng.randf_range(-0.55, 0.55), trunk_height * (0.42 + branch_index * 0.095), _rng.randf_range(-0.45, 0.45))
+        branch.rotation_degrees = Vector3(_rng.randf_range(-48, 48), _rng.randf_range(0, 360), _rng.randf_range(-48, 48))
+        tree.add_child(branch)
+
+    for crown_index in range(4):
+        var crown := MeshInstance3D.new()
+        var crown_mesh := SphereMesh.new()
+        crown_mesh.radius = _rng.randf_range(1.45, 2.35)
+        crown_mesh.height = crown_mesh.radius * _rng.randf_range(1.3, 1.8)
+        crown.mesh = crown_mesh
+        crown.material_override = leaves
+        crown.position = Vector3(_rng.randf_range(-1.0, 1.0), trunk_height * 0.67 + crown_index * 0.24, _rng.randf_range(-1.0, 1.0))
+        crown.scale = Vector3(_rng.randf_range(0.9, 1.4), _rng.randf_range(0.8, 1.25), _rng.randf_range(0.9, 1.4))
+        tree.add_child(crown)
+
+func _make_fern(origin: Vector3, material: Material) -> void:
+    var fern := Node3D.new()
+    fern.position = origin
+    fern.rotation.y = _rng.randf_range(0.0, TAU)
+    add_child(fern)
+    var frond_count := _rng.randi_range(4, 6)
+    for i in range(frond_count):
+        var frond := MeshInstance3D.new()
+        var mesh := CapsuleMesh.new()
+        mesh.radius = _rng.randf_range(0.045, 0.075)
+        mesh.height = _rng.randf_range(0.8, 1.45)
+        frond.mesh = mesh
+        frond.material_override = material
+        frond.position = Vector3(0, mesh.height * 0.35, 0)
+        frond.rotation_degrees = Vector3(_rng.randf_range(-48, -22), i * (360.0 / frond_count), _rng.randf_range(-22, 22))
+        fern.add_child(frond)
+
+func _make_fallen_log(bark: Material, moss: Material) -> void:
+    var log := MeshInstance3D.new()
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = 0.25
+    mesh.bottom_radius = 0.32
+    mesh.height = _rng.randf_range(3.0, 5.5)
+    log.mesh = mesh
+    log.material_override = bark
+    log.position = Vector3(_rng.randf_range(-area_radius, area_radius), 0.32, _rng.randf_range(-area_radius, area_radius))
+    log.rotation_degrees = Vector3(0, _rng.randf_range(0, 360), 82)
+    add_child(log)
+    var log_body := StaticBody3D.new()
+    log_body.name = "FallenLogCollider"
+    log_body.position = log.position
+    log_body.rotation = log.rotation
+    var log_collision := CollisionShape3D.new()
+    var log_shape := CylinderShape3D.new()
+    log_shape.radius = 0.34
+    log_shape.height = mesh.height
+    log_collision.shape = log_shape
+    log_body.add_child(log_collision)
+    add_child(log_body)
+    var moss_cap := MeshInstance3D.new()
+    var cap_mesh := SphereMesh.new()
+    cap_mesh.radius = 0.34
+    cap_mesh.height = 0.12
+    moss_cap.mesh = cap_mesh
+    moss_cap.material_override = moss
+    moss_cap.position = log.position + Vector3(0, 0.3, 0)
+    add_child(moss_cap)

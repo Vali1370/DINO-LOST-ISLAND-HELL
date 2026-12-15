@@ -1,0 +1,300 @@
+extends CharacterBody3D
+
+@export var move_speed: float = 3.25
+@export var detection_range: float = 24.0
+@export var attack_range: float = 2.0
+@export var attack_damage: float = 12.0
+@export var attack_cooldown: float = 1.35
+@export var gravity: float = 18.0
+
+var target: Node3D
+var attack_timer: float = 0.0
+var health: float = 140.0
+var _visual_time: float = 0.0
+var _left_leg: Node3D
+var _right_leg: Node3D
+var _tail: Node3D
+var _jaw: Node3D
+var _body: Node3D
+var _head: Node3D
+var _is_attacking := false
+var _hit_flash_timer: float = 0.0
+var _hit_overlay: StandardMaterial3D
+var _using_imported_model := false
+var _model_animation_player: AnimationPlayer
+var _flash_meshes: Array[MeshInstance3D] = []
+
+func _ready() -> void:
+    add_to_group("dinosaurs")
+    _left_leg = get_node_or_null("LeftLeg")
+    _right_leg = get_node_or_null("RightLeg")
+    _body = get_node_or_null("Body")
+    _head = get_node_or_null("Head")
+    _using_imported_model = _load_imported_raptor()
+    if _using_imported_model:
+        for legacy_name in ["Body", "Head", "LeftLeg", "RightLeg"]:
+            var legacy_node := get_node_or_null(legacy_name)
+            if legacy_node is Node3D:
+                (legacy_node as Node3D).visible = false
+    else:
+        _build_dinosaur_details()
+    _collect_flash_meshes()
+    _hit_overlay = StandardMaterial3D.new()
+    _hit_overlay.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    _hit_overlay.albedo_color = Color(1.0, 0.82, 0.62, 1.0)
+    _hit_overlay.emission_enabled = true
+    _hit_overlay.emission = Color(1.0, 0.32, 0.12)
+    _hit_overlay.emission_energy_multiplier = 1.8
+    var players := get_tree().get_nodes_in_group("player")
+    if not players.is_empty():
+        target = players[0] as Node3D
+
+func _physics_process(delta: float) -> void:
+    _visual_time += delta
+    _hit_flash_timer = maxf(_hit_flash_timer - delta, 0.0)
+    if _hit_flash_timer <= 0.0:
+        for mesh_instance in _flash_meshes:
+            if is_instance_valid(mesh_instance):
+                mesh_instance.material_overlay = null
+    attack_timer = maxf(attack_timer - delta, 0.0)
+    if not is_on_floor():
+        velocity.y -= gravity * delta
+    if not is_instance_valid(target):
+        var players := get_tree().get_nodes_in_group("player")
+        if not players.is_empty():
+            target = players[0] as Node3D
+    var moving := false
+    if is_instance_valid(target):
+        var offset := target.global_position - global_position
+        var distance := offset.length()
+        if distance <= detection_range:
+            var flat_direction := Vector3(offset.x, 0.0, offset.z).normalized()
+            if distance > attack_range:
+                velocity.x = flat_direction.x * move_speed
+                velocity.z = flat_direction.z * move_speed
+                moving = true
+                if flat_direction.length() > 0.01:
+                    look_at(global_position + flat_direction, Vector3.UP)
+            else:
+                velocity.x = move_toward(velocity.x, 0.0, move_speed * 2.0)
+                velocity.z = move_toward(velocity.z, 0.0, move_speed * 2.0)
+                if attack_timer <= 0.0:
+                    _attack_player()
+                    attack_timer = attack_cooldown
+        else:
+            velocity.x = move_toward(velocity.x, 0.0, move_speed)
+            velocity.z = move_toward(velocity.z, 0.0, move_speed)
+    else:
+        velocity.x = move_toward(velocity.x, 0.0, move_speed)
+        velocity.z = move_toward(velocity.z, 0.0, move_speed)
+    _animate_dinosaur(delta, moving)
+    move_and_slide()
+
+func _load_imported_raptor() -> bool:
+    var model_scene := load("res://assets/dinosaurs/velociraptor.glb") as PackedScene
+    if model_scene == null:
+        push_warning("Animated Velociraptor asset is missing; using procedural fallback.")
+        return false
+    var model_root := Node3D.new()
+    model_root.name = "ImportedRaptor"
+    model_root.rotation.y = PI
+    model_root.scale = Vector3.ONE * 1.65
+    var model_instance := model_scene.instantiate()
+    model_root.add_child(model_instance)
+    # The imported model must be attached to the live dinosaur node.
+    # Without this, the procedural placeholder is hidden and no dinosaur is rendered.
+    add_child(model_root)
+    var players := model_root.find_children("*", "AnimationPlayer", true, false)
+    if not players.is_empty():
+        _model_animation_player = players[0] as AnimationPlayer
+        _play_model_animation("Idle")
+    else:
+        push_warning("Imported Velociraptor has no AnimationPlayer; displaying its static mesh.")
+    return true
+
+func _collect_flash_meshes() -> void:
+    _flash_meshes.clear()
+    var found := find_children("*", "MeshInstance3D", true, false)
+    for node in found:
+        if node is MeshInstance3D:
+            _flash_meshes.append(node as MeshInstance3D)
+
+
+func _play_model_animation(animation_name: String) -> void:
+    if not is_instance_valid(_model_animation_player):
+        return
+    if _model_animation_player.has_animation(animation_name) and _model_animation_player.current_animation != animation_name:
+        _model_animation_player.play(animation_name, 0.18)
+
+func _build_dinosaur_details() -> void:
+    var hide := _make_skin_material()
+    if is_instance_valid(_body):
+        _body.material_override = hide
+    if is_instance_valid(_head):
+        _head.material_override = hide
+    var ridge_mat := _make_material(Color(0.055, 0.085, 0.055), 0.92)
+    var belly_mat := _make_material(Color(0.34, 0.29, 0.19), 0.95)
+    var mouth_mat := _make_material(Color(0.12, 0.025, 0.018), 0.8)
+    var tooth_mat := _make_material(Color(0.82, 0.77, 0.58), 0.55)
+    var eye_mat := _make_material(Color(1.0, 0.48, 0.055), 0.35, true)
+    var pupil_mat := _make_material(Color(0.012, 0.008, 0.004), 0.25)
+
+    _add_sphere("Throat", Vector3(0, 0.92, -0.65), Vector3(0.28, 0.25, 0.55), belly_mat)
+    _add_capsule("Snout", Vector3(0, 1.22, -0.91), Vector3(0.17, 0.15, 0.62), hide)
+    _add_sphere("LowerJaw", Vector3(0, 1.04, -0.82), Vector3(0.19, 0.09, 0.48), mouth_mat)
+    _jaw = Node3D.new()
+    _jaw.name = "JawPivot"
+    _jaw.position = Vector3(0, 1.12, -0.72)
+    add_child(_jaw)
+    _add_sphere_to(_jaw, "Jaw", Vector3(0, -0.08, -0.2), Vector3(0.18, 0.075, 0.42), hide)
+    for side in [-1.0, 1.0]:
+        _add_sphere("EyeSocket", Vector3(side * 0.205, 1.34, -0.67), Vector3(0.09, 0.085, 0.07), ridge_mat)
+        _add_sphere("Eye", Vector3(side * 0.255, 1.36, -0.71), Vector3(0.045, 0.052, 0.035), eye_mat)
+        _add_sphere("Pupil", Vector3(side * 0.281, 1.36, -0.735), Vector3(0.018, 0.038, 0.018), pupil_mat)
+        _add_capsule("Arm", Vector3(side * 0.34, 0.88, -0.36), Vector3(0.075, 0.25, 0.08), hide)
+        for claw_index in range(2):
+            _add_cone("HandClaw", Vector3(side * (0.36 + claw_index * 0.045), 0.75, -0.48), 0.035, 0.17, tooth_mat)
+    for i in range(8):
+        var z := -0.45 + i * 0.22
+        _add_cone("DorsalSpine", Vector3(0, 1.12 + (1.0 - absf(i - 3.5) / 5.0) * 0.08, z), 0.11, 0.24, ridge_mat)
+    _tail = Node3D.new()
+    _tail.name = "TailRig"
+    _tail.position = Vector3(0, 0.82, 0.42)
+    add_child(_tail)
+    _add_capsule_to(_tail, "TailBase", Vector3(0, 0.0, 0.7), Vector3(0.22, 0.2, 0.95), hide)
+    _add_capsule_to(_tail, "TailTip", Vector3(0, 0.0, 1.55), Vector3(0.095, 0.09, 0.85), hide)
+    for i in range(5):
+        _add_sphere("SkinScale", Vector3(0, 1.02, 0.35 + i * 0.13), Vector3(0.44, 0.16, 0.12), ridge_mat)
+    # Irregular armored scutes along the flanks add a layered reptilian silhouette.
+    for side in [-1.0, 1.0]:
+        for i in range(9):
+            var z := -0.55 + i * 0.19
+            var y := 0.78 + sin(float(i) * 0.72) * 0.09
+            var scale_size := Vector3(0.055, 0.075 + (i % 3) * 0.018, 0.09)
+            _add_sphere("FlankScute", Vector3(side * 0.405, y, z), scale_size, ridge_mat if i % 2 == 0 else hide)
+        for toe in range(3):
+            _add_cone("FootClaw", Vector3(side * (0.25 + toe * 0.045), 0.12, -0.12), 0.045, 0.22, tooth_mat)
+    # Small irregular dorsal knobs break up the smooth primitive silhouette.
+    for i in range(13):
+        var z := -0.5 + i * 0.16
+        _add_sphere("DorsalNodule", Vector3(_rng_side(i) * 0.12, 1.08, z), Vector3(0.075, 0.09, 0.085), ridge_mat)
+
+func _animate_dinosaur(delta: float, moving: bool) -> void:
+    if _using_imported_model:
+        if not _is_attacking:
+            _play_model_animation("Run" if moving else "Idle")
+        return
+    var speed_factor := 1.0 if moving else 0.22
+    var stride := sin(_visual_time * (10.5 if moving else 2.0)) * speed_factor
+    if is_instance_valid(_left_leg):
+        _left_leg.rotation.x = stride * 0.48
+    if is_instance_valid(_right_leg):
+        _right_leg.rotation.x = -stride * 0.48
+    if is_instance_valid(_tail):
+        _tail.rotation.y = sin(_visual_time * 3.0) * 0.18
+        _tail.rotation.x = sin(_visual_time * 2.2) * 0.055
+    if is_instance_valid(_head):
+        _head.rotation.x = sin(_visual_time * 2.4) * 0.035 - (0.12 if _is_attacking else 0.0)
+    if is_instance_valid(_body):
+        _body.position.y = 0.82 + (absf(stride) * 0.055 if moving else sin(_visual_time * 1.6) * 0.012)
+        _body.rotation.x = -0.035 if moving else 0.0
+    if is_instance_valid(_jaw):
+        _jaw.rotation.x = -0.12 - (0.3 if _is_attacking else 0.0) + sin(_visual_time * 2.0) * 0.025
+
+func _attack_player() -> void:
+    _is_attacking = true
+    if _using_imported_model:
+        _play_model_animation("Roar")
+    if is_instance_valid(target):
+        var charge := (target.global_position - global_position).normalized()
+        velocity.x = charge.x * 4.2
+        velocity.z = charge.z * 4.2
+    if target and target.has_method("take_damage"):
+        target.take_damage(attack_damage)
+    var tween := create_tween()
+    tween.tween_interval(0.28)
+    tween.tween_callback(func():
+        _is_attacking = false
+        if _using_imported_model:
+            _play_model_animation("Idle")
+    )
+
+func take_damage(amount: float) -> void:
+    health -= amount
+    for mesh_instance in _flash_meshes:
+        if is_instance_valid(mesh_instance):
+            mesh_instance.material_overlay = _hit_overlay
+    _hit_flash_timer = 0.11
+    if is_instance_valid(target):
+        var recoil := (global_position - target.global_position).normalized()
+        velocity.x += recoil.x * 2.4
+        velocity.z += recoil.z * 2.4
+    print("RAPTOR HIT. HEALTH: ", health)
+    if health <= 0.0:
+        queue_free()
+
+func _rng_side(index: int) -> float:
+    return -1.0 if index % 2 == 0 else 1.0
+
+func _make_skin_material() -> ShaderMaterial:
+    var skin_shader := load("res://shaders/dinosaur_skin.gdshader") as Shader
+    var skin := ShaderMaterial.new()
+    skin.shader = skin_shader
+    skin.set_shader_parameter("base_color", Color(0.12, 0.18, 0.105, 1.0))
+    skin.set_shader_parameter("scale_color", Color(0.025, 0.065, 0.035, 1.0))
+    skin.set_shader_parameter("scale_frequency", 38.0)
+    skin.set_shader_parameter("scale_strength", 0.34)
+    skin.set_shader_parameter("roughness_value", 0.88)
+    return skin
+
+func _make_material(color: Color, roughness_value: float, glow: bool = false) -> StandardMaterial3D:
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = roughness_value
+    if glow:
+        material.emission_enabled = true
+        material.emission = color
+        material.emission_energy_multiplier = 0.35
+    return material
+
+func _add_sphere(node_name: String, pos: Vector3, dimensions: Vector3, material: Material) -> void:
+    _add_sphere_to(self, node_name, pos, dimensions, material)
+
+func _add_sphere_to(parent: Node3D, node_name: String, pos: Vector3, dimensions: Vector3, material: Material) -> void:
+    var instance := MeshInstance3D.new()
+    instance.name = node_name
+    var mesh := SphereMesh.new()
+    mesh.radius = 0.5
+    mesh.height = 1.0
+    instance.mesh = mesh
+    instance.scale = dimensions * 2.0
+    instance.position = pos
+    instance.material_override = material
+    parent.add_child(instance)
+
+func _add_capsule(node_name: String, pos: Vector3, dimensions: Vector3, material: Material) -> void:
+    _add_capsule_to(self, node_name, pos, dimensions, material)
+
+func _add_capsule_to(parent: Node3D, node_name: String, pos: Vector3, dimensions: Vector3, material: Material) -> void:
+    var instance := MeshInstance3D.new()
+    instance.name = node_name
+    var mesh := CapsuleMesh.new()
+    mesh.radius = 0.5
+    mesh.height = 1.0
+    instance.mesh = mesh
+    instance.scale = dimensions * 2.0
+    instance.position = pos
+    instance.material_override = material
+    parent.add_child(instance)
+
+func _add_cone(node_name: String, pos: Vector3, radius: float, height: float, material: Material) -> void:
+    var instance := MeshInstance3D.new()
+    instance.name = node_name
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = 0.0
+    mesh.bottom_radius = radius
+    mesh.height = height
+    instance.mesh = mesh
+    instance.position = pos
+    instance.material_override = material
+    add_child(instance)

@@ -1,0 +1,155 @@
+extends SceneTree
+
+func _initialize() -> void:
+    call_deferred("_run_tests")
+
+func _fail(message: String) -> void:
+    push_error("ANDROID SMOKE TEST FAILED: " + message)
+    quit(1)
+
+func _run_tests() -> void:
+    var packed := load("res://scenes/Level01.tscn") as PackedScene
+    if packed == null:
+        _fail("Level01 scene could not be loaded.")
+        return
+    var level := packed.instantiate()
+    root.add_child(level)
+    await process_frame
+    await physics_frame
+    await physics_frame
+
+    var player := level.get_node_or_null("Player") as CharacterBody3D
+    var raptor := level.get_node_or_null("Velociraptor") as CharacterBody3D
+    var controls := get_first_node_in_group("mobile_controls") as Control
+    var cinematic_overlay := level.get_node_or_null("HUD/HUDRoot/CinematicLensGrade")
+    if player == null or raptor == null or controls == null:
+        _fail("Player, Velociraptor or mobile controls are missing.")
+        return
+    if cinematic_overlay == null or cinematic_overlay.material == null:
+        _fail("Cinematic lens grade overlay is missing.")
+        return
+    if not raptor.is_in_group("dinosaurs"):
+        _fail("Raptor is not registered in the dinosaurs group.")
+        return
+    var crimson := level.get_node_or_null("CrimsonBiofiend") as CharacterBody3D
+    if crimson == null:
+        _fail("CRIMSON encounter is missing from Level 01.")
+        return
+    if not crimson.is_in_group("crimson_monsters") or not crimson.is_in_group("dinosaurs"):
+        _fail("CRIMSON is not registered as a damageable dinosaur enemy.")
+        return
+    if crimson.get_node_or_null("CollisionShape3D") == null:
+        _fail("CRIMSON has no gameplay collision shape.")
+        return
+    var crimson_visual := crimson.get_node_or_null("CrimsonVisual") as Node3D
+    if crimson_visual == null or crimson_visual.get_child_count() == 0:
+        _fail("CRIMSON visual or procedural fallback was not created.")
+        return
+    if absf(float(crimson.get("health")) - 650.0) > 0.01:
+        _fail("CRIMSON initial health is not 650.")
+        return
+    var crimson_hud_bar := level.get_node_or_null("HUD/HUDRoot/CrimsonHealthBar") as ProgressBar
+    var crimson_hud_label := level.get_node_or_null("HUD/HUDRoot/CrimsonBossLabel") as Label
+    if crimson_hud_bar == null or crimson_hud_label == null:
+        _fail("CRIMSON boss health HUD elements are missing.")
+        return
+    if crimson_hud_bar.visible or crimson_hud_label.visible:
+        _fail("CRIMSON boss HUD should remain hidden before detection.")
+        return
+    crimson.call("take_damage", 25.0)
+    if absf(float(crimson.get("health")) - 625.0) > 0.01:
+        _fail("CRIMSON does not receive weapon damage correctly.")
+        return
+    # Verify the stalker gives a wind-up, enters its pounce, and only hits once.
+    crimson.global_position = player.global_position + Vector3(0.0, 0.0, 2.0)
+    crimson.call("_set_state", 3, 0.1) # TELEGRAPH
+    if not crimson_hud_bar.visible or not crimson_hud_label.visible:
+        _fail("CRIMSON boss HUD did not appear when the encounter was triggered.")
+        return
+    crimson.set("state_timer", 0.0)
+    crimson.call("_telegraph", 0.016)
+    if int(crimson.get("state")) != 4: # POUNCE
+        _fail("CRIMSON does not transition from its telegraph into a pounce.")
+        return
+    var player_health_before_pounce := float(player.get("health"))
+    crimson.call("_pounce", 0.016, 2.0)
+    var player_health_after_pounce := float(player.get("health"))
+    if player_health_after_pounce >= player_health_before_pounce:
+        _fail("CRIMSON pounce did not damage the player in melee range.")
+        return
+    crimson.call("_pounce", 0.016, 2.0)
+    if absf(float(player.get("health")) - player_health_after_pounce) > 0.01:
+        _fail("CRIMSON applied more than one damage hit during a single pounce.")
+        return
+    var imported_raptor := raptor.get_node_or_null("ImportedRaptor") as Node3D
+    if imported_raptor == null or imported_raptor.get_child_count() == 0:
+        _fail("Imported Velociraptor visual model is not attached to the live scene.")
+        return
+    var imported_meshes := imported_raptor.find_children("*", "MeshInstance3D", true, false)
+    if imported_meshes.is_empty():
+        _fail("Imported Velociraptor has no visible mesh instances.")
+        return
+    if player.get_node_or_null("CollisionShape3D") == null or raptor.get_node_or_null("CollisionShape3D") == null:
+        _fail("Player or dinosaur has no body collision shape.")
+        return
+    var forest := level.get_node_or_null("Forest")
+    if forest == null or forest.find_children("*", "StaticBody3D", true, false).size() < 15:
+        _fail("Forest trees, rocks and fallen logs are missing physical colliders.")
+        return
+    if level.find_children("*Collider", "StaticBody3D", true, false).size() < 20:
+        _fail("Research facility and fence collision bodies are incomplete.")
+        return
+    if player.get("magazine_ammo") < 0 or player.get("magazine_ammo") > 12 or player.get("reserve_ammo") != 120:
+        _fail("Initial weapon ammunition is outside the configured limits.")
+        return
+
+    var run_button := controls.get("run_button") as Button
+    var jump_button := controls.get("jump_button") as Button
+    var fire_button := controls.get("fire_button") as Button
+    var reload_button := controls.get("reload_button") as Button
+    if run_button == null or jump_button == null or fire_button == null or reload_button == null:
+        _fail("One or more mobile buttons were not created.")
+        return
+
+    run_button.button_down.emit()
+    if not controls.call("is_running"):
+        _fail("RUN button does not activate sprint.")
+        return
+    run_button.button_up.emit()
+
+    jump_button.button_down.emit()
+    if not controls.call("consume_jump"):
+        _fail("JUMP button does not issue a jump request.")
+        return
+
+    fire_button.button_down.emit()
+    if not controls.call("consume_fire"):
+        _fail("FIRE button does not stay active while held.")
+        return
+    fire_button.button_up.emit()
+    if controls.call("consume_fire"):
+        _fail("FIRE button remains active after release.")
+        return
+
+    reload_button.button_down.emit()
+    if not controls.call("consume_reload"):
+        _fail("RELOAD button does not issue a reload request.")
+        return
+
+    # Place the dinosaur directly under the reticle and verify automatic fire damages it.
+    raptor.set_physics_process(false)
+    raptor.global_position = Vector3(0.0, 0.0, -5.0)
+    raptor.set("health", 140.0)
+    player.global_position = Vector3.ZERO
+    player.set("magazine_ammo", 12)
+    player.set("reserve_ammo", 120)
+    player.set("fire_timer", 0.0)
+    player.set("auto_aim_timer", 0.0)
+    await physics_frame
+    await process_frame
+    if player.get("magazine_ammo") >= 12 or raptor.get("health") >= 140.0:
+        _fail("Auto-fire did not hit a dinosaur centered in the reticle.")
+        return
+
+    print("ANDROID SMOKE TEST PASSED: mobile buttons, ammo and target auto-fire.")
+    quit(0)

@@ -1,0 +1,150 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export-android:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Download animated Velociraptor asset
+        run: |
+          mkdir -p assets/dinosaurs
+          curl -L --fail --retry 3 "https://models.vinish.dev/dinosaurs/velociraptor.glb" -o assets/dinosaurs/velociraptor.glb
+          test -s assets/dinosaurs/velociraptor.glb
+          echo "Velociraptor asset size: $(du -h assets/dinosaurs/velociraptor.glb | cut -f1)"
+
+      - name: Download quality dinosaur and environment asset packs
+        run: |
+          mkdir -p assets/third_party/dinosaurs assets/third_party/jungle assets/third_party/trees
+          curl -L --fail --retry 3 "https://models.vinish.dev/dinosaurs/dinosaurs.zip" -o /tmp/dinosaurs.zip
+          curl -L --fail --retry 3 "https://models.vinish.dev/jungle/jungle.zip" -o /tmp/jungle.zip
+          curl -L --fail --retry 3 "https://models.vinish.dev/trees/trees.zip" -o /tmp/trees.zip
+          unzip -oq /tmp/dinosaurs.zip -d assets/third_party/dinosaurs
+          unzip -oq /tmp/jungle.zip -d assets/third_party/jungle
+          unzip -oq /tmp/trees.zip -d assets/third_party/trees
+          rm /tmp/dinosaurs.zip /tmp/jungle.zip /tmp/trees.zip
+          echo "Imported asset pack sizes:"
+          du -sh assets/third_party/*
+
+      - name: Inventory downloaded 3D models
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          roots = [Path("assets/dinosaurs"), Path("assets/third_party")]
+          extensions = {".glb", ".gltf", ".obj", ".fbx"}
+          models = sorted(p for root in roots if root.exists() for p in root.rglob("*") if p.is_file() and p.suffix.lower() in extensions)
+          print(f"Discovered {len(models)} model files")
+          for model in models:
+              print(f"MODEL: {model.as_posix()} ({model.stat().st_size} bytes)")
+          if not models:
+              raise SystemExit("No 3D model assets were downloaded")
+          PY
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK components
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "cmdline-tools;latest" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
+
+      - name: Install Godot 4.3 and Android export templates
+        run: |
+          mkdir -p "$HOME/godot" "$HOME/.local/share/godot/export_templates/4.3.stable"
+          curl -L --fail --retry 3 "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip" -o "$HOME/godot/godot.zip"
+          unzip -q "$HOME/godot/godot.zip" -d "$HOME/godot"
+          chmod +x "$HOME/godot/Godot_v4.3-stable_linux.x86_64"
+          sudo ln -sf "$HOME/godot/Godot_v4.3-stable_linux.x86_64" /usr/local/bin/godot
+          curl -L --fail --retry 3 "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz" -o "$HOME/godot/templates.tpz"
+          mkdir -p "$HOME/godot/templates"
+          unzip -q "$HOME/godot/templates.tpz" -d "$HOME/godot/templates"
+          cp -a "$HOME/godot/templates/templates/." "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          echo "$HOME/godot" >> "$GITHUB_PATH"
+
+      - name: Configure Godot Android SDK paths
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "/usr/local/lib/android/sdk"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+          echo "Android SDK: $ANDROID_HOME"
+          echo "Java SDK: $JAVA_HOME"
+          test -d "$ANDROID_HOME/ndk/23.2.8568313"
+          test -d "$ANDROID_HOME/platforms/android-34"
+          test -d "$ANDROID_HOME/build-tools/34.0.0"
+
+      - name: Prepare Android debug signing key
+        run: |
+          mkdir -p "$HOME/.android"
+          keytool -genkeypair -v \
+            -keystore "$HOME/.android/debug.keystore" \
+            -storepass android -keypass android \
+            -alias androiddebugkey \
+            -dname "CN=Android Debug,O=Android,C=US" \
+            -keyalg RSA -keysize 2048 -validity 10000
+
+      - name: Import Godot project and reject script errors
+        run: |
+          set -o pipefail
+          godot --headless --editor --path . --quit 2>&1 | tee /tmp/godot-import.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script" /tmp/godot-import.log; then
+            echo "Godot reported script errors during import."
+            exit 1
+          fi
+
+      - name: Run Android gameplay smoke tests
+        run: |
+          set -o pipefail
+          godot --headless --path . --script res://tests/android_smoke_test.gd 2>&1 | tee /tmp/godot-smoke.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|ANDROID SMOKE TEST FAILED" /tmp/godot-smoke.log; then
+            echo "Gameplay smoke tests reported an error."
+            exit 1
+          fi
+
+      - name: Export Android APK and verify project scripts
+        run: |
+          set -o pipefail
+          mkdir -p build
+          godot --headless --verbose --path . --export-debug "Android" build/DINO-LOST-ISLAND.apk 2>&1 | tee /tmp/godot-export.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script" /tmp/godot-export.log; then
+            echo "Godot reported script errors during export."
+            exit 1
+          fi
+          test -s build/DINO-LOST-ISLAND.apk
+          APK_BYTES=$(stat -c%s build/DINO-LOST-ISLAND.apk)
+          APK_MIB=$(awk "BEGIN { printf \"%.2f\", $APK_BYTES / 1048576 }")
+          echo "Verified APK size: ${APK_BYTES} bytes (${APK_MIB} MiB)"
+          if [ "$APK_BYTES" -gt 262144000 ]; then
+            echo "APK exceeds the 250 MiB Android size budget."
+            exit 1
+          fi
+          echo "Android package is within the 250 MiB size budget."
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DINO-LOST-ISLAND-Android-APK
+          path: build/DINO-LOST-ISLAND.apk
+          if-no-files-found: error
+          retention-days: 14

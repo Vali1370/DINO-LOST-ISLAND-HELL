@@ -1,0 +1,175 @@
+extends Node3D
+
+var has_keycard: bool = false
+var hud: Node
+
+func _ready() -> void:
+    call_deferred("_setup_mission")
+
+func _setup_mission() -> void:
+    hud = get_tree().get_first_node_in_group("hud")
+    _create_keycard()
+    _create_exit_gate()
+    _create_research_facility()
+    _create_perimeter_fence()
+    if is_instance_valid(hud) and hud.has_method("set_objective"):
+        hud.set_objective("FIND THE SECURITY KEYCARD")
+
+func _make_material(color: Color, metallic_value: float = 0.0, roughness_value: float = 0.8, glow: bool = false) -> StandardMaterial3D:
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.metallic = metallic_value
+    material.roughness = roughness_value
+    if glow:
+        material.emission_enabled = true
+        material.emission = color
+        material.emission_energy_multiplier = 1.4
+    return material
+
+func _add_box(parent: Node3D, node_name: String, dimensions: Vector3, position: Vector3, material: Material) -> MeshInstance3D:
+    var instance := MeshInstance3D.new()
+    instance.name = node_name
+    var mesh := BoxMesh.new()
+    mesh.size = dimensions
+    instance.mesh = mesh
+    instance.position = position
+    instance.material_override = material
+    parent.add_child(instance)
+
+    # Every solid architectural mesh gets a matching primitive collider.
+    # Gate frame bodies are siblings of the Area3D so the trigger volume stays non-blocking.
+    var collider_owner: Node3D = parent
+    var collider_position := position
+    if parent is Area3D:
+        collider_owner = self
+        collider_position = (parent as Area3D).position + position
+    var solid_body := StaticBody3D.new()
+    solid_body.name = node_name + "Collider"
+    solid_body.position = collider_position
+    var solid_shape := CollisionShape3D.new()
+    var box_shape := BoxShape3D.new()
+    box_shape.size = dimensions * 0.94
+    solid_shape.shape = box_shape
+    solid_body.add_child(solid_shape)
+    collider_owner.add_child(solid_body)
+    return instance
+
+func _create_keycard() -> void:
+    var pickup := Area3D.new()
+    pickup.name = "SecurityKeycard"
+    pickup.position = Vector3(3.0, 0.9, -2.0)
+    pickup.collision_layer = 0
+    pickup.collision_mask = 1
+    var shape := CollisionShape3D.new()
+    var sphere := SphereShape3D.new()
+    sphere.radius = 1.25
+    shape.shape = sphere
+    pickup.add_child(shape)
+    var card := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = Vector3(0.42, 0.06, 0.28)
+    card.mesh = mesh
+    card.material_override = _make_material(Color(0.12, 0.72, 0.82), 0.55, 0.25, true)
+    card.rotation_degrees = Vector3(18, 0, 12)
+    pickup.add_child(card)
+    var beacon := OmniLight3D.new()
+    beacon.light_color = Color(0.08, 0.8, 1.0)
+    beacon.light_energy = 1.1
+    beacon.omni_range = 4.5
+    beacon.position.y = 0.4
+    pickup.add_child(beacon)
+    add_child(pickup)
+    var hover := create_tween().set_loops()
+    hover.tween_property(card, "position:y", 0.22, 0.75).set_trans(Tween.TRANS_SINE)
+    hover.tween_property(card, "position:y", -0.05, 0.75).set_trans(Tween.TRANS_SINE)
+    pickup.body_entered.connect(_on_keycard_body_entered)
+
+func _create_exit_gate() -> void:
+    var gate := Area3D.new()
+    gate.name = "ResearchFacilityExit"
+    gate.position = Vector3(0.0, 1.0, -17.0)
+    gate.collision_layer = 0
+    gate.collision_mask = 1
+    var shape := CollisionShape3D.new()
+    var box := BoxShape3D.new()
+    box.size = Vector3(4.0, 2.4, 1.5)
+    shape.shape = box
+    gate.add_child(shape)
+    var frame_material := _make_material(Color(0.19, 0.23, 0.22), 0.72, 0.38)
+    var warning_material := _make_material(Color(0.9, 0.12, 0.035), 0.25, 0.3, true)
+    _add_box(gate, "LeftSteelPost", Vector3(0.38, 3.2, 0.55), Vector3(-2.0, 0.5, 0.0), frame_material)
+    _add_box(gate, "RightSteelPost", Vector3(0.38, 3.2, 0.55), Vector3(2.0, 0.5, 0.0), frame_material)
+    _add_box(gate, "TopSteelBeam", Vector3(4.55, 0.4, 0.65), Vector3(0.0, 2.0, 0.0), frame_material)
+    _add_box(gate, "SecurityPanel", Vector3(0.65, 0.8, 0.12), Vector3(1.45, 1.0, -0.38), warning_material)
+    var lamp := OmniLight3D.new()
+    lamp.light_color = Color(1.0, 0.12, 0.035)
+    lamp.light_energy = 1.6
+    lamp.omni_range = 5.0
+    lamp.position = Vector3(0.0, 2.25, 0.0)
+    gate.add_child(lamp)
+    add_child(gate)
+    gate.body_entered.connect(_on_exit_body_entered)
+
+func _create_research_facility() -> void:
+    var building := Node3D.new()
+    building.name = "AbandonedResearchFacility"
+    building.position = Vector3(0.0, 0.0, -29.0)
+    add_child(building)
+    var concrete := _make_material(Color(0.22, 0.25, 0.23), 0.12, 0.92)
+    var dark_concrete := _make_material(Color(0.075, 0.09, 0.085), 0.18, 0.8)
+    var glass := _make_material(Color(0.035, 0.14, 0.16, 0.9), 0.72, 0.2, true)
+    var hazard := _make_material(Color(0.82, 0.48, 0.08), 0.35, 0.55)
+    _add_box(building, "MainLeftWall", Vector3(5.2, 5.4, 0.8), Vector3(-5.4, 2.7, 0.0), concrete)
+    _add_box(building, "MainRightWall", Vector3(5.2, 5.4, 0.8), Vector3(5.4, 2.7, 0.0), concrete)
+    _add_box(building, "EntranceLintel", Vector3(5.6, 1.1, 0.9), Vector3(0.0, 5.05, 0.0), concrete)
+    _add_box(building, "Roof", Vector3(12.0, 0.55, 9.0), Vector3(0.0, 5.65, 3.8), dark_concrete)
+    _add_box(building, "LeftSideWall", Vector3(0.8, 5.4, 8.0), Vector3(-11.4, 2.7, 3.6), dark_concrete)
+    _add_box(building, "RightSideWall", Vector3(0.8, 5.4, 8.0), Vector3(11.4, 2.7, 3.6), dark_concrete)
+    _add_box(building, "EntranceGlassLeft", Vector3(2.0, 2.8, 0.12), Vector3(-2.9, 2.5, -0.43), glass)
+    _add_box(building, "EntranceGlassRight", Vector3(2.0, 2.8, 0.12), Vector3(2.9, 2.5, -0.43), glass)
+    _add_box(building, "HazardStripe", Vector3(3.7, 0.18, 0.08), Vector3(0.0, 1.0, -0.5), hazard)
+    _add_box(building, "FacilitySign", Vector3(4.0, 0.72, 0.12), Vector3(0.0, 4.35, -0.53), dark_concrete)
+    var sign_label := Label3D.new()
+    sign_label.text = "GENETICS RESEARCH  /  SECTOR 04"
+    sign_label.font_size = 30
+    sign_label.pixel_size = 0.008
+    sign_label.position = Vector3(0.0, 4.35, -0.62)
+    sign_label.modulate = Color(0.72, 0.84, 0.75)
+    building.add_child(sign_label)
+    var light := OmniLight3D.new()
+    light.light_color = Color(0.38, 0.72, 0.65)
+    light.light_energy = 2.0
+    light.omni_range = 10.0
+    light.position = Vector3(0.0, 4.5, -1.2)
+    building.add_child(light)
+
+func _create_perimeter_fence() -> void:
+    var fence_material := _make_material(Color(0.12, 0.16, 0.15), 0.82, 0.42)
+    for side in [-1.0, 1.0]:
+        for index in range(9):
+            var z := -5.0 - float(index) * 3.0
+            var post := _add_box(self, "FencePost", Vector3(0.14, 2.1, 0.14), Vector3(side * 7.0, 1.05, z), fence_material)
+            post.rotation.z = deg_to_rad(side * 3.0)
+        _add_box(self, "FenceRail", Vector3(0.12, 0.12, 27.0), Vector3(side * 7.0, 1.6, -17.0), fence_material)
+        _add_box(self, "FenceRailLow", Vector3(0.12, 0.12, 27.0), Vector3(side * 7.0, 0.55, -17.0), fence_material)
+
+func _on_keycard_body_entered(body: Node3D) -> void:
+    if not body.is_in_group("player") or has_keycard:
+        return
+    has_keycard = true
+    var pickup := get_node_or_null("SecurityKeycard")
+    if is_instance_valid(pickup):
+        pickup.queue_free()
+    if is_instance_valid(hud) and hud.has_method("set_objective"):
+        hud.set_objective("REACH THE RESEARCH FACILITY GATE")
+        hud.show_message("SECURITY KEYCARD ACQUIRED")
+
+func _on_exit_body_entered(body: Node3D) -> void:
+    if not body.is_in_group("player"):
+        return
+    if has_keycard:
+        if is_instance_valid(hud) and hud.has_method("show_victory"):
+            hud.show_victory()
+        body.set_physics_process(false)
+    elif is_instance_valid(hud) and hud.has_method("show_message"):
+        hud.show_message("ACCESS DENIED - FIND THE KEYCARD")

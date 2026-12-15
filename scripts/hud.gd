@@ -1,0 +1,269 @@
+extends CanvasLayer
+
+var health_bar: ProgressBar
+var health_label: Label
+var ammo_label: Label
+var crosshair: Label
+var game_over_panel: ColorRect
+var game_over_label: Label
+var flash_layer: ColorRect
+var objective_label: Label
+var message_label: Label
+var crimson_label: Label
+var crimson_bar: ProgressBar
+var player: Node
+var crimson: Node
+
+func _ready() -> void:
+    add_to_group("hud")
+    _build_hud()
+    call_deferred("_connect_player")
+    call_deferred("_connect_crimson")
+
+func _build_hud() -> void:
+    var root := Control.new()
+    root.name = "HUDRoot"
+    root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    add_child(root)
+
+    # A restrained cinematic grade: subtle film grain and lens vignette, not a pixel filter.
+    var cinematic_overlay := ColorRect.new()
+    cinematic_overlay.name = "CinematicLensGrade"
+    cinematic_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    cinematic_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    var cinematic_material := ShaderMaterial.new()
+    cinematic_material.shader = load("res://shaders/cinematic_lens.gdshader") as Shader
+    cinematic_overlay.material = cinematic_material
+    root.add_child(cinematic_overlay)
+
+    health_label = Label.new()
+    health_label.text = "HEALTH"
+    health_label.position = Vector2(28, 22)
+    health_label.add_theme_font_size_override("font_size", 18)
+    health_label.add_theme_color_override("font_color", Color(0.9, 0.94, 0.86))
+    root.add_child(health_label)
+
+    health_bar = ProgressBar.new()
+    health_bar.position = Vector2(28, 50)
+    health_bar.size = Vector2(230, 22)
+    health_bar.min_value = 0
+    health_bar.max_value = 100
+    health_bar.value = 100
+    health_bar.show_percentage = false
+    var bar_bg := StyleBoxFlat.new()
+    bar_bg.bg_color = Color(0.035, 0.045, 0.035, 0.85)
+    bar_bg.corner_radius_top_left = 4
+    bar_bg.corner_radius_top_right = 4
+    bar_bg.corner_radius_bottom_left = 4
+    bar_bg.corner_radius_bottom_right = 4
+    health_bar.add_theme_stylebox_override("background", bar_bg)
+    var bar_fill := StyleBoxFlat.new()
+    bar_fill.bg_color = Color(0.55, 0.12, 0.08, 0.95)
+    bar_fill.corner_radius_top_left = 4
+    bar_fill.corner_radius_top_right = 4
+    bar_fill.corner_radius_bottom_left = 4
+    bar_fill.corner_radius_bottom_right = 4
+    health_bar.add_theme_stylebox_override("fill", bar_fill)
+    root.add_child(health_bar)
+
+    ammo_label = Label.new()
+    ammo_label.text = "AMMO  12 / 120"
+    ammo_label.anchor_left = 1.0
+    ammo_label.anchor_right = 1.0
+    ammo_label.offset_left = -250
+    ammo_label.offset_right = -28
+    ammo_label.offset_top = 28
+    ammo_label.offset_bottom = 68
+    ammo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    ammo_label.add_theme_font_size_override("font_size", 24)
+    ammo_label.add_theme_color_override("font_color", Color(0.95, 0.92, 0.8))
+    root.add_child(ammo_label)
+
+    objective_label = Label.new()
+    objective_label.text = "OBJECTIVE: FIND THE SECURITY KEYCARD"
+    objective_label.position = Vector2(28, 88)
+    objective_label.add_theme_font_size_override("font_size", 17)
+    objective_label.add_theme_color_override("font_color", Color(0.86, 0.9, 0.78))
+    root.add_child(objective_label)
+
+    crimson_label = Label.new()
+    crimson_label.name = "CrimsonBossLabel"
+    crimson_label.text = "CRIMSON  /  BIOWEAPON PROTOTYPE"
+    crimson_label.anchor_left = 0.5
+    crimson_label.anchor_right = 0.5
+    crimson_label.offset_left = -190
+    crimson_label.offset_right = 190
+    crimson_label.offset_top = 72
+    crimson_label.offset_bottom = 98
+    crimson_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    crimson_label.add_theme_font_size_override("font_size", 17)
+    crimson_label.add_theme_color_override("font_color", Color(1.0, 0.34, 0.24))
+    crimson_label.visible = false
+    root.add_child(crimson_label)
+
+    crimson_bar = ProgressBar.new()
+    crimson_bar.name = "CrimsonHealthBar"
+    crimson_bar.anchor_left = 0.5
+    crimson_bar.anchor_right = 0.5
+    crimson_bar.offset_left = -190
+    crimson_bar.offset_right = 190
+    crimson_bar.offset_top = 100
+    crimson_bar.offset_bottom = 116
+    crimson_bar.min_value = 0
+    crimson_bar.max_value = 650
+    crimson_bar.value = 650
+    crimson_bar.show_percentage = false
+    crimson_bar.visible = false
+    var crimson_bg := StyleBoxFlat.new()
+    crimson_bg.bg_color = Color(0.035, 0.012, 0.012, 0.92)
+    crimson_bg.corner_radius_top_left = 3
+    crimson_bg.corner_radius_top_right = 3
+    crimson_bg.corner_radius_bottom_left = 3
+    crimson_bg.corner_radius_bottom_right = 3
+    crimson_bar.add_theme_stylebox_override("background", crimson_bg)
+    var crimson_fill := StyleBoxFlat.new()
+    crimson_fill.bg_color = Color(0.72, 0.055, 0.035, 0.98)
+    crimson_fill.corner_radius_top_left = 3
+    crimson_fill.corner_radius_top_right = 3
+    crimson_fill.corner_radius_bottom_left = 3
+    crimson_fill.corner_radius_bottom_right = 3
+    crimson_bar.add_theme_stylebox_override("fill", crimson_fill)
+    root.add_child(crimson_bar)
+
+    message_label = Label.new()
+    message_label.text = ""
+    message_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+    message_label.position = Vector2(-260, -105)
+    message_label.size = Vector2(520, 48)
+    message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    message_label.add_theme_font_size_override("font_size", 22)
+    message_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.42))
+    root.add_child(message_label)
+
+    crosshair = Label.new()
+    crosshair.text = "+"
+    crosshair.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+    crosshair.position = Vector2(-12, -20)
+    crosshair.add_theme_font_size_override("font_size", 34)
+    crosshair.add_theme_color_override("font_color", Color(0.95, 0.96, 0.88, 0.9))
+    root.add_child(crosshair)
+
+    flash_layer = ColorRect.new()
+    flash_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    flash_layer.color = Color(0.65, 0.02, 0.015, 0.0)
+    flash_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    root.add_child(flash_layer)
+
+    game_over_panel = ColorRect.new()
+    game_over_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    game_over_panel.color = Color(0.015, 0.02, 0.018, 0.92)
+    game_over_panel.visible = false
+    game_over_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    root.add_child(game_over_panel)
+
+    game_over_label = Label.new()
+    game_over_label.text = "YOU DIED\n\nTHE ISLAND CLAIMED ANOTHER VICTIM"
+    game_over_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+    game_over_label.position = Vector2(-300, -90)
+    game_over_label.size = Vector2(600, 180)
+    game_over_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    game_over_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    game_over_label.add_theme_font_size_override("font_size", 30)
+    game_over_label.add_theme_color_override("font_color", Color(0.82, 0.12, 0.08))
+    game_over_panel.add_child(game_over_label)
+
+func _connect_player() -> void:
+    var found := get_tree().get_first_node_in_group("player")
+    if not is_instance_valid(found):
+        return
+    player = found
+    if player.has_signal("health_changed"):
+        player.health_changed.connect(_on_health_changed)
+    if player.has_signal("ammo_changed"):
+        player.ammo_changed.connect(_on_ammo_changed)
+    if player.has_signal("died"):
+        player.died.connect(_on_player_died)
+    if player.has_signal("aim_target_changed"):
+        player.aim_target_changed.connect(_on_aim_target_changed)
+        _on_aim_target_changed(bool(player.get("aim_locked")))
+    var current_health: Variant = player.get("health")
+    var maximum_health: Variant = player.get("max_health")
+    var current_magazine: Variant = player.get("magazine_ammo")
+    var current_reserve: Variant = player.get("reserve_ammo")
+    if current_health != null and maximum_health != null:
+        _on_health_changed(float(current_health), float(maximum_health))
+    if current_magazine != null and current_reserve != null:
+        _on_ammo_changed(int(current_magazine), int(current_reserve))
+
+func _connect_crimson() -> void:
+    crimson = get_tree().get_first_node_in_group("crimson_monsters")
+    if not is_instance_valid(crimson):
+        return
+    if crimson.has_signal("health_changed"):
+        crimson.health_changed.connect(_on_crimson_health_changed)
+    if crimson.has_signal("state_changed"):
+        crimson.state_changed.connect(_on_crimson_state_changed)
+    if crimson.has_signal("defeated"):
+        crimson.defeated.connect(_on_crimson_defeated)
+    _on_crimson_health_changed(float(crimson.get("health")), float(crimson.get("max_health")))
+    _on_crimson_state_changed(int(crimson.get("state")))
+
+func _on_crimson_health_changed(current: float, maximum: float) -> void:
+    if not is_instance_valid(crimson_bar):
+        return
+    crimson_bar.max_value = maximum
+    crimson_bar.value = current
+    if current < maximum:
+        crimson_label.visible = true
+        crimson_bar.visible = true
+
+func _on_crimson_state_changed(new_state: int) -> void:
+    # Keep the boss identity hidden until it notices or is noticed by the player.
+    if new_state != 0 and is_instance_valid(crimson_label):
+        crimson_label.visible = true
+        crimson_bar.visible = true
+
+func _on_crimson_defeated() -> void:
+    if is_instance_valid(crimson_label):
+        crimson_label.text = "CRIMSON  /  NEUTRALIZED"
+        crimson_label.visible = true
+    if is_instance_valid(crimson_bar):
+        crimson_bar.visible = false
+
+func _on_health_changed(current: float, maximum: float) -> void:
+    health_bar.max_value = maximum
+    health_bar.value = current
+    health_label.text = "HEALTH  %d%%" % int(round(current))
+    if current < maximum:
+        flash_layer.color = Color(0.65, 0.015, 0.01, 0.22)
+        var tween := create_tween()
+        tween.tween_property(flash_layer, "color:a", 0.0, 0.35)
+
+func _on_ammo_changed(magazine: int, reserve: int) -> void:
+    ammo_label.text = "AMMO  %d / %d" % [magazine, reserve]
+
+func set_objective(value: String) -> void:
+    if is_instance_valid(objective_label):
+        objective_label.text = "OBJECTIVE: " + value
+
+func show_message(value: String) -> void:
+    if is_instance_valid(message_label):
+        message_label.text = value
+
+func show_victory() -> void:
+    game_over_panel.visible = true
+    game_over_label.text = "MISSION COMPLETE\n\nYOU ESCAPED THE ISLAND"
+    game_over_label.add_theme_color_override("font_color", Color(0.65, 0.88, 0.55))
+    crosshair.visible = false
+
+func _on_player_died() -> void:
+    game_over_panel.visible = true
+    crosshair.visible = false
+
+func _on_aim_target_changed(targeted: bool) -> void:
+    if not is_instance_valid(crosshair):
+        return
+    crosshair.text = "●" if targeted else "+"
+    var reticle_color := Color(1.0, 0.28, 0.12, 1.0) if targeted else Color(0.95, 0.96, 0.88, 0.9)
+    crosshair.add_theme_color_override("font_color", reticle_color)

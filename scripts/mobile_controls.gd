@@ -1,0 +1,125 @@
+extends Control
+
+var joystick_center := Vector2(112.0, 0.0)
+var joystick_radius := 68.0
+var joystick_vector := Vector2.ZERO
+var joystick_touch := -1
+var run_pressed := false
+var jump_requested := false
+var fire_pressed := false
+var reload_requested := false
+var run_button: Button
+var jump_button: Button
+var fire_button: Button
+var reload_button: Button
+
+func _ready() -> void:
+    add_to_group("mobile_controls")
+    set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    mouse_filter = Control.MOUSE_FILTER_PASS
+    visible = OS.has_feature("mobile")
+    run_button = _make_button("RUN", Vector2.ZERO, Vector2(88, 66))
+    jump_button = _make_button("JUMP", Vector2.ZERO, Vector2(88, 66))
+    fire_button = _make_button("FIRE", Vector2.ZERO, Vector2(88, 66))
+    reload_button = _make_button("RELOAD", Vector2.ZERO, Vector2(88, 66))
+    run_button.button_down.connect(func(): run_pressed = true)
+    run_button.button_up.connect(func(): run_pressed = false)
+    jump_button.button_down.connect(func(): jump_requested = true)
+    fire_button.button_down.connect(func(): fire_pressed = true)
+    fire_button.button_up.connect(func(): fire_pressed = false)
+    reload_button.button_down.connect(func(): reload_requested = true)
+    get_viewport().size_changed.connect(_layout_buttons)
+    _layout_buttons()
+
+func _make_button(label_text: String, offset: Vector2, button_size: Vector2) -> Button:
+    var button := Button.new()
+    button.text = label_text
+    button.custom_minimum_size = button_size
+    button.size = button_size
+    button.anchor_left = 0.0
+    button.anchor_right = 0.0
+    button.anchor_top = 0.0
+    button.anchor_bottom = 0.0
+    button.add_theme_font_size_override("font_size", 16)
+    button.add_theme_color_override("font_color", Color(1.0, 0.96, 0.84))
+    button.add_theme_color_override("font_hover_color", Color.WHITE)
+    button.add_theme_stylebox_override("normal", _button_style(Color(0.055, 0.09, 0.07, 0.88)))
+    button.add_theme_stylebox_override("pressed", _button_style(Color(0.55, 0.16, 0.08, 0.96)))
+    button.mouse_filter = Control.MOUSE_FILTER_STOP
+    button.focus_mode = Control.FOCUS_NONE
+    add_child(button)
+    return button
+
+func _button_style(color: Color) -> StyleBoxFlat:
+    var style := StyleBoxFlat.new()
+    style.bg_color = color
+    style.border_color = Color(0.72, 0.78, 0.65, 0.75)
+    style.set_border_width_all(2)
+    style.set_corner_radius_all(12)
+    return style
+
+func _layout_buttons() -> void:
+    var viewport_size := get_viewport_rect().size
+    var button_width := 82.0 if viewport_size.x < 480.0 else 88.0
+    var button_height := 60.0 if viewport_size.x < 480.0 else 66.0
+    var gap := 9.0
+    var right_x := viewport_size.x - button_width - 12.0
+    var left_x := right_x - button_width - gap
+    var top_y := viewport_size.y - button_height * 2.0 - 20.0
+    _place_button(run_button, left_x, top_y + button_height + gap, button_width, button_height)
+    _place_button(jump_button, right_x, top_y + button_height + gap, button_width, button_height)
+    _place_button(fire_button, left_x, top_y, button_width, button_height)
+    _place_button(reload_button, right_x, top_y, button_width, button_height)
+    joystick_center = Vector2(112.0 if viewport_size.x >= 480.0 else 88.0, viewport_size.y - 112.0)
+    joystick_radius = 68.0 if viewport_size.x >= 480.0 else 56.0
+    queue_redraw()
+
+func _place_button(button: Button, left: float, top: float, button_width: float, button_height: float) -> void:
+    if is_instance_valid(button):
+        button.position = Vector2(left, top)
+        button.size = Vector2(button_width, button_height)
+        button.custom_minimum_size = Vector2(button_width, button_height)
+
+func _input(event: InputEvent) -> void:
+    if event is InputEventScreenTouch:
+        if event.pressed and joystick_touch == -1 and event.position.x < get_viewport_rect().size.x * 0.43 and event.position.y > get_viewport_rect().size.y * 0.48:
+            joystick_touch = event.index
+            _update_joystick(event.position)
+            get_viewport().set_input_as_handled()
+        elif not event.pressed and event.index == joystick_touch:
+            joystick_touch = -1
+            joystick_vector = Vector2.ZERO
+            queue_redraw()
+            get_viewport().set_input_as_handled()
+    elif event is InputEventScreenDrag and event.index == joystick_touch:
+        _update_joystick(event.position)
+        get_viewport().set_input_as_handled()
+
+func _update_joystick(screen_position: Vector2) -> void:
+    joystick_vector = (screen_position - joystick_center).limit_length(joystick_radius) / joystick_radius
+    queue_redraw()
+
+func get_move_vector() -> Vector2:
+    return joystick_vector
+
+func is_running() -> bool:
+    return run_pressed
+
+func consume_jump() -> bool:
+    var requested := jump_requested
+    jump_requested = false
+    return requested
+
+func consume_fire() -> bool:
+    return fire_pressed
+
+func consume_reload() -> bool:
+    var requested := reload_requested
+    reload_requested = false
+    return requested
+
+func _draw() -> void:
+    if OS.has_feature("mobile"):
+        draw_circle(joystick_center, joystick_radius, Color(0.035, 0.055, 0.045, 0.42))
+        draw_arc(joystick_center, joystick_radius, 0.0, TAU, 56, Color(0.78, 0.83, 0.7, 0.72), 3.0)
+        draw_circle(joystick_center + joystick_vector * joystick_radius, 27.0, Color(0.76, 0.82, 0.68, 0.68))
