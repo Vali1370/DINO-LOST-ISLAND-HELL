@@ -1,7 +1,8 @@
 extends CharacterBody3D
 
 @export var model_path: String = "res://assets/dinosaurs/velociraptor.glb"
-@export var model_scale: float = 1.65
+@export var model_scale: float = 1.0
+@export_range(0.4, 6.0, 0.1) var target_height_meters: float = 1.8
 @export var move_speed: float = 3.25
 @export var detection_range: float = 24.0
 @export var attack_range: float = 2.0
@@ -33,6 +34,7 @@ func _ready() -> void:
     _body = get_node_or_null("Body")
     _head = get_node_or_null("Head")
     _using_imported_model = _load_imported_raptor()
+    _fit_collision_to_species()
     if _using_imported_model:
         for legacy_name in ["Body", "Head", "LeftLeg", "RightLeg"]:
             var legacy_node := get_node_or_null(legacy_name)
@@ -100,7 +102,7 @@ func _load_imported_raptor() -> bool:
     var model_root := Node3D.new()
     model_root.name = "ImportedRaptor"
     model_root.rotation.y = PI
-    model_root.scale = Vector3.ONE * model_scale
+    model_root.scale = Vector3.ONE
     var model_instance := model_scene.instantiate()
     model_root.add_child(model_instance)
     var visible_meshes := model_root.find_children("*", "MeshInstance3D", true, false)
@@ -117,6 +119,7 @@ func _load_imported_raptor() -> bool:
         return false
     # Attach the imported GLB only after confirming that it contains renderable geometry.
     add_child(model_root)
+    _normalize_model_height(model_root)
     var players := model_root.find_children("*", "AnimationPlayer", true, false)
     if not players.is_empty():
         _model_animation_player = players[0] as AnimationPlayer
@@ -124,6 +127,46 @@ func _load_imported_raptor() -> bool:
     else:
         push_warning("Imported Velociraptor has no AnimationPlayer; displaying its static mesh.")
     return true
+
+
+func _normalize_model_height(model_root: Node3D) -> void:
+    var meshes := model_root.find_children("*", "MeshInstance3D", true, false)
+    var bounds := AABB()
+    var has_bounds := false
+    for node in meshes:
+        var mesh_instance := node as MeshInstance3D
+        if mesh_instance.mesh == null:
+            continue
+        var world_bounds: AABB = mesh_instance.global_transform * mesh_instance.get_aabb()
+        bounds = world_bounds if not has_bounds else bounds.merge(world_bounds)
+        has_bounds = true
+    if not has_bounds or bounds.size.y <= 0.01:
+        push_warning("Could not determine imported dinosaur height: " + model_path)
+        return
+    var desired_height := maxf(target_height_meters, 0.4) * maxf(model_scale, 0.01)
+    model_root.scale = Vector3.ONE * (desired_height / bounds.size.y)
+    var grounded_bounds := AABB()
+    var has_grounded_bounds := false
+    for node in meshes:
+        var mesh_instance := node as MeshInstance3D
+        if mesh_instance.mesh == null:
+            continue
+        var world_bounds: AABB = mesh_instance.global_transform * mesh_instance.get_aabb()
+        grounded_bounds = world_bounds if not has_grounded_bounds else grounded_bounds.merge(world_bounds)
+        has_grounded_bounds = true
+    if has_grounded_bounds:
+        model_root.position.y -= grounded_bounds.position.y
+
+func _fit_collision_to_species() -> void:
+    var collision := get_node_or_null("CollisionShape3D") as CollisionShape3D
+    if collision == null:
+        return
+    var species_height := maxf(target_height_meters, 0.4) * maxf(model_scale, 0.01)
+    var capsule := CapsuleShape3D.new()
+    capsule.height = species_height
+    capsule.radius = clampf(species_height * 0.19, 0.12, 0.82)
+    collision.shape = capsule
+    collision.position.y = species_height * 0.5
 
 func _collect_flash_meshes() -> void:
     _flash_meshes.clear()
