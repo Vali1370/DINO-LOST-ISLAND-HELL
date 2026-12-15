@@ -75,28 +75,33 @@ def normalize(value: str) -> str:
     return "".join(ch for ch in value.lower() if ch.isalnum())
 
 def download_dinosaur_pack(slug: str, expected: list[str], output_dir: Path, temp: Path) -> None:
-    page = f"https://vinish.dev/free-3d-models/{slug}"
-    archive_url = find_category_zip(page)
-    archive = temp / f"{slug}.zip"
-    archive.write_bytes(request_bytes(archive_url))
-    extracted = temp / slug
-    safe_extract(archive, extracted)
-    all_models = [p for p in extracted.rglob("*.glb") if p.is_file()]
+    # Vinish serves individual GLBs from its model host. Probe documented host
+    # layouts and accept a URL only when the response is a real binary glTF file.
     output_dir.mkdir(parents=True, exist_ok=True)
-    missing = []
     for name in expected:
-        wanted = normalize(name)
-        matches = [p for p in all_models if normalize(p.stem) == wanted]
-        if not matches:
-            missing.append(name)
-            continue
+        candidates = [
+            f"https://models.vinish.dev/dinosaurs/{name}.glb",
+            f"https://models.vinish.dev/{slug}/{name}.glb",
+            f"https://models.vinish.dev/dinosaurs/{slug}/{name}.glb",
+        ]
+        errors = []
+        downloaded = None
+        for url in candidates:
+            try:
+                payload = request_bytes(url)
+                if payload[:4] == b"glTF":
+                    downloaded = payload
+                    print(f"SOURCE URL VERIFIED: {url}")
+                    break
+                errors.append(f"{url}: response was not a GLB file")
+            except Exception as error:
+                errors.append(f"{url}: {error}")
+        if downloaded is None:
+            raise RuntimeError(f"Could not download {name}.glb from {slug}: " + " | ".join(errors))
         target = output_dir / f"{name}.glb"
-        shutil.copy2(matches[0], target)
-        print(f"ASSET: {target.relative_to(ROOT)} ({target.stat().st_size} bytes)")
-    if missing:
-        available = ", ".join(sorted(p.stem for p in all_models))
-        raise RuntimeError(f"{slug} pack is missing {missing}; available GLBs: {available}")
-    print(f"LICENSE: {page} — CC BY 4.0; credit vinish.dev")
+        target.write_bytes(downloaded)
+        print(f"ASSET: {target.relative_to(ROOT)} ({len(downloaded)} bytes)")
+    print(f"LICENSE: https://vinish.dev/free-3d-models/{slug} — CC BY 4.0; credit vinish.dev")
 
 def download_ambientcg_pack(asset_id: str, kind: str, destination: Path, temp: Path) -> None:
     archive_url = f"https://ambientcg.com/get?file={asset_id}_1K-JPG.zip"
