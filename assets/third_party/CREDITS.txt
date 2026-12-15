@@ -39,9 +39,9 @@ Poly Haven environment model
 
 
 Grab3D CC0 model evaluation and download set
-- Source library: https://grab3d.com/models/ and its public model API: https://grab3d.com/developers/
-- Selected dinosaur GLBs: Spinosaurus, Brachiosaurus, Stegosaurus, Triceratops, Velociraptor, Realistic T-Rex, T-Rex and Low Poly T-Rex.
-- Selected environment GLBs: Jungle Tree, Fern and Rainforest.
-- License: CC0 1.0 per model; no attribution required. The build downloads and records each model's metadata, exact download URL, selected quality variant, dimensions, topology and rig/animation availability in assets/third_party/grab3d/asset-register.json.
-- Important compatibility finding: the selected Grab3D dinosaur models are static (no rig/animation clips). They are imported and validated as visual assets, but are not substituted for animated enemies until rigged/animated variants are available. The Low Poly T-Rex is only a possible distant LOD candidate.
-- Mobile selection prefers each model's Light GLB variant when offered to reduce texture and geometry cost.
+- Catalogue/API source: https://grab3d.com/models/ and https://grab3d.com/developers/
+- Downloaded static dinosaur GLBs: Spinosaurus, Brachiosaurus, Stegosaurus, Triceratops, Velociraptor, Realistic T-Rex, T-Rex and Low Poly T-Rex.
+- The CI pipeline queries the documented catalogue API and stores exact source URLs, selected GLB variant, dimensions, topology, rig/animation availability and file size in assets/third_party/grab3d/asset-register.json.
+- License: CC0 1.0 per selected catalogue entry. The packages also contain model-specific LICENSE.txt and manifest.json files.
+- Compatibility: the eight named showcase dinosaurs are static poses without skeletal rigs or animation clips. They are imported and validated as showcase/reference assets, not substituted for moving campaign enemies. The downloader also discovers separately published rigged dinosaur candidates; these must pass skin, animation and Godot scene tests before any gameplay replacement.
+- Mobile selection prefers the Light GLB variant (typically 1K textures and roughly half the full-detail triangle count) to limit memory and rendering cost.
