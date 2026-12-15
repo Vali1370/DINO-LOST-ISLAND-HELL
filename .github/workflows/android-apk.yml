@@ -61,6 +61,9 @@ jobs:
           echo "PLAYER_CHARACTER_SOURCE=$PLAYER_MODEL"
           echo "PLAYER_CHARACTER_SIZE=$(stat -c%s assets/characters/player.glb) bytes"
 
+      - name: Verify player rig and animation clips
+        run: python3 scripts/inspect_character_glb.py
+
       - name: Download expanded dinosaur species and mobile PBR materials
         run: |
           python3 scripts/download_quality_assets.py
