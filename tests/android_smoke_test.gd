@@ -195,9 +195,13 @@ func _run_tests() -> void:
 
     # Place the dinosaur directly under the reticle and verify automatic fire damages it.
     raptor.set_physics_process(false)
-    raptor.global_position = Vector3(0.0, 0.0, -5.0)
-    raptor.set("health", 140.0)
     player.global_position = Vector3.ZERO
+    var test_camera := player.get_node("Head/Camera3D") as Camera3D
+    var test_forward := -test_camera.global_transform.basis.z.normalized()
+    # Put the dinosaur directly in front of the actual camera, not at a
+    # hard-coded world coordinate (the stage can move/rotate the player).
+    raptor.global_position = test_camera.global_position + test_forward * 2.4 - Vector3(0.0, 1.1, 0.0)
+    raptor.set("health", 140.0)
     player.set("magazine_ammo", 12)
     player.set("reserve_ammo", 120)
     # The earlier reload-button test deliberately started a reload; clear that
@@ -207,6 +211,14 @@ func _run_tests() -> void:
     player.set("fire_timer", 0.0)
     player.set("auto_aim_timer", 0.0)
     player.set("aim_locked", false)
+    await physics_frame
+    var target_before_fire := player.call("_get_aimed_dinosaur")
+    if target_before_fire != raptor:
+        var diagnostic_hit: Dictionary = player.call("_center_ray_hit")
+        var diagnostic_collider := diagnostic_hit.get("collider") as Node if not diagnostic_hit.is_empty() else null
+        var collider_name := diagnostic_collider.name if is_instance_valid(diagnostic_collider) else "none"
+        _fail("Camera reticle did not resolve the test dinosaur; first ray collider: " + collider_name)
+        return
     await physics_frame
     await process_frame
     if player.get("magazine_ammo") >= 12 or raptor.get("health") >= 140.0:
