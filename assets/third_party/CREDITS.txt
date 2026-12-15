@@ -36,3 +36,12 @@ Poly Haven environment model
 - The build pipeline downloads the selected 4K JPG archives, validates the maps, and packages them in the game.
 
 - Detailed life-size dinosaur showcase models (Tyrannosaurus rex, Triceratops, Stegosaurus, Brachiosaurus, Ankylosaurus and Parasaurolophus): vinish.dev, https://vinish.dev/free-3d-models/dinosaurs, CC BY 4.0. Used as campaign species with included Idle/Walk/Run/Roar animation clips.
+
+
+Grab3D CC0 model evaluation and download set
+- Source library: https://grab3d.com/models/ and its public model API: https://grab3d.com/developers/
+- Selected dinosaur GLBs: Spinosaurus, Brachiosaurus, Stegosaurus, Triceratops, Velociraptor, Realistic T-Rex, T-Rex and Low Poly T-Rex.
+- Selected environment GLBs: Jungle Tree, Fern and Rainforest.
+- License: CC0 1.0 per model; no attribution required. The build downloads and records each model's metadata, exact download URL, selected quality variant, dimensions, topology and rig/animation availability in assets/third_party/grab3d/asset-register.json.
+- Important compatibility finding: the selected Grab3D dinosaur models are static (no rig/animation clips). They are imported and validated as visual assets, but are not substituted for animated enemies until rigged/animated variants are available. The Low Poly T-Rex is only a possible distant LOD candidate.
+- Mobile selection prefers each model's Light GLB variant when offered to reduce texture and geometry cost.
