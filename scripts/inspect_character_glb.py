@@ -20,7 +20,7 @@ while offset + 8 <= len(data):
     chunk = data[offset:offset + chunk_length]
     offset += chunk_length
     if chunk_type == 0x4E4F534A:
-        document = json.loads(chunk.decode("utf-8").rstrip(" \\t\\r\\n\\0"))
+        document = json.loads(chunk.rstrip(b" \\x00").decode("utf-8"))
         break
 if document is None:
     raise SystemExit("GLB JSON chunk is missing")
