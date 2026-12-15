@@ -7,6 +7,43 @@ func _fail(message: String) -> void:
     push_error("ANDROID SMOKE TEST FAILED: " + message)
     quit(1)
 
+func _validate_live_dinosaur(enemy_name: String, expected_height: float) -> String:
+    var enemy := current_scene.get_node_or_null(enemy_name) as CharacterBody3D
+    if enemy == null:
+        return enemy_name + " did not spawn in the live stage."
+    if not enemy.is_in_group("dinosaurs"):
+        return enemy_name + " is not registered as a dinosaur."
+    var imported := enemy.get_node_or_null("ImportedRaptor") as Node3D
+    if imported == null:
+        return enemy_name + " did not attach its imported GLB model."
+    var meshes := imported.find_children("*", "MeshInstance3D", true, false)
+    var bounds := AABB()
+    var has_bounds := false
+    var renderable_count := 0
+    for node in meshes:
+        var mesh_instance := node as MeshInstance3D
+        if mesh_instance.mesh == null:
+            continue
+        renderable_count += 1
+        var mesh_bounds: AABB = mesh_instance.global_transform * mesh_instance.get_aabb()
+        bounds = mesh_bounds if not has_bounds else bounds.merge(mesh_bounds)
+        has_bounds = true
+    if renderable_count == 0 or not has_bounds:
+        return enemy_name + " has no renderable imported geometry."
+    if absf(bounds.size.y - expected_height) > 0.18:
+        return enemy_name + " visual height mismatch; expected %.2f m, got %.2f m." % [expected_height, bounds.size.y]
+    var players := imported.find_children("*", "AnimationPlayer", true, false)
+    if players.is_empty():
+        return enemy_name + " has no AnimationPlayer."
+    var animation_player := players[0] as AnimationPlayer
+    for clip in ["Idle", "Walk", "Run", "Roar"]:
+        if not animation_player.has_animation(clip):
+            return enemy_name + " is missing the " + clip + " animation."
+    if not animation_player.is_playing():
+        return enemy_name + " animation playback did not start."
+    return ""
+
+
 func _run_tests() -> void:
     # Verify every newly downloaded dinosaur and PBR resource is available to Godot.
     var required_assets := [
@@ -332,5 +369,38 @@ func _run_tests() -> void:
         _fail("Campaign stage state was not updated to Stage 02 after transition.")
         return
 
-    print("ANDROID SMOKE TEST PASSED: dinosaur scale, mobile buttons, weapon ammo, auto-fire and next-stage transition.")
+    # A successful scene transition is not enough: prove each showcase species
+    # actually spawned, imported its mesh, normalized to life size and started animation.
+    await process_frame
+    await physics_frame
+    await process_frame
+    for specimen in [
+        {"name": "Stage2_triceratops", "height": 2.91},
+        {"name": "Stage2_stegosaurus", "height": 3.37},
+        {"name": "Stage2_brachiosaurus", "height": 4.2}
+    ]:
+        var visual_error := _validate_live_dinosaur(String(specimen["name"]), float(specimen["height"]))
+        if not visual_error.is_empty():
+            _fail("Stage 02 imported dinosaur validation failed: " + visual_error)
+            return
+
+    # Stage 06 is the campaign's T-Rex finale; validate the real imported boss model too.
+    current_scene.queue_free()
+    await process_frame
+    var final_stage_scene := load("res://scenes/Level06.tscn") as PackedScene
+    if final_stage_scene == null:
+        _fail("Stage 06 scene could not be loaded for its T-Rex visual test.")
+        return
+    var final_stage := final_stage_scene.instantiate()
+    root.add_child(final_stage)
+    await process_frame
+    await physics_frame
+    await process_frame
+    var tyrannosaurus_error := _validate_live_dinosaur("Stage6_tyrannosaurus-rex", 4.33)
+    if not tyrannosaurus_error.is_empty():
+        _fail("Stage 06 T-Rex validation failed: " + tyrannosaurus_error)
+        return
+
+    print("ANDROID SMOKE TEST PASSED: player rig, mobile controls, combat, stage transition, three live Stage 02 species and Stage 06 T-Rex geometry/animations.")
+
     quit(0)
