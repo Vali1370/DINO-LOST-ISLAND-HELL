@@ -8,9 +8,33 @@ func _fail(message: String) -> void:
     quit(1)
 
 func _run_tests() -> void:
-    var packed := load("res://scenes/Level01.tscn") as PackedScene
+    # Verify all six campaign scenes are present and loadable.
+    for stage_index in range(1, 7):
+        var stage_path := "res://scenes/Level%02d.tscn" % stage_index
+        var stage_scene := load(stage_path) as PackedScene
+        if stage_scene == null:
+            _fail("Campaign scene could not be loaded: " + stage_path)
+            return
+
+    # Stage 01 must contain only its own raptor encounter.
+    var first_stage := (load("res://scenes/Level01.tscn") as PackedScene).instantiate()
+    root.add_child(first_stage)
+    await process_frame
+    await physics_frame
+    var first_stage_dinosaurs := first_stage.find_children("*", "CharacterBody3D", true, false)
+    var first_stage_enemy_count := 0
+    for candidate in first_stage_dinosaurs:
+        if candidate.is_in_group("dinosaurs"):
+            first_stage_enemy_count += 1
+    if first_stage_enemy_count != 2 or first_stage.get_node_or_null("CrimsonBiofiend") != null:
+        _fail("Stage 01 dinosaur roster is incorrect.")
+        return
+    first_stage.queue_free()
+    await process_frame
+
+    var packed := load("res://scenes/Level03.tscn") as PackedScene
     if packed == null:
-        _fail("Level01 scene could not be loaded.")
+        _fail("Level03 scene could not be loaded.")
         return
     var level := packed.instantiate()
     root.add_child(level)
@@ -19,11 +43,11 @@ func _run_tests() -> void:
     await physics_frame
 
     var player := level.get_node_or_null("Player") as CharacterBody3D
-    var raptor := level.get_node_or_null("Velociraptor") as CharacterBody3D
+    var raptor := level.get_node_or_null("Stage3_velociraptor") as CharacterBody3D
     var controls := get_first_node_in_group("mobile_controls") as Control
     var cinematic_overlay := level.get_node_or_null("HUD/HUDRoot/CinematicLensGrade")
     if player == null or raptor == null or controls == null:
-        _fail("Player, Velociraptor or mobile controls are missing.")
+        _fail("Player, Stage 03 Velociraptor or mobile controls are missing.")
         return
     if cinematic_overlay == null or cinematic_overlay.material == null:
         _fail("Cinematic lens grade overlay is missing.")
@@ -31,9 +55,13 @@ func _run_tests() -> void:
     if not raptor.is_in_group("dinosaurs"):
         _fail("Raptor is not registered in the dinosaurs group.")
         return
-    var crimson := level.get_node_or_null("CrimsonBiofiend") as CharacterBody3D
+    var crimson: CharacterBody3D
+    for candidate in level.find_children("*", "CharacterBody3D", true, false):
+        if candidate.is_in_group("crimson_monsters"):
+            crimson = candidate as CharacterBody3D
+            break
     if crimson == null:
-        _fail("CRIMSON encounter is missing from Level 01.")
+        _fail("CRIMSON encounter is missing from Stage 03.")
         return
     if not crimson.is_in_group("crimson_monsters") or not crimson.is_in_group("dinosaurs"):
         _fail("CRIMSON is not registered as a damageable dinosaur enemy.")
