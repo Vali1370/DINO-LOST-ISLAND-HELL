@@ -10,6 +10,10 @@ func _ready() -> void:
 func _setup_mission() -> void:
     hud = get_tree().get_first_node_in_group("hud")
     _spawn_stage_dinosaurs()
+    # The HUD's first deferred lookup can run before this controller creates the boss.
+    # Retry after stage-specific enemies have been added so the boss health bar connects.
+    if is_instance_valid(hud) and hud.has_method("_connect_crimson"):
+        hud.call_deferred("_connect_crimson")
     _create_keycard()
     _create_exit_gate()
     _create_research_facility()

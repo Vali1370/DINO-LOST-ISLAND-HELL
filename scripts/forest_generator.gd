@@ -43,7 +43,7 @@ func _apply_ground_pbr() -> void:
     var ground_mesh := get_parent().get_node_or_null("Ground/MeshInstance3D") as MeshInstance3D
     if not is_instance_valid(ground_mesh):
         return
-    var ground_material := _load_pbr_material("res://assets/materials/ground/ground", 18.0)
+    var ground_material := _load_pbr_material("res://assets/materials/ground/ground", 50.0)
     if ground_material != null:
         ground_mesh.material_override = ground_material
 
