@@ -8,6 +8,31 @@ func _fail(message: String) -> void:
     quit(1)
 
 func _run_tests() -> void:
+    # Verify every newly downloaded dinosaur and PBR resource is available to Godot.
+    var required_assets := [
+        "res://assets/dinosaurs/expanded/styracosaurus.glb",
+        "res://assets/dinosaurs/expanded/iguanodon.glb",
+        "res://assets/dinosaurs/expanded/diplodocus.glb",
+        "res://assets/dinosaurs/expanded/spinosaurus.glb",
+        "res://assets/dinosaurs/expanded/baryonyx.glb",
+        "res://assets/dinosaurs/expanded/compsognathus.glb",
+        "res://assets/dinosaurs/expanded/allosaurus.glb",
+        "res://assets/dinosaurs/expanded/carnotaurus.glb",
+        "res://assets/dinosaurs/expanded/utahraptor.glb",
+        "res://assets/dinosaurs/expanded/giganotosaurus.glb",
+        "res://assets/dinosaurs/expanded/dilophosaurus.glb",
+        "res://assets/dinosaurs/expanded/deinonychus.glb",
+        "res://assets/materials/ground/ground_albedo.jpg",
+        "res://assets/materials/ground/ground_normal.jpg",
+        "res://assets/materials/rock/rock_albedo.jpg",
+        "res://assets/materials/rock/rock_normal.jpg",
+        "res://assets/third_party/polyhaven/rock_face_01/rock_face_01.gltf"
+    ]
+    for asset_path in required_assets:
+        if not ResourceLoader.exists(asset_path):
+            _fail("Required visual asset is missing: " + asset_path)
+            return
+
     # Verify all six campaign scenes are present and loadable.
     for stage_index in range(1, 7):
         var stage_path := "res://scenes/Level%02d.tscn" % stage_index

@@ -40,7 +40,7 @@ func _spawn_stage_dinosaurs() -> void:
         1:
             roster = [
                 {"path": "res://assets/third_party/dinosaurs/dinosaurs/velociraptor.glb", "pos": Vector3(-5, 0, -13), "scale": 1.25, "speed": 3.4},
-                {"path": "res://assets/dinosaurs/velociraptor.glb", "pos": Vector3(6, 0, -25), "scale": 1.55, "speed": 3.6}
+                {"path": "res://assets/dinosaurs/expanded/compsognathus.glb", "pos": Vector3(6, 0, -25), "scale": 0.72, "speed": 3.6}
             ]
         2:
             roster = [
@@ -51,7 +51,7 @@ func _spawn_stage_dinosaurs() -> void:
         3:
             roster = [
                 {"path": "res://assets/third_party/dinosaurs/dinosaurs/velociraptor.glb", "pos": Vector3(-5, 0, -17), "scale": 1.3, "speed": 3.8},
-                {"path": "res://assets/third_party/dinosaurs/dinosaurs/velociraptor.glb", "pos": Vector3(7, 0, -28), "scale": 1.3, "speed": 3.8}
+                {"path": "res://assets/dinosaurs/expanded/deinonychus.glb", "pos": Vector3(7, 0, -28), "scale": 0.9, "speed": 3.8}
             ]
         4:
             roster = [

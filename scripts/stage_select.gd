@@ -69,3 +69,11 @@ func _build_menu() -> void:
     footer.add_theme_font_size_override("font_size", 14)
     footer.add_theme_color_override("font_color", Color(0.56, 0.62, 0.53))
     add_child(footer)
+
+    var credits := Label.new()
+    credits.text = "3D assets: vinish.dev (CC BY 4.0)  |  Poly Haven + ambientCG (CC0)"
+    credits.position = Vector2(34, 720)
+    credits.size = Vector2(900, 24)
+    credits.add_theme_font_size_override("font_size", 12)
+    credits.add_theme_color_override("font_color", Color(0.42, 0.50, 0.43))
+    add_child(credits)
