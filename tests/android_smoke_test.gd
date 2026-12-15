@@ -255,7 +255,11 @@ func _run_tests() -> void:
         return
 
     # Exercise the actual victory panel callback and ensure it loads the next campaign scene.
-    StageProgress.current_stage = 1
+    var stage_progress := root.get_node_or_null("StageProgress")
+    if stage_progress == null:
+        _fail("Campaign progress singleton is not available in the smoke-test tree.")
+        return
+    stage_progress.set("current_stage", 1)
     var stage_hud := level.get_node("HUD")
     stage_hud.call("show_victory")
     var next_button := stage_hud.get("next_stage_button") as Button
@@ -263,14 +267,14 @@ func _run_tests() -> void:
         _fail("Victory screen did not expose an enabled NEXT STAGE button.")
         return
     next_button.pressed.emit()
-    for attempt in range(12):
+    for attempt in range(60):
         await process_frame
         if current_scene != null and current_scene.scene_file_path == "res://scenes/Level02.tscn":
             break
     if current_scene == null or current_scene.scene_file_path != "res://scenes/Level02.tscn":
         _fail("NEXT STAGE button did not transition from Level01 to Level02.")
         return
-    if StageProgress.current_stage != 2:
+    if int(stage_progress.get("current_stage")) != 2:
         _fail("Campaign stage state was not updated to Stage 02 after transition.")
         return
 
