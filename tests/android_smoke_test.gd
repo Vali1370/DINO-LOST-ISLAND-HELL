@@ -200,8 +200,13 @@ func _run_tests() -> void:
     player.global_position = Vector3.ZERO
     player.set("magazine_ammo", 12)
     player.set("reserve_ammo", 120)
+    # The earlier reload-button test deliberately started a reload; clear that
+    # state here so the auto-fire assertion tests aiming rather than reload lockout.
+    player.set("is_reloading", false)
+    player.set("reload_timer", 0.0)
     player.set("fire_timer", 0.0)
     player.set("auto_aim_timer", 0.0)
+    player.set("aim_locked", false)
     await physics_frame
     await process_frame
     if player.get("magazine_ammo") >= 12 or raptor.get("health") >= 140.0:
