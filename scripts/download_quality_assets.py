@@ -103,8 +103,8 @@ def download_dinosaur_pack(slug: str, expected: list[str], output_dir: Path, tem
         print(f"ASSET: {target.relative_to(ROOT)} ({len(downloaded)} bytes)")
     print(f"LICENSE: https://vinish.dev/free-3d-models/{slug} — CC BY 4.0; credit vinish.dev")
 
-def download_ambientcg_pack(asset_id: str, kind: str, destination: Path, temp: Path) -> None:
-    archive_url = f"https://ambientcg.com/get?file={asset_id}_1K-JPG.zip"
+def download_ambientcg_pack(asset_id: str, kind: str, destination: Path, temp: Path, resolution: str = "1K") -> None:
+    archive_url = f"https://ambientcg.com/get?file={asset_id}_{resolution}-JPG.zip"
     archive = temp / f"{asset_id}.zip"
     archive.write_bytes(request_bytes(archive_url))
     extracted = temp / asset_id
@@ -173,8 +173,11 @@ def main() -> None:
              "utahraptor", "dilophosaurus", "baryonyx", "ceratosaurus",
              "deinonychus", "albertosaurus", "microraptor", "compsognathus"],
             expanded, temp)
-        download_ambientcg_pack("Ground037", "ground", ROOT / "assets/materials/ground", temp)
-        download_ambientcg_pack("Rock064", "rock", ROOT / "assets/materials/rock", temp)
+        # 4K photogrammetry maps replace the earlier 1K prototypes for close-up terrain.
+        download_ambientcg_pack("Ground037", "ground", ROOT / "assets/materials/ground", temp, "4K")
+        download_ambientcg_pack("Rock064", "rock", ROOT / "assets/materials/rock", temp, "4K")
+        download_ambientcg_pack("Bark016", "bark", ROOT / "assets/materials/bark", temp, "4K")
+        download_ambientcg_pack("LeafSet024", "leaves", ROOT / "assets/materials/leaves", temp, "4K")
         download_polyhaven_model("rock_face_01", ROOT / "assets/third_party/polyhaven/rock_face_01")
 
 if __name__ == "__main__":
