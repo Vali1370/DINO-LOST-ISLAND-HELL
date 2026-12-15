@@ -184,6 +184,14 @@ func _run_tests() -> void:
             if mesh_instance.mesh != null and mesh_instance.mesh.get_aabb().size.length() > 0.1:
                 mesh_count += 1
         if mesh_count == 0:
+            print("QUATERNIUS DEBUG TREE: " + quaternius_path)
+            dinosaur_instance.print_tree_pretty()
+            var all_nodes := dinosaur_instance.find_children("*", "", true, false)
+            for debug_node in all_nodes:
+                print("QUATERNIUS NODE: %s | class=%s" % [debug_node.get_path(), debug_node.get_class()])
+                if debug_node is MeshInstance3D:
+                    var debug_mesh := debug_node as MeshInstance3D
+                    print("QUATERNIUS MESH NODE: mesh=%s | visible=%s | layers=%d" % [str(debug_mesh.mesh), str(debug_mesh.visible), debug_mesh.layers])
             dinosaur_instance.free()
             _fail("Quaternius model has no renderable mesh in Godot: " + quaternius_path)
             return
