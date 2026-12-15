@@ -62,11 +62,11 @@ def find_category_zip(page_url: str) -> str:
         if ".zip" in href.lower() or ("download all" in label and "zip" in label):
             candidates.append(urllib.parse.urljoin(page_url, href))
     # Some download buttons are hydrated by JavaScript and are not ordinary anchors.
-    candidates.extend(re.findall(r"https?://[^\\s\"'<>]+?\\.zip(?:\\?[^\\s\"'<>]*)?", html, flags=re.IGNORECASE))
+    candidates.extend(re.findall(r"https?://[^\s"'<>]+?\.zip(?:\?[^\s"'<>]*)?", html, flags=re.IGNORECASE))
     candidates = list(dict.fromkeys(candidates))
     if not candidates:
         print(f"DEBUG: download-related page fragments for {page_url}:")
-        for match in re.finditer(r".{0,100}(?:zip|download|models\\.vinish).{0,160}", html, flags=re.IGNORECASE):
+        for match in re.finditer(r".{0,100}(?:zip|download|models\.vinish).{0,160}", html, flags=re.IGNORECASE):
             print(match.group(0)[:280])
         raise RuntimeError(f"No downloadable ZIP link found on {page_url}")
     return candidates[0]
