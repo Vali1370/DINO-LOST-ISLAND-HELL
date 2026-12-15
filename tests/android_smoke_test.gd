@@ -212,11 +212,11 @@ func _run_tests() -> void:
     player.set("auto_aim_timer", 0.0)
     player.set("aim_locked", false)
     await physics_frame
-    var target_before_fire := player.call("_get_aimed_dinosaur")
+    var target_before_fire: Variant = player.call("_get_aimed_dinosaur")
     if target_before_fire != raptor:
         var diagnostic_hit: Dictionary = player.call("_center_ray_hit")
-        var diagnostic_collider := diagnostic_hit.get("collider") as Node if not diagnostic_hit.is_empty() else null
-        var collider_name := diagnostic_collider.name if is_instance_valid(diagnostic_collider) else "none"
+        var diagnostic_collider: Node = diagnostic_hit.get("collider") as Node if not diagnostic_hit.is_empty() else null
+        var collider_name: String = diagnostic_collider.name if is_instance_valid(diagnostic_collider) else "none"
         _fail("Camera reticle did not resolve the test dinosaur; first ray collider: " + collider_name)
         return
     await physics_frame
