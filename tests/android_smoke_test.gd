@@ -112,6 +112,12 @@ func _run_tests() -> void:
         "res://assets/third_party/grab3d/static/realistic-t-rex.glb",
         "res://assets/third_party/grab3d/static/t-rex.glb",
         "res://assets/third_party/grab3d/static/low-poly-t-rex.glb",
+        "res://assets/third_party/quaternius/dinosaurs/Apatosaurus.glb",
+        "res://assets/third_party/quaternius/dinosaurs/Parasaurolophus.glb",
+        "res://assets/third_party/quaternius/dinosaurs/Stegosaurus.glb",
+        "res://assets/third_party/quaternius/dinosaurs/Trex.glb",
+        "res://assets/third_party/quaternius/dinosaurs/Triceratops.glb",
+        "res://assets/third_party/quaternius/dinosaurs/Velociraptor.glb",
     ]
     for asset_path in required_assets:
         if not ResourceLoader.exists(asset_path):
@@ -140,6 +146,38 @@ func _run_tests() -> void:
             _fail("Grab3D GLB has no usable mesh geometry: " + grab3d_path)
             return
         print("GRAB3D GODOT IMPORT OK: %s (%d renderable meshes)" % [grab3d_path, valid_mesh_count])
+
+
+    # Import every Quaternius candidate and verify Godot exposes its skeleton and clips.
+    for quaternius_path in required_assets:
+        if not quaternius_path.begins_with("res://assets/third_party/quaternius/dinosaurs/"):
+            continue
+        var dinosaur_scene := load(quaternius_path) as PackedScene
+        if dinosaur_scene == null:
+            _fail("Godot could not import animated Quaternius GLB: " + quaternius_path)
+            return
+        var dinosaur_instance := dinosaur_scene.instantiate()
+        var skeletons := dinosaur_instance.find_children("*", "Skeleton3D", true, false)
+        var anim_players := dinosaur_instance.find_children("*", "AnimationPlayer", true, false)
+        if skeletons.is_empty() or anim_players.is_empty():
+            dinosaur_instance.free()
+            _fail("Quaternius model lost its skeleton or AnimationPlayer in Godot: " + quaternius_path)
+            return
+        var clips := (anim_players[0] as AnimationPlayer).get_animation_list()
+        if clips.is_empty():
+            dinosaur_instance.free()
+            _fail("Quaternius model imported without animation clips: " + quaternius_path)
+            return
+        var mesh_count := 0
+        for mesh_node in dinosaur_instance.find_children("*", "MeshInstance3D", true, false):
+            var mesh_instance := mesh_node as MeshInstance3D
+            if mesh_instance.mesh != null and mesh_instance.mesh.get_aabb().size.length() > 0.1:
+                mesh_count += 1
+        dinosaur_instance.free()
+        if mesh_count == 0:
+            _fail("Quaternius model has no renderable mesh in Godot: " + quaternius_path)
+            return
+        print("QUATERNIUS GODOT IMPORT OK: %s | skeletons=%d | clips=%d | meshes=%d" % [quaternius_path, skeletons.size(), clips.size(), mesh_count])
 
     # Verify all six campaign scenes are present and loadable.
     for stage_index in range(1, 7):
