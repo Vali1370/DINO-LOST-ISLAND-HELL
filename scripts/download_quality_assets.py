@@ -103,6 +103,15 @@ def download_dinosaur_pack(slug: str, expected: list[str], output_dir: Path, tem
         print(f"ASSET: {target.relative_to(ROOT)} ({len(downloaded)} bytes)")
     print(f"LICENSE: https://vinish.dev/free-3d-models/{slug} — CC BY 4.0; credit vinish.dev")
 
+def download_flagship_dinosaurs(output_dir: Path, temp: Path) -> None:
+    """Download the creator's higher-detail, life-size animated dinosaur set."""
+    download_dinosaur_pack(
+        "dinosaurs",
+        ["tyrannosaurus-rex", "triceratops", "stegosaurus", "brachiosaurus",
+         "ankylosaurus", "parasaurolophus"],
+        output_dir, temp)
+    print("QUALITY TIER: life-size showcase dinosaurs with detailed anatomy and embedded locomotion/roar clips.")
+
 def download_ambientcg_pack(asset_id: str, kind: str, destination: Path, temp: Path, resolution: str = "1K") -> None:
     archive_url = f"https://ambientcg.com/get?file={asset_id}_{resolution}-JPG.zip"
     archive = temp / f"{asset_id}.zip"
@@ -160,6 +169,7 @@ def main() -> None:
     expanded = ROOT / "assets/dinosaurs/expanded"
     with tempfile.TemporaryDirectory(prefix="dino-assets-") as tmp_dir:
         temp = Path(tmp_dir)
+        download_flagship_dinosaurs(ROOT / "assets/dinosaurs/showcase", temp)
         download_dinosaur_pack(
             "plant-eating-dinosaurs",
             ["styracosaurus", "iguanodon", "diplodocus", "edmontosaurus",
