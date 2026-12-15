@@ -295,10 +295,10 @@ func show_victory() -> void:
     StageProgress.complete_current_stage()
     game_over_panel.visible = true
     if StageProgress.current_stage < StageProgress.LAST_STAGE:
-        game_over_label.text = "MISSION COMPLETE\\n\\nSECTOR %02d CLEARED" % StageProgress.current_stage
+        game_over_label.text = "MISSION COMPLETE\n\nSECTOR %02d CLEARED" % StageProgress.current_stage
         next_stage_button.text = "NEXT STAGE"
     else:
-        game_over_label.text = "CAMPAIGN COMPLETE\\n\\nTHE ISLAND IS SILENT"
+        game_over_label.text = "CAMPAIGN COMPLETE\n\nTHE ISLAND IS SILENT"
         next_stage_button.text = "PLAY AGAIN"
     game_over_label.add_theme_color_override("font_color", Color(0.65, 0.88, 0.55))
     next_stage_button.visible = true
