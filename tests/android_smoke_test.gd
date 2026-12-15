@@ -103,12 +103,46 @@ func _run_tests() -> void:
         "res://assets/materials/rock/rock_albedo.jpg",
         "res://assets/materials/rock/rock_normal.jpg",
         "res://assets/third_party/polyhaven/rock_face_01/rock_face_01.gltf",
-        "res://assets/characters/player.glb"
+        "res://assets/characters/player.glb",
+        "res://assets/third_party/grab3d/spinosaurus.glb",
+        "res://assets/third_party/grab3d/brachiosaurus.glb",
+        "res://assets/third_party/grab3d/stegosaurus.glb",
+        "res://assets/third_party/grab3d/triceratops.glb",
+        "res://assets/third_party/grab3d/velociraptor.glb",
+        "res://assets/third_party/grab3d/realistic-t-rex.glb",
+        "res://assets/third_party/grab3d/t-rex.glb",
+        "res://assets/third_party/grab3d/low-poly-t-rex.glb",
+        "res://assets/third_party/grab3d/jungle-tree.glb",
+        "res://assets/third_party/grab3d/fern.glb",
+        "res://assets/third_party/grab3d/rainforest.glb"
     ]
     for asset_path in required_assets:
         if not ResourceLoader.exists(asset_path):
             _fail("Required visual asset is missing: " + asset_path)
             return
+
+    # Grab3D dinosaurs are published as static meshes, not skeletal enemies.
+    # Prove every downloaded GLB imports and contains real renderable geometry
+    # without falsely treating it as a locomotion-ready gameplay replacement.
+    for grab3d_path in required_assets:
+        if not grab3d_path.begins_with("res://assets/third_party/grab3d/") or not grab3d_path.ends_with(".glb"):
+            continue
+        var model_scene := load(grab3d_path) as PackedScene
+        if model_scene == null:
+            _fail("Godot could not import Grab3D GLB: " + grab3d_path)
+            return
+        var model_instance := model_scene.instantiate()
+        var model_meshes := model_instance.find_children("*", "MeshInstance3D", true, false)
+        var valid_mesh_count := 0
+        for model_node in model_meshes:
+            var model_mesh := model_node as MeshInstance3D
+            if model_mesh.mesh != null and model_mesh.get_aabb().size.length() > 0.1:
+                valid_mesh_count += 1
+        model_instance.free()
+        if valid_mesh_count == 0:
+            _fail("Grab3D GLB has no usable mesh geometry: " + grab3d_path)
+            return
+        print("GRAB3D GODOT IMPORT OK: %s (%d renderable meshes)" % [grab3d_path, valid_mesh_count])
 
     # Verify all six campaign scenes are present and loadable.
     for stage_index in range(1, 7):
