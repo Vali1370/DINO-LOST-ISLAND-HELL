@@ -51,7 +51,7 @@ func _spawn_stage_dinosaurs() -> void:
         2:
             roster = [
                 {"path": "res://assets/dinosaurs/showcase/triceratops.glb", "pos": Vector3(-10, 0, -22), "scale": 1.0, "height": 2.91, "speed": 2.7},
-                {"path": "res://assets/dinosaurs/expanded/iguanodon.glb", "pos": Vector3(10, 0, -32), "scale": 1.0, "height": 2.4, "speed": 2.8},
+                {"path": "res://assets/dinosaurs/showcase/stegosaurus.glb", "pos": Vector3(10, 0, -32), "scale": 1.0, "height": 3.37, "speed": 2.8},
                 {"path": "res://assets/dinosaurs/showcase/brachiosaurus.glb", "pos": Vector3(0, 0, -45), "scale": 1.0, "height": 4.2, "speed": 2.5}
             ]
         3:
