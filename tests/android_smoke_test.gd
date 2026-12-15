@@ -219,10 +219,15 @@ func _run_tests() -> void:
         var collider_name: String = diagnostic_collider.name if is_instance_valid(diagnostic_collider) else "none"
         _fail("Camera reticle did not resolve the test dinosaur; first ray collider: " + collider_name)
         return
-    await physics_frame
+    # Auto-aim intentionally samples at 0.06-second intervals. Allow enough
+    # physics ticks for the next sample after the reticle target is confirmed.
+    for attempt in range(8):
+        await physics_frame
+        if int(player.get("magazine_ammo")) < 12 or float(raptor.get("health")) < 140.0:
+            break
     await process_frame
-    if player.get("magazine_ammo") >= 12 or raptor.get("health") >= 140.0:
-        _fail("Auto-fire did not hit a dinosaur centered in the reticle.")
+    if int(player.get("magazine_ammo")) >= 12 or float(raptor.get("health")) >= 140.0:
+        _fail("Auto-fire did not hit a dinosaur centered in the reticle after 8 physics ticks.")
         return
 
     print("ANDROID SMOKE TEST PASSED: mobile buttons, ammo and target auto-fire.")
