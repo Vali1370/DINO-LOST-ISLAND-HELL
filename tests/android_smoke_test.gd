@@ -77,6 +77,35 @@ func _run_tests() -> void:
     if cinematic_overlay == null or cinematic_overlay.material == null:
         _fail("Cinematic lens grade overlay is missing.")
         return
+    var character_visual := player.get_node_or_null("CharacterVisual") as Node3D
+    var imported_character := character_visual.get_node_or_null("ImportedCharacter") as Node3D if character_visual != null else null
+    if imported_character == null:
+        _fail("The rigged player character model was not attached.")
+        return
+    var character_meshes := imported_character.find_children("*", "MeshInstance3D", true, false)
+    var character_mesh_count := 0
+    for character_mesh in character_meshes:
+        if (character_mesh as MeshInstance3D).mesh != null:
+            character_mesh_count += 1
+    if character_mesh_count == 0:
+        _fail("The imported player character has no renderable meshes.")
+        return
+    var character_animations := imported_character.find_children("*", "AnimationPlayer", true, false)
+    if character_animations.is_empty():
+        _fail("The imported player character has no AnimationPlayer.")
+        return
+    var character_animation_player := character_animations[0] as AnimationPlayer
+    var character_animation_names := character_animation_player.get_animation_list()
+    for required_animation in ["Idle", "Walk", "Run"]:
+        if not character_animation_names.has(required_animation):
+            _fail("The player character is missing its " + required_animation + " animation.")
+            return
+    if absf(float(character_visual.get("measured_height_meters")) - 1.72) > 0.12:
+        _fail("The player character was not normalized to its expected 1.72 m height.")
+        return
+    if (player.get_node("Head/Camera3D") as Camera3D).position.z < 3.5:
+        _fail("The player camera is not configured for third-person over-the-shoulder gameplay.")
+        return
     if not raptor.is_in_group("dinosaurs"):
         _fail("Raptor is not registered in the dinosaurs group.")
         return
@@ -224,7 +253,7 @@ func _run_tests() -> void:
     var test_forward := -test_camera.global_transform.basis.z.normalized()
     # Put the dinosaur directly in front of the actual camera, not at a
     # hard-coded world coordinate (the stage can move/rotate the player).
-    raptor.global_position = test_camera.global_position + test_forward * 2.4 - Vector3(0.0, 1.1, 0.0)
+    raptor.global_position = test_camera.global_position + test_forward * 6.4 - Vector3(0.0, 0.9, 0.0)
     raptor.set("health", 140.0)
     player.set("magazine_ammo", 12)
     player.set("reserve_ammo", 120)
