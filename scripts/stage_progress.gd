@@ -7,7 +7,6 @@ var highest_unlocked_stage: int = 1
 var _transition_in_progress: bool = false
 
 func _ready() -> void:
-    get_tree().scene_changed.connect(_on_scene_changed)
     var config := ConfigFile.new()
     if config.load(SAVE_PATH) == OK:
         highest_unlocked_stage = clampi(int(config.get_value("campaign", "highest_unlocked_stage", 1)), 1, LAST_STAGE)
@@ -32,8 +31,12 @@ func start_stage(stage: int) -> void:
     if error != OK:
         _transition_in_progress = false
         push_error("Could not load campaign stage %d (error %d): %s" % [requested_stage, error, scene_path])
+    else:
+        # SceneTree in Godot 4.3 has no scene_changed signal; release the
+        # input lock after the scheduled scene swap has had time to complete.
+        get_tree().create_timer(0.8).timeout.connect(_release_transition_lock)
 
-func _on_scene_changed(_new_scene: Node) -> void:
+func _release_transition_lock() -> void:
     _transition_in_progress = false
 
 func complete_current_stage() -> void:
