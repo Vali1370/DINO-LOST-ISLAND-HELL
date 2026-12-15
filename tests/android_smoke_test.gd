@@ -104,17 +104,14 @@ func _run_tests() -> void:
         "res://assets/materials/rock/rock_normal.jpg",
         "res://assets/third_party/polyhaven/rock_face_01/rock_face_01.gltf",
         "res://assets/characters/player.glb",
-        "res://assets/third_party/grab3d/spinosaurus.glb",
-        "res://assets/third_party/grab3d/brachiosaurus.glb",
-        "res://assets/third_party/grab3d/stegosaurus.glb",
-        "res://assets/third_party/grab3d/triceratops.glb",
-        "res://assets/third_party/grab3d/velociraptor.glb",
-        "res://assets/third_party/grab3d/realistic-t-rex.glb",
-        "res://assets/third_party/grab3d/t-rex.glb",
-        "res://assets/third_party/grab3d/low-poly-t-rex.glb",
-        "res://assets/third_party/grab3d/jungle-tree.glb",
-        "res://assets/third_party/grab3d/fern.glb",
-        "res://assets/third_party/grab3d/rainforest.glb"
+        "res://assets/third_party/grab3d/static/spinosaurus.glb",
+        "res://assets/third_party/grab3d/static/brachiosaurus.glb",
+        "res://assets/third_party/grab3d/static/stegosaurus.glb",
+        "res://assets/third_party/grab3d/static/triceratops.glb",
+        "res://assets/third_party/grab3d/static/velociraptor.glb",
+        "res://assets/third_party/grab3d/static/realistic-t-rex.glb",
+        "res://assets/third_party/grab3d/static/t-rex.glb",
+        "res://assets/third_party/grab3d/static/low-poly-t-rex.glb",
     ]
     for asset_path in required_assets:
         if not ResourceLoader.exists(asset_path):
