@@ -165,10 +165,10 @@ def main() -> None:
     for model in candidates[:8]:
         rigged = model.get("rigged")
         rigged_files = rigged.get("files", []) if isinstance(rigged, dict) else []
-        if not rigged_files and not model.get("files"):
-            print(f"SKIP RIGGED CANDIDATE: {model.get('slug')} has no downloadable GLB entry.")
+        if not rigged_files:
+            print(f"SKIP RIGGED CANDIDATE: {model.get('slug')} has no separate rigged GLB download.")
             continue
-        register.append(download_model(model, "rigged_dinosaur_candidate", OUT / "rigged_candidates", rigged_files or model.get("files", [])))
+        register.append(download_model(model, "rigged_dinosaur_candidate", OUT / "rigged_candidates", rigged_files))
 
     rigged_count = sum(1 for item in register if item["role"] == "rigged_dinosaur_candidate" and item["skins"] > 0 and item["animations"])
     register_path = OUT / "asset-register.json"
