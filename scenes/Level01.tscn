@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/Player.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/Velociraptor.tscn" id="2"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/mission_controller.gd" id="6"]
 [ext_resource type="Shader" path="res://shaders/ground_detail.gdshader" id="7"]
 [ext_resource type="PackedScene" path="res://scenes/CrimsonBiofiend.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://scenes/DinosaurEnemy.tscn" id="9"]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
 size = Vector2(120, 120)
@@ -66,3 +67,23 @@ detection_range = 24.0
 preferred_stalk_distance = 11.0
 [node name="MobileControls" parent="." instance=ExtResource("3")]
 [node name="HUD" parent="." instance=ExtResource("5")]
+[node name="RaptorPackAlpha" parent="." instance=ExtResource("9")]
+position = Vector3(-6, 0, -19)
+model_path = "res://assets/third_party/dinosaurs/dinosaurs/velociraptor.glb"
+model_scale = 1.25
+[node name="RaptorPackBeta" parent="." instance=ExtResource("9")]
+position = Vector3(7, 0, -29)
+model_path = "res://assets/dinosaurs/velociraptor.glb"
+model_scale = 1.65
+[node name="Triceratops" parent="." instance=ExtResource("9")]
+position = Vector3(-13, 0, -38)
+model_path = "res://assets/third_party/dinosaurs/dinosaurs/triceratops.glb"
+model_scale = 1.25
+[node name="Stegosaurus" parent="." instance=ExtResource("9")]
+position = Vector3(13, 0, -43)
+model_path = "res://assets/third_party/dinosaurs/dinosaurs/stegosaurus.glb"
+model_scale = 1.2
+[node name="TyrannosaurusRex" parent="." instance=ExtResource("9")]
+position = Vector3(0, 0, -53)
+model_path = "res://assets/third_party/dinosaurs/dinosaurs/tyrannosaurus-rex.glb"
+model_scale = 1.65

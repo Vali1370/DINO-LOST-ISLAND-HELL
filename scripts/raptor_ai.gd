@@ -1,5 +1,7 @@
 extends CharacterBody3D
 
+@export var model_path: String = "res://assets/dinosaurs/velociraptor.glb"
+@export var model_scale: float = 1.65
 @export var move_speed: float = 3.25
 @export var detection_range: float = 24.0
 @export var attack_range: float = 2.0
@@ -91,18 +93,22 @@ func _physics_process(delta: float) -> void:
     move_and_slide()
 
 func _load_imported_raptor() -> bool:
-    var model_scene := load("res://assets/dinosaurs/velociraptor.glb") as PackedScene
+    var model_scene := load(model_path) as PackedScene
     if model_scene == null:
         push_warning("Animated Velociraptor asset is missing; using procedural fallback.")
         return false
     var model_root := Node3D.new()
     model_root.name = "ImportedRaptor"
     model_root.rotation.y = PI
-    model_root.scale = Vector3.ONE * 1.65
+    model_root.scale = Vector3.ONE * model_scale
     var model_instance := model_scene.instantiate()
     model_root.add_child(model_instance)
-    # The imported model must be attached to the live dinosaur node.
-    # Without this, the procedural placeholder is hidden and no dinosaur is rendered.
+    var visible_meshes := model_root.find_children("*", "MeshInstance3D", true, false)
+    if visible_meshes.is_empty():
+        push_warning("Dinosaur asset contains no MeshInstance3D: " + model_path)
+        model_root.free()
+        return false
+    # Attach the imported GLB only after confirming that it contains renderable geometry.
     add_child(model_root)
     var players := model_root.find_children("*", "AnimationPlayer", true, false)
     if not players.is_empty():
