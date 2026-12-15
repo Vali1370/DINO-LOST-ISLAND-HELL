@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Download and audit selected CC0 models from Grab3D for Godot 4."""
+"""Download and audit Grab3D CC0 dinosaurs for Godot 4."""
 from __future__ import annotations
 
 import json
@@ -10,59 +10,47 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "assets/third_party/grab3d"
 BASE = "https://grab3d.com"
-USER_AGENT = "DINO-LOST-ISLAND-HELL-AssetPipeline/1.0"
+API = f"{BASE}/api/v1"
+USER_AGENT = "DINO-LOST-ISLAND-HELL-AssetPipeline/1.1"
 
-# High-detail dinosaurs are deliberately imported as static references until
-# a genuinely rigged dinosaur variant is available. The lightweight T-Rex is
-# useful for distant/background LOD experiments; it is not a hero enemy.
-MODELS = {
-    "spinosaurus": "dinosaur",
-    "brachiosaurus": "dinosaur",
-    "stegosaurus": "dinosaur",
-    "triceratops": "dinosaur",
-    "velociraptor": "dinosaur",
-    "realistic-t-rex": "dinosaur",
-    "t-rex": "dinosaur",
-    "low-poly-t-rex": "dinosaur_lod_candidate",
-    "jungle-tree": "environment",
-    "fern": "environment",
-    "rainforest": "environment",
-}
+# These exact slugs are listed in Grab3D's public dinosaur catalogue.
+# The static models are visual reference assets, not animated enemy replacements.
+STATIC_DINOSAURS = (
+    "spinosaurus",
+    "brachiosaurus",
+    "stegosaurus",
+    "triceratops",
+    "velociraptor",
+    "realistic-t-rex",
+    "t-rex",
+    "low-poly-t-rex",
+)
 
 
 def get_bytes(url: str) -> bytes:
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(request, timeout=120) as response:
+    with urllib.request.urlopen(request, timeout=180) as response:
         return response.read()
 
 
-def decode_model(slug: str) -> dict:
-    raw = get_bytes(f"{BASE}/api/v1/models/{slug}.json")
-    payload = json.loads(raw.decode("utf-8"))
-    # The API currently returns a model object; tolerate a single-item wrapper.
-    if isinstance(payload, dict) and isinstance(payload.get("model"), dict):
-        payload = payload["model"]
-    if not isinstance(payload, dict) or payload.get("slug") != slug:
-        raise RuntimeError(f"Grab3D API returned unexpected metadata for {slug}")
-    if payload.get("license") != "CC0-1.0":
-        raise RuntimeError(f"{slug}: expected CC0-1.0, got {payload.get('license')!r}")
-    return payload
+def get_json(url: str):
+    return json.loads(get_bytes(url).decode("utf-8"))
 
 
-def choose_glb(model: dict) -> dict:
-    files = [item for item in model.get("files", []) if item.get("format") == "glb"]
-    if not files:
-        raise RuntimeError(f"{model['slug']}: API lists no downloadable GLB")
-    # Prefer the mobile/light variant whenever offered; otherwise use full.
-    files.sort(key=lambda item: (item.get("variant") != "light", item.get("variant") != "full"))
-    chosen = files[0]
-    url = chosen.get("url")
-    if not url:
-        filename = chosen.get("file")
-        if not filename:
-            raise RuntimeError(f"{model['slug']}: GLB download URL is missing")
-        url = f"{BASE}/dl/{model['slug']}/{filename}"
-    return {**chosen, "url": url}
+def model_name(model: dict) -> str:
+    name = model.get("name", "")
+    return name.get("en", model.get("slug", "")) if isinstance(name, dict) else str(name)
+
+
+def choose_glb(files: list[dict], slug: str) -> dict:
+    choices = [item for item in files if item.get("format") == "glb"]
+    if not choices:
+        raise RuntimeError(f"{slug}: API lists no downloadable GLB")
+    choices.sort(key=lambda item: (item.get("variant") != "light", item.get("variant") != "full"))
+    chosen = choices[0]
+    if not chosen.get("url"):
+        raise RuntimeError(f"{slug}: API GLB entry has no direct URL")
+    return chosen
 
 
 def validate_glb(data: bytes, slug: str) -> dict:
@@ -102,44 +90,91 @@ def validate_glb(data: bytes, slug: str) -> dict:
     }
 
 
+def download_model(model: dict, role: str, folder: Path, files: list[dict] | None = None) -> dict:
+    slug = model["slug"]
+    selected = choose_glb(files if files is not None else model.get("files", []), slug)
+    payload = get_bytes(selected["url"])
+    stats = validate_glb(payload, slug)
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / f"{slug}.glb"
+    target.write_bytes(payload)
+    specs = model.get("specs") or {}
+    record = {
+        "slug": slug,
+        "name": model_name(model),
+        "page": model.get("page"),
+        "source": selected["url"],
+        "license": model.get("license"),
+        "variant": selected.get("variant", "unknown"),
+        "bytes": len(payload),
+        "role": role,
+        "rigged": bool(model.get("rigged")),
+        "dimensions_m": specs.get("dimensionsMeters"),
+        "triangles": specs.get("trianglesLight") if selected.get("variant") == "light" else specs.get("triangles"),
+        **stats,
+        "path": target.relative_to(ROOT).as_posix(),
+    }
+    print(
+        "GRAB3D MODEL: "
+        f"{slug}; {record['variant']}; {stats['vertices']} vertices; "
+        f"{stats['meshes']} meshes; {len(stats['animations'])} animation(s); "
+        f"{stats['skins']} skin(s); {len(payload)} bytes; {record['license']}"
+    )
+    return record
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    register = []
-    for slug, role in MODELS.items():
-        metadata = decode_model(slug)
-        selected = choose_glb(metadata)
-        payload = get_bytes(selected["url"])
-        stats = validate_glb(payload, slug)
-        target = OUT / f"{slug}.glb"
-        target.write_bytes(payload)
-        dimensions = (metadata.get("specs") or {}).get("dimensionsMeters")
-        record = {
-            "slug": slug,
-            "name": metadata.get("name"),
-            "page": metadata.get("page", f"{BASE}/models/"),
-            "source": selected["url"],
-            "license": metadata["license"],
-            "variant": selected.get("variant", "unknown"),
-            "bytes": len(payload),
-            "role": role,
-            "rigged": bool(metadata.get("rigged")),
-            "dimensions_m": dimensions,
-            **stats,
-            "path": target.relative_to(ROOT).as_posix(),
-        }
-        register.append(record)
-        print(
-            "GRAB3D MODEL: "
-            f"{slug}; {record['variant']}; {stats['vertices']} vertices; "
-            f"{stats['meshes']} meshes; {len(stats['animations'])} animation(s); "
-            f"rigged={record['rigged']}; {len(payload)} bytes; CC0-1.0"
-        )
-        if role == "dinosaur" and not record["rigged"]:
-            print(f"STATIC ONLY: {slug} has no rig; do not use as a moving gameplay enemy.")
+    payload = get_json(f"{API}/models.json")
+    models = payload.get("models") if isinstance(payload, dict) else None
+    if not isinstance(models, list):
+        raise RuntimeError("Grab3D models API did not return a models array")
+    by_slug = {model.get("slug"): model for model in models if isinstance(model, dict)}
 
+    register = []
+    for slug in STATIC_DINOSAURS:
+        model = by_slug.get(slug)
+        if model is None:
+            raise RuntimeError(f"Grab3D catalogue no longer contains expected dinosaur slug: {slug}")
+        if model.get("license") != "CC0-1.0":
+            raise RuntimeError(f"{slug}: expected CC0-1.0, got {model.get('license')!r}")
+        rigged = model.get("rigged")
+        if rigged:
+            print(f"NOTICE: {slug} is marked rigged by the catalogue; checking its rigged GLB files.")
+            rigged_files = rigged.get("files", []) if isinstance(rigged, dict) else []
+            files = rigged_files or model.get("files", [])
+            register.append(download_model(model, "rigged_dinosaur_candidate", OUT / "rigged_candidates", files))
+        else:
+            register.append(download_model(model, "static_dinosaur_reference", OUT / "static", model.get("files", [])))
+            print(f"STATIC ONLY: {slug} has no rig; it is not a moving gameplay enemy replacement.")
+
+    # Also discover rigged dinosaurs published under new names. Keep this bounded
+    # so a catalogue update cannot unexpectedly pull hundreds of large assets.
+    candidates = []
+    for model in models:
+        if not isinstance(model, dict) or not model.get("rigged"):
+            continue
+        tags = [str(tag).lower() for tag in model.get("tags", [])]
+        name_and_slug = (model.get("slug", "") + " " + model_name(model)).lower()
+        if not (any("dinosaur" in tag or tag == "dino" for tag in tags) or "dinosaur" in name_and_slug):
+            continue
+        if model.get("slug") in STATIC_DINOSAURS or model.get("license") != "CC0-1.0":
+            continue
+        candidates.append(model)
+    candidates.sort(key=lambda item: int((item.get("specs") or {}).get("trianglesLight") or (item.get("specs") or {}).get("triangles") or 10**9))
+    for model in candidates[:8]:
+        rigged = model.get("rigged")
+        rigged_files = rigged.get("files", []) if isinstance(rigged, dict) else []
+        if not rigged_files and not model.get("files"):
+            print(f"SKIP RIGGED CANDIDATE: {model.get('slug')} has no downloadable GLB entry.")
+            continue
+        register.append(download_model(model, "rigged_dinosaur_candidate", OUT / "rigged_candidates", rigged_files or model.get("files", [])))
+
+    rigged_count = sum(1 for item in register if item["role"] == "rigged_dinosaur_candidate" and item["skins"] > 0 and item["animations"])
     register_path = OUT / "asset-register.json"
     register_path.write_text(json.dumps(register, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"GRAB3D REGISTER: {register_path.relative_to(ROOT)} ({len(register)} assets)")
+    print(f"GRAB3D RIGGED DINOSAUR CANDIDATES WITH SKIN+ANIMATION: {rigged_count}")
     print("GRAB3D DOWNLOAD AND GLB VALIDATION PASSED")
 
 
