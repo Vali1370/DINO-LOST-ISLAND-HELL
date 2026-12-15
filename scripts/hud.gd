@@ -16,6 +16,7 @@ var crimson: Node
 var stage_label: Label
 var next_stage_button: Button
 var menu_button: Button
+var _victory_shown: bool = false
 
 func _ready() -> void:
     add_to_group("hud")
@@ -292,6 +293,9 @@ func show_message(value: String) -> void:
         message_label.text = value
 
 func show_victory() -> void:
+    if _victory_shown:
+        return
+    _victory_shown = true
     StageProgress.complete_current_stage()
     game_over_panel.visible = true
     if StageProgress.current_stage < StageProgress.LAST_STAGE:
@@ -301,15 +305,21 @@ func show_victory() -> void:
         game_over_label.text = "CAMPAIGN COMPLETE\n\nTHE ISLAND IS SILENT"
         next_stage_button.text = "PLAY AGAIN"
     game_over_label.add_theme_color_override("font_color", Color(0.65, 0.88, 0.55))
+    next_stage_button.disabled = false
     next_stage_button.visible = true
     menu_button.visible = true
     crosshair.visible = false
+    game_over_panel.move_to_front()
 
 func _on_next_stage_pressed() -> void:
-    if StageProgress.current_stage < StageProgress.LAST_STAGE:
-        StageProgress.start_stage(StageProgress.current_stage + 1)
-    else:
-        StageProgress.start_stage(1)
+    if not _victory_shown or not is_instance_valid(next_stage_button) or next_stage_button.disabled:
+        return
+    var next_stage := StageProgress.current_stage + 1
+    if StageProgress.current_stage >= StageProgress.LAST_STAGE:
+        next_stage = 1
+    # Prevent rapid double taps from requesting overlapping scene changes.
+    next_stage_button.disabled = true
+    StageProgress.start_stage(next_stage)
 
 func _on_return_menu_pressed() -> void:
     StageProgress.return_to_menu()
