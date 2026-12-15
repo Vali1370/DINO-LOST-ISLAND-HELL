@@ -1,0 +1,62 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/Player.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/MobileControls.tscn" id="3"]
+[ext_resource type="Script" path="res://scripts/forest_generator.gd" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/HUD.tscn" id="5"]
+[ext_resource type="Script" path="res://scripts/mission_controller.gd" id="6"]
+[ext_resource type="Shader" path="res://shaders/ground_detail.gdshader" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/DinosaurEnemy.tscn" id="9"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
+size = Vector2(120, 120)
+[sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
+size = Vector3(120, 0.2, 120)
+[sub_resource type="ShaderMaterial" id="GroundMaterial"]
+shader = ExtResource("7")
+shader_parameter/base_color = Color(0.17, 0.18, 0.075, 1)
+shader_parameter/patch_color = Color(0.31, 0.27, 0.10, 1)
+shader_parameter/macro_scale = 3.2
+shader_parameter/detail_scale = 78.0
+[sub_resource type="Environment" id="Environment_forest"]
+background_mode = 1
+background_color = Color(0.045, 0.055, 0.028, 1)
+ambient_light_source = 1
+ambient_light_color = Color(0.62, 0.62, 0.43, 1)
+ambient_light_energy = 1.05
+fog_enabled = true
+fog_light_color = Color(0.48, 0.48, 0.29, 1)
+fog_density = 0.0036
+tonemap_mode = 2
+tonemap_exposure = 1.22
+glow_enabled = true
+glow_intensity = 0.28
+glow_strength = 0.65
+adjustment_enabled = true
+adjustment_contrast = 1.12
+adjustment_saturation = 1.08
+
+[node name="Level02" type="Node3D"]
+script = ExtResource("6")
+stage_number = 2
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_forest")
+[node name="Forest" type="Node3D" parent="."]
+script = ExtResource("4")
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-48, -25, 0)
+light_color = Color(1.0, 0.94, 0.78, 1)
+light_energy = 1.7
+shadow_enabled = true
+directional_shadow_max_distance = 72.0
+[node name="Ground" type="StaticBody3D" parent="."]
+position = Vector3(0, -0.1, 0)
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Ground"]
+mesh = SubResource("PlaneMesh_ground")
+surface_material_override/0 = SubResource("GroundMaterial")
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground"]
+shape = SubResource("BoxShape3D_ground")
+[node name="Player" parent="." instance=ExtResource("1")]
+position = Vector3(0, 0, 5)
+[node name="MobileControls" parent="." instance=ExtResource("3")]
+[node name="HUD" parent="." instance=ExtResource("5")]

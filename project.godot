@@ -4,8 +4,11 @@ config_version=5
 
 [application]
 config/name="DINO: LOST ISLAND"
-run/main_scene="res://scenes/Level01.tscn"
+run/main_scene="res://scenes/StageSelect.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
+
+[autoload]
+StageProgress="*res://scripts/stage_progress.gd"
 
 [display]
 window/size/viewport_width=1280

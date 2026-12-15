@@ -1,6 +1,7 @@
 extends Node3D
 
 var has_keycard: bool = false
+@export_range(1, 6) var stage_number: int = 1
 var hud: Node
 
 func _ready() -> void:
@@ -8,12 +9,85 @@ func _ready() -> void:
 
 func _setup_mission() -> void:
     hud = get_tree().get_first_node_in_group("hud")
+    _spawn_stage_dinosaurs()
     _create_keycard()
     _create_exit_gate()
     _create_research_facility()
     _create_perimeter_fence()
     if is_instance_valid(hud) and hud.has_method("set_objective"):
+        hud.show_stage_title(_stage_title())
         hud.set_objective("FIND THE SECURITY KEYCARD")
+
+
+func _stage_title() -> String:
+    var titles := [
+        "THE FORBIDDEN JUNGLE",
+        "HERBIVORE VALLEY",
+        "THE ABANDONED LAB",
+        "THE BLACK MARSH",
+        "THE HUNTING GROUNDS",
+        "HEART OF THE ISLAND"
+    ]
+    return titles[clampi(stage_number - 1, 0, titles.size() - 1)]
+
+func _spawn_stage_dinosaurs() -> void:
+    var enemy_scene := load("res://scenes/DinosaurEnemy.tscn") as PackedScene
+    if enemy_scene == null:
+        push_error("DinosaurEnemy.tscn could not be loaded.")
+        return
+    var roster: Array[Dictionary] = []
+    match stage_number:
+        1:
+            roster = [
+                {"path": "res://assets/third_party/dinosaurs/dinosaurs/velociraptor.glb", "pos": Vector3(-5, 0, -13), "scale": 1.25, "speed": 3.4},
+                {"path": "res://assets/dinosaurs/velociraptor.glb", "pos": Vector3(6, 0, -25), "scale": 1.55, "speed": 3.6}
+            ]
+        2:
+            roster = [
+                {"path": "res://assets/third_party/dinosaurs/dinosaurs/triceratops.glb", "pos": Vector3(-10, 0, -22), "scale": 1.25, "speed": 2.7},
+                {"path": "res://assets/third_party/dinosaurs/dinosaurs/stegosaurus.glb", "pos": Vector3(10, 0, -32), "scale": 1.2, "speed": 2.8},
+                {"path": "res://assets/third_party/dinosaurs/dinosaurs/ankylosaurus.glb", "pos": Vector3(0, 0, -45), "scale": 1.25, "speed": 2.5}
+            ]
+        3:
+            roster = [
+                {"path": "res://assets/third_party/dinosaurs/dinosaurs/velociraptor.glb", "pos": Vector3(-5, 0, -17), "scale": 1.3, "speed": 3.8},
+                {"path": "res://assets/third_party/dinosaurs/dinosaurs/velociraptor.glb", "pos": Vector3(7, 0, -28), "scale": 1.3, "speed": 3.8}
+            ]
+        4:
+            roster = [
+                {"path": "res://assets/third_party/dinosaurs/dinosaurs/brachiosaurus.glb", "pos": Vector3(-9, 0, -36), "scale": 1.3, "speed": 2.3},
+                {"path": "res://assets/third_party/dinosaurs/dinosaurs/parasaurolophus.glb", "pos": Vector3(8, 0, -25), "scale": 1.25, "speed": 2.8},
+                {"path": "res://assets/third_party/dinosaurs/dinosaurs/velociraptor.glb", "pos": Vector3(2, 0, -47), "scale": 1.25, "speed": 3.5}
+            ]
+        5:
+            roster = [
+                {"path": "res://assets/third_party/dinosaurs/dinosaurs/tyrannosaurus-rex.glb", "pos": Vector3(0, 0, -48), "scale": 1.7, "speed": 3.0},
+                {"path": "res://assets/third_party/dinosaurs/dinosaurs/velociraptor.glb", "pos": Vector3(-7, 0, -20), "scale": 1.3, "speed": 3.7},
+                {"path": "res://assets/third_party/dinosaurs/dinosaurs/velociraptor.glb", "pos": Vector3(8, 0, -30), "scale": 1.3, "speed": 3.7}
+            ]
+        6:
+            roster = [
+                {"path": "res://assets/third_party/dinosaurs/dinosaurs/tyrannosaurus-rex.glb", "pos": Vector3(0, 0, -48), "scale": 1.85, "speed": 3.2},
+                {"path": "res://assets/third_party/dinosaurs/dinosaurs/velociraptor.glb", "pos": Vector3(-8, 0, -22), "scale": 1.35, "speed": 3.8},
+                {"path": "res://assets/third_party/dinosaurs/dinosaurs/velociraptor.glb", "pos": Vector3(8, 0, -31), "scale": 1.35, "speed": 3.8}
+            ]
+    for entry in roster:
+        var enemy := enemy_scene.instantiate() as CharacterBody3D
+        enemy.name = "Stage%d_%s" % [stage_number, String(entry["path"]).get_file().get_basename()]
+        enemy.position = entry["pos"]
+        enemy.set("model_path", entry["path"])
+        enemy.set("model_scale", float(entry["scale"]))
+        enemy.set("move_speed", float(entry["speed"]))
+        enemy.set("detection_range", 30.0)
+        enemy.set("attack_damage", 10.0 + float(stage_number) * 1.5)
+        add_child(enemy)
+    if stage_number == 3 or stage_number == 6:
+        var boss_scene := load("res://scenes/CrimsonBiofiend.tscn") as PackedScene
+        if boss_scene != null:
+            var boss := boss_scene.instantiate()
+            boss.name = "CrimsonBiofiend_Stage%d" % stage_number
+            boss.position = Vector3(18 if stage_number == 3 else 0, 0, -30 if stage_number == 3 else -40)
+            add_child(boss)
 
 func _make_material(color: Color, metallic_value: float = 0.0, roughness_value: float = 0.8, glow: bool = false) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
@@ -170,6 +244,8 @@ func _on_exit_body_entered(body: Node3D) -> void:
     if has_keycard:
         if is_instance_valid(hud) and hud.has_method("show_victory"):
             hud.show_victory()
+        elif has_node("/root/StageProgress"):
+            StageProgress.complete_current_stage()
         body.set_physics_process(false)
     elif is_instance_valid(hud) and hud.has_method("show_message"):
         hud.show_message("ACCESS DENIED - FIND THE KEYCARD")

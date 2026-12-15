@@ -13,6 +13,9 @@ var crimson_label: Label
 var crimson_bar: ProgressBar
 var player: Node
 var crimson: Node
+var stage_label: Label
+var next_stage_button: Button
+var menu_button: Button
 
 func _ready() -> void:
     add_to_group("hud")
@@ -79,6 +82,19 @@ func _build_hud() -> void:
     ammo_label.add_theme_font_size_override("font_size", 24)
     ammo_label.add_theme_color_override("font_color", Color(0.95, 0.92, 0.8))
     root.add_child(ammo_label)
+
+    stage_label = Label.new()
+    stage_label.text = "DINO: LOST ISLAND"
+    stage_label.anchor_left = 0.5
+    stage_label.anchor_right = 0.5
+    stage_label.offset_left = -260
+    stage_label.offset_right = 260
+    stage_label.offset_top = 24
+    stage_label.offset_bottom = 54
+    stage_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    stage_label.add_theme_font_size_override("font_size", 20)
+    stage_label.add_theme_color_override("font_color", Color(0.9, 0.78, 0.48))
+    root.add_child(stage_label)
 
     objective_label = Label.new()
     objective_label.text = "OBJECTIVE: FIND THE SECURITY KEYCARD"
@@ -159,7 +175,7 @@ func _build_hud() -> void:
     game_over_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     game_over_panel.color = Color(0.015, 0.02, 0.018, 0.92)
     game_over_panel.visible = false
-    game_over_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    game_over_panel.mouse_filter = Control.MOUSE_FILTER_STOP
     root.add_child(game_over_panel)
 
     game_over_label = Label.new()
@@ -172,6 +188,26 @@ func _build_hud() -> void:
     game_over_label.add_theme_font_size_override("font_size", 30)
     game_over_label.add_theme_color_override("font_color", Color(0.82, 0.12, 0.08))
     game_over_panel.add_child(game_over_label)
+
+    next_stage_button = Button.new()
+    next_stage_button.text = "NEXT STAGE"
+    next_stage_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+    next_stage_button.position = Vector2(-125, 105)
+    next_stage_button.size = Vector2(250, 54)
+    next_stage_button.add_theme_font_size_override("font_size", 20)
+    next_stage_button.visible = false
+    next_stage_button.pressed.connect(_on_next_stage_pressed)
+    game_over_panel.add_child(next_stage_button)
+
+    menu_button = Button.new()
+    menu_button.text = "CAMPAIGN MENU"
+    menu_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+    menu_button.position = Vector2(-125, 170)
+    menu_button.size = Vector2(250, 48)
+    menu_button.add_theme_font_size_override("font_size", 18)
+    menu_button.visible = false
+    menu_button.pressed.connect(_on_return_menu_pressed)
+    game_over_panel.add_child(menu_button)
 
 func _connect_player() -> void:
     var found := get_tree().get_first_node_in_group("player")
@@ -242,6 +278,10 @@ func _on_health_changed(current: float, maximum: float) -> void:
 
 func _on_ammo_changed(magazine: int, reserve: int) -> void:
     ammo_label.text = "AMMO  %d / %d" % [magazine, reserve]
+
+func show_stage_title(value: String) -> void:
+    if is_instance_valid(stage_label):
+        stage_label.text = "SECTOR %02d  /  %s" % [StageProgress.current_stage, value]
 
 func set_objective(value: String) -> void:
     if is_instance_valid(objective_label):
