@@ -7,6 +7,7 @@ import tempfile
 import urllib.parse
 import urllib.request
 import json
+import re
 import zipfile
 from html.parser import HTMLParser
 from pathlib import Path, PurePosixPath
@@ -60,7 +61,13 @@ def find_category_zip(page_url: str) -> str:
             continue
         if ".zip" in href.lower() or ("download all" in label and "zip" in label):
             candidates.append(urllib.parse.urljoin(page_url, href))
+    # Some download buttons are hydrated by JavaScript and are not ordinary anchors.
+    candidates.extend(re.findall(r"https?://[^\\s\"'<>]+?\\.zip(?:\\?[^\\s\"'<>]*)?", html, flags=re.IGNORECASE))
+    candidates = list(dict.fromkeys(candidates))
     if not candidates:
+        print(f"DEBUG: download-related page fragments for {page_url}:")
+        for match in re.finditer(r".{0,100}(?:zip|download|models\\.vinish).{0,160}", html, flags=re.IGNORECASE):
+            print(match.group(0)[:280])
         raise RuntimeError(f"No downloadable ZIP link found on {page_url}")
     return candidates[0]
 
@@ -134,9 +141,9 @@ def download_polyhaven_model(asset_id: str, destination: Path) -> None:
         raise RuntimeError(f"Poly Haven GLTF file URL is missing for {asset_id}")
     destination.mkdir(parents=True, exist_ok=True)
     main_url = model_file["url"]
-    main_name = Path(urllib.parse.urlparse(main_url).path).name
+    main_name = f"{asset_id}.gltf"
     (destination / main_name).write_bytes(request_bytes(main_url))
-    for relative_path, file_info in model_file.get("include", {}).items():
+    for relative_path, file_info in (model_file.get("include") or {}).items():
         target = destination / relative_path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(request_bytes(file_info["url"]))
