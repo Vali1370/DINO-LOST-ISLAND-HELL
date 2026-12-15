@@ -17,3 +17,9 @@ ambientCG PBR environment materials
 - Build pipeline downloads and extracts maps to assets/materials/ground/ and assets/materials/rock/.
 
 No paid asset pack is required by this pipeline. Downloaded source assets are kept in the build workspace rather than committed as large binary files; the Godot import/export steps package them into the APK.
+
+Poly Haven environment model
+- Rock Face 01 (1K glTF) used as a high-detail environment prop.
+- Source: https://polyhaven.com/a/rock_face_01
+- License: CC0 1.0; free to use, modify and redistribute without attribution.
+- The build pipeline obtains the glTF and its dependent files through the public Poly Haven API.

@@ -28,6 +28,7 @@ var _imported_understory_paths := [
     "res://assets/third_party/jungle/jungle/bamboo-clump.glb",
     "res://assets/third_party/jungle/jungle/mossy-boulders.glb",
     "res://assets/third_party/jungle/jungle/fallen-log.glb",
+    "res://assets/third_party/polyhaven/rock_face_01/rock_face_01.gltf",
     "res://assets/third_party/trees/trees/grass-tuft.glb",
     "res://assets/third_party/trees/trees/mushroom-cluster.glb",
     "res://assets/third_party/trees/trees/wildflower-patch.glb"

@@ -6,6 +6,7 @@ import shutil
 import tempfile
 import urllib.parse
 import urllib.request
+import json
 import zipfile
 from html.parser import HTMLParser
 from pathlib import Path, PurePosixPath
@@ -121,6 +122,28 @@ def download_ambientcg_pack(asset_id: str, kind: str, destination: Path, temp: P
             print(f"ASSET: {(destination / filename).relative_to(ROOT)} ({source.stat().st_size} bytes)")
     print(f"LICENSE: https://ambientcg.com/view?id={asset_id} — CC0")
 
+def download_polyhaven_model(asset_id: str, destination: Path) -> None:
+    api_url = f"https://api.polyhaven.com/files/{asset_id}"
+    files = json.loads(request_bytes(api_url).decode("utf-8"))
+    variants = files.get("gltf", {})
+    resolution = next((key for key in ("1k", "2k") if key in variants), None)
+    if resolution is None:
+        raise RuntimeError(f"Poly Haven GLTF download is unavailable for {asset_id}")
+    model_file = variants[resolution].get("gltf")
+    if not model_file or not model_file.get("url"):
+        raise RuntimeError(f"Poly Haven GLTF file URL is missing for {asset_id}")
+    destination.mkdir(parents=True, exist_ok=True)
+    main_url = model_file["url"]
+    main_name = Path(urllib.parse.urlparse(main_url).path).name
+    (destination / main_name).write_bytes(request_bytes(main_url))
+    for relative_path, file_info in model_file.get("include", {}).items():
+        target = destination / relative_path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(request_bytes(file_info["url"]))
+    print(f"ASSET: {destination.relative_to(ROOT)}/{main_name} ({resolution})")
+    print(f"LICENSE: https://polyhaven.com/a/{asset_id} — CC0")
+    print(f"POLYHAVEN_MODEL_PATH=res://{(destination / main_name).relative_to(ROOT).as_posix()}")
+
 def main() -> None:
     expanded = ROOT / "assets/dinosaurs/expanded"
     with tempfile.TemporaryDirectory(prefix="dino-assets-") as tmp_dir:
@@ -140,6 +163,7 @@ def main() -> None:
             expanded, temp)
         download_ambientcg_pack("Ground037", "ground", ROOT / "assets/materials/ground", temp)
         download_ambientcg_pack("Rock064", "rock", ROOT / "assets/materials/rock", temp)
+        download_polyhaven_model("rock_face_01", ROOT / "assets/third_party/polyhaven/rock_face_01")
 
 if __name__ == "__main__":
     main()
