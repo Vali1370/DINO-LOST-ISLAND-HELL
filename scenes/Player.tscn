@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://scripts/player_controller.gd" id="1"]
 
@@ -28,10 +28,24 @@ size = Vector3(0.137, 0.085, 0.32)
 size = Vector3(0.105, 0.235, 0.145)
 [sub_resource type="BoxMesh" id="DetailBox"]
 size = Vector3(1, 1, 1)
+[sub_resource type="BoxMesh" id="HandguardMesh"]
+size = Vector3(0.17, 0.12, 0.43)
+[sub_resource type="BoxMesh" id="StockMesh"]
+size = Vector3(0.14, 0.15, 0.34)
+[sub_resource type="BoxMesh" id="MagazineMesh"]
+size = Vector3(0.105, 0.28, 0.16)
+[sub_resource type="BoxMesh" id="TopRailMesh"]
+size = Vector3(0.045, 0.035, 0.52)
+[sub_resource type="BoxMesh" id="ForegripMesh"]
+size = Vector3(0.075, 0.18, 0.085)
+[sub_resource type="CylinderMesh" id="OpticMesh"]
+top_radius = 0.055
+bottom_radius = 0.055
+height = 0.24
 [sub_resource type="CylinderMesh" id="BarrelMesh"]
 top_radius = 0.031
 bottom_radius = 0.031
-height = 0.25
+height = 0.42
 [sub_resource type="CylinderMesh" id="MuzzleRingMesh"]
 top_radius = 0.043
 bottom_radius = 0.043
@@ -77,13 +91,39 @@ position = Vector3(0, -0.263, 0.048)
 scale = Vector3(0.82, 0.055, 0.92)
 mesh = SubResource("DetailBox")
 surface_material_override/0 = SubResource("FrameMetal")
+[node name="RifleHandguard" type="MeshInstance3D" parent="Head/Camera3D/Weapon"]
+position = Vector3(0, 0.045, -0.48)
+mesh = SubResource("HandguardMesh")
+surface_material_override/0 = SubResource("FrameMetal")
+[node name="RifleStock" type="MeshInstance3D" parent="Head/Camera3D/Weapon"]
+position = Vector3(0, -0.005, 0.28)
+mesh = SubResource("StockMesh")
+surface_material_override/0 = SubResource("GripPolymer")
+[node name="RifleMagazine" type="MeshInstance3D" parent="Head/Camera3D/Weapon"]
+position = Vector3(0, -0.22, -0.13)
+rotation_degrees = Vector3(-8, 0, 0)
+mesh = SubResource("MagazineMesh")
+surface_material_override/0 = SubResource("FrameMetal")
+[node name="RifleTopRail" type="MeshInstance3D" parent="Head/Camera3D/Weapon"]
+position = Vector3(0, 0.135, -0.25)
+mesh = SubResource("TopRailMesh")
+surface_material_override/0 = SubResource("SteelDetail")
+[node name="RifleForegrip" type="MeshInstance3D" parent="Head/Camera3D/Weapon"]
+position = Vector3(0, -0.105, -0.54)
+mesh = SubResource("ForegripMesh")
+surface_material_override/0 = SubResource("GripPolymer")
+[node name="RifleOptic" type="MeshInstance3D" parent="Head/Camera3D/Weapon"]
+position = Vector3(0, 0.205, -0.24)
+rotation_degrees = Vector3(90, 0, 0)
+mesh = SubResource("OpticMesh")
+surface_material_override/0 = SubResource("FrameMetal")
 [node name="Barrel" type="MeshInstance3D" parent="Head/Camera3D/Weapon"]
-position = Vector3(0, 0.045, -0.49)
+position = Vector3(0, 0.045, -0.68)
 rotation_degrees = Vector3(90, 0, 0)
 mesh = SubResource("BarrelMesh")
 surface_material_override/0 = SubResource("SteelDetail")
 [node name="MuzzleRing" type="MeshInstance3D" parent="Head/Camera3D/Weapon"]
-position = Vector3(0, 0.045, -0.61)
+position = Vector3(0, 0.045, -0.90)
 rotation_degrees = Vector3(90, 0, 0)
 mesh = SubResource("MuzzleRingMesh")
 surface_material_override/0 = SubResource("FrameMetal")
@@ -190,7 +230,7 @@ mesh = SubResource("DetailBox")
 surface_material_override/0 = SubResource("SteelDetail")
 
 [node name="MuzzleFlash" type="Node3D" parent="Head/Camera3D/Weapon"]
-position = Vector3(0, 0.045, -0.64)
+position = Vector3(0, 0.045, -0.94)
 visible = false
 [node name="FlashMesh" type="MeshInstance3D" parent="Head/Camera3D/Weapon/MuzzleFlash"]
 mesh = SubResource("FlashMesh")
