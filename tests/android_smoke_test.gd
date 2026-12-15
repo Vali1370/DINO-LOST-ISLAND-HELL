@@ -158,6 +158,18 @@ func _run_tests() -> void:
     if not has_dinosaur_bounds or dinosaur_bounds.size.y < 1.65 or dinosaur_bounds.size.y > 1.95:
         _fail("Velociraptor visual was not normalized to its expected 1.8 m life-size height.")
         return
+    var weapon_root := player.get_node_or_null("Head/Camera3D/Weapon") as Node3D
+    if weapon_root == null:
+        _fail("Player weapon mount is missing.")
+        return
+    for rifle_part in ["RifleHandguard", "RifleStock", "RifleMagazine", "RifleTopRail", "RifleForegrip", "RifleOptic", "Barrel", "MuzzleFlash"]:
+        if weapon_root.get_node_or_null(rifle_part) == null:
+            _fail("Tactical rifle component is missing: " + rifle_part)
+            return
+    if weapon_root.find_child("*Bow*", true, false) != null:
+        _fail("An obsolete bow model is still attached to the player.")
+        return
+
     if player.get_node_or_null("CollisionShape3D") == null or raptor.get_node_or_null("CollisionShape3D") == null:
         _fail("Player or dinosaur has no body collision shape.")
         return
