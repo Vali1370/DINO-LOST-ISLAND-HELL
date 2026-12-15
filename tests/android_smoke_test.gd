@@ -181,19 +181,24 @@ func _run_tests() -> void:
             dinosaur_mesh_nodes.push_front(dinosaur_instance)
         for mesh_node in dinosaur_mesh_nodes:
             var mesh_instance := mesh_node as MeshInstance3D
-            if mesh_instance.mesh != null and mesh_instance.mesh.get_aabb().size.length() > 0.1:
+            # Imported GLBs can store very small local-space vertices and apply
+            # a large node scale. A local AABB threshold incorrectly rejects
+            # valid geometry (as happened with the Quaternius Velociraptor).
+            if mesh_instance.mesh != null and mesh_instance.mesh.get_surface_count() > 0:
                 mesh_count += 1
         if mesh_count == 0:
             print("QUATERNIUS DEBUG TREE: " + quaternius_path)
             dinosaur_instance.print_tree_pretty()
-            var all_nodes := dinosaur_instance.find_children("*", "", true, false)
-            for debug_node in all_nodes:
-                print("QUATERNIUS NODE: %s | class=%s" % [debug_node.get_path(), debug_node.get_class()])
-                if debug_node is MeshInstance3D:
-                    var debug_mesh := debug_node as MeshInstance3D
-                    print("QUATERNIUS MESH NODE: mesh=%s | visible=%s | layers=%d" % [str(debug_mesh.mesh), str(debug_mesh.visible), debug_mesh.layers])
+            for debug_node in dinosaur_instance.find_children("*", "MeshInstance3D", true, false):
+                var debug_mesh := debug_node as MeshInstance3D
+                print("QUATERNIUS MESH DIAGNOSTIC: mesh=%s | surfaces=%d | local_bounds=%s | scale=%s" % [
+                    str(debug_mesh.mesh),
+                    debug_mesh.mesh.get_surface_count() if debug_mesh.mesh != null else 0,
+                    str(debug_mesh.get_aabb()),
+                    str(debug_mesh.scale)
+                ])
             dinosaur_instance.free()
-            _fail("Quaternius model has no renderable mesh in Godot: " + quaternius_path)
+            _fail("Quaternius model has no mesh surfaces in Godot: " + quaternius_path)
             return
         root.add_child(dinosaur_instance)
         dinosaur_animation_player.play(clips[0])
