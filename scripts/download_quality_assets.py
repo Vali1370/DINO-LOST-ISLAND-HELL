@@ -62,7 +62,7 @@ def find_category_zip(page_url: str) -> str:
         if ".zip" in href.lower() or ("download all" in label and "zip" in label):
             candidates.append(urllib.parse.urljoin(page_url, href))
     # Some download buttons are hydrated by JavaScript and are not ordinary anchors.
-    candidates.extend(re.findall(r"https?://[^\s"'<>]+?\.zip(?:\?[^\s"'<>]*)?", html, flags=re.IGNORECASE))
+    candidates.extend(url.rstrip("\"'") for url in re.findall(r"https?://[^\s<>]+?\.zip(?:\?[^\s<>]*)?", html, flags=re.IGNORECASE))
     candidates = list(dict.fromkeys(candidates))
     if not candidates:
         print(f"DEBUG: download-related page fragments for {page_url}:")
