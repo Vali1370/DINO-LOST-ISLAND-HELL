@@ -68,35 +68,43 @@ jobs:
           PY
 
       - name: Set up Java
+        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Set up Android SDK
+        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true
         uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
 
       - name: Install Android SDK components
+        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true
         run: |
           yes | sdkmanager --licenses
           sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "cmdline-tools;latest" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
 
-      - name: Install Godot 4.3 and Android export templates
+      - name: Install Godot 4.3
         run: |
-          mkdir -p "$HOME/godot" "$HOME/.local/share/godot/export_templates/4.3.stable"
+          mkdir -p "$HOME/godot"
           curl -L --fail --retry 3 "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip" -o "$HOME/godot/godot.zip"
           unzip -q "$HOME/godot/godot.zip" -d "$HOME/godot"
           chmod +x "$HOME/godot/Godot_v4.3-stable_linux.x86_64"
           sudo ln -sf "$HOME/godot/Godot_v4.3-stable_linux.x86_64" /usr/local/bin/godot
-          curl -L --fail --retry 3 "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz" -o "$HOME/godot/templates.tpz"
-          mkdir -p "$HOME/godot/templates"
-          unzip -q "$HOME/godot/templates.tpz" -d "$HOME/godot/templates"
-          cp -a "$HOME/godot/templates/templates/." "$HOME/.local/share/godot/export_templates/4.3.stable/"
           echo "$HOME/godot" >> "$GITHUB_PATH"
 
+      - name: Install Godot Android export templates
+        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true
+        run: |
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable" "$HOME/godot/templates"
+          curl -L --fail --retry 3 "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz" -o "$HOME/godot/templates.tpz"
+          unzip -q "$HOME/godot/templates.tpz" -d "$HOME/godot/templates"
+          cp -a "$HOME/godot/templates/templates/." "$HOME/.local/share/godot/export_templates/4.3.stable/"
+
       - name: Configure Godot Android SDK paths
+        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true
         run: |
           mkdir -p "$HOME/.config/godot"
           cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
@@ -113,6 +121,7 @@ jobs:
           test -d "$ANDROID_HOME/build-tools/34.0.0"
 
       - name: Prepare Android debug signing key
+        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true
         run: |
           mkdir -p "$HOME/.android"
           keytool -genkeypair -v \
