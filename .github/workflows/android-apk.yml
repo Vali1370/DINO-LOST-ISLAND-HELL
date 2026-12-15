@@ -68,6 +68,9 @@ jobs:
         run: |
           python3 scripts/download_quality_assets.py
 
+      - name: Validate higher-detail dinosaur geometry and animation
+        run: python3 scripts/inspect_dinosaur_glbs.py
+
       - name: Inventory downloaded 3D models
         run: |
           python3 - <<'PY'
