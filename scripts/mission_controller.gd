@@ -50,9 +50,9 @@ func _spawn_stage_dinosaurs() -> void:
             ]
         2:
             roster = [
-                {"path": "res://assets/dinosaurs/expanded/styracosaurus.glb", "pos": Vector3(-10, 0, -22), "scale": 1.0, "height": 2.7, "speed": 2.7},
+                {"path": "res://assets/dinosaurs/showcase/triceratops.glb", "pos": Vector3(-10, 0, -22), "scale": 1.0, "height": 2.91, "speed": 2.7},
                 {"path": "res://assets/dinosaurs/expanded/iguanodon.glb", "pos": Vector3(10, 0, -32), "scale": 1.0, "height": 2.4, "speed": 2.8},
-                {"path": "res://assets/dinosaurs/expanded/diplodocus.glb", "pos": Vector3(0, 0, -45), "scale": 1.0, "height": 4.2, "speed": 2.5}
+                {"path": "res://assets/dinosaurs/showcase/brachiosaurus.glb", "pos": Vector3(0, 0, -45), "scale": 1.0, "height": 4.2, "speed": 2.5}
             ]
         3:
             roster = [
@@ -62,18 +62,18 @@ func _spawn_stage_dinosaurs() -> void:
         4:
             roster = [
                 {"path": "res://assets/dinosaurs/expanded/spinosaurus.glb", "pos": Vector3(-9, 0, -36), "scale": 1.0, "height": 4.0, "speed": 2.3},
-                {"path": "res://assets/dinosaurs/expanded/baryonyx.glb", "pos": Vector3(8, 0, -25), "scale": 1.0, "height": 2.4, "speed": 2.8},
+                {"path": "res://assets/dinosaurs/showcase/ankylosaurus.glb", "pos": Vector3(8, 0, -25), "scale": 1.0, "height": 2.4, "speed": 2.8},
                 {"path": "res://assets/dinosaurs/expanded/compsognathus.glb", "pos": Vector3(2, 0, -47), "scale": 1.0, "height": 0.65, "speed": 3.5}
             ]
         5:
             roster = [
-                {"path": "res://assets/dinosaurs/expanded/allosaurus.glb", "pos": Vector3(0, 0, -48), "scale": 1.0, "height": 3.4, "speed": 3.0},
+                {"path": "res://assets/dinosaurs/showcase/parasaurolophus.glb", "pos": Vector3(0, 0, -48), "scale": 1.0, "height": 3.4, "speed": 3.0},
                 {"path": "res://assets/dinosaurs/expanded/carnotaurus.glb", "pos": Vector3(-7, 0, -20), "scale": 1.0, "height": 3.2, "speed": 3.7},
                 {"path": "res://assets/dinosaurs/expanded/utahraptor.glb", "pos": Vector3(8, 0, -30), "scale": 1.0, "height": 1.8, "speed": 3.7}
             ]
         6:
             roster = [
-                {"path": "res://assets/third_party/dinosaurs/dinosaurs/tyrannosaurus-rex.glb", "pos": Vector3(0, 0, -48), "scale": 1.0, "height": 4.1, "speed": 3.2},
+                {"path": "res://assets/dinosaurs/showcase/tyrannosaurus-rex.glb", "pos": Vector3(0, 0, -48), "scale": 1.0, "height": 4.33, "speed": 3.2},
                 {"path": "res://assets/dinosaurs/expanded/giganotosaurus.glb", "pos": Vector3(-8, 0, -22), "scale": 1.0, "height": 4.1, "speed": 3.8},
                 {"path": "res://assets/dinosaurs/expanded/dilophosaurus.glb", "pos": Vector3(8, 0, -31), "scale": 1.0, "height": 2.0, "speed": 3.8}
             ]
