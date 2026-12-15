@@ -163,21 +163,35 @@ func _run_tests() -> void:
             dinosaur_instance.free()
             _fail("Quaternius model lost its skeleton or AnimationPlayer in Godot: " + quaternius_path)
             return
-        var clips := (anim_players[0] as AnimationPlayer).get_animation_list()
+        var dinosaur_animation_player := anim_players[0] as AnimationPlayer
+        var clips := dinosaur_animation_player.get_animation_list()
         if clips.is_empty():
             dinosaur_instance.free()
             _fail("Quaternius model imported without animation clips: " + quaternius_path)
+            return
+        if dinosaur_animation_player.get_animation(clips[0]).length <= 0.0:
+            dinosaur_instance.free()
+            _fail("Quaternius model has an empty animation clip: " + quaternius_path)
             return
         var mesh_count := 0
         for mesh_node in dinosaur_instance.find_children("*", "MeshInstance3D", true, false):
             var mesh_instance := mesh_node as MeshInstance3D
             if mesh_instance.mesh != null and mesh_instance.mesh.get_aabb().size.length() > 0.1:
                 mesh_count += 1
-        dinosaur_instance.free()
         if mesh_count == 0:
+            dinosaur_instance.free()
             _fail("Quaternius model has no renderable mesh in Godot: " + quaternius_path)
             return
-        print("QUATERNIUS GODOT IMPORT OK: %s | skeletons=%d | clips=%d | meshes=%d" % [quaternius_path, skeletons.size(), clips.size(), mesh_count])
+        root.add_child(dinosaur_instance)
+        dinosaur_animation_player.play(clips[0])
+        await process_frame
+        var playback_started := dinosaur_animation_player.is_playing()
+        root.remove_child(dinosaur_instance)
+        dinosaur_instance.free()
+        if not playback_started:
+            _fail("Quaternius animation did not start playing in Godot: " + quaternius_path)
+            return
+        print("QUATERNIUS GODOT IMPORT AND PLAYBACK OK: %s | skeletons=%d | clips=%d | meshes=%d" % [quaternius_path, skeletons.size(), clips.size(), mesh_count])
 
     # Verify all six campaign scenes are present and loadable.
     for stage_index in range(1, 7):
