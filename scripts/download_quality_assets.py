@@ -79,11 +79,11 @@ def download_dinosaur_pack(slug: str, expected: list[str], output_dir: Path, tem
     # layouts and accept a URL only when the response is a real binary glTF file.
     output_dir.mkdir(parents=True, exist_ok=True)
     for name in expected:
-        candidates = [
+        candidates = list(dict.fromkeys([
             f"https://models.vinish.dev/dinosaurs/{name}.glb",
             f"https://models.vinish.dev/{slug}/{name}.glb",
             f"https://models.vinish.dev/dinosaurs/{slug}/{name}.glb",
-        ]
+        ]))
         errors = []
         downloaded = None
         for url in candidates:
