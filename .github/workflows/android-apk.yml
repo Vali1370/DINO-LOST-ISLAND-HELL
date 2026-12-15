@@ -74,6 +74,9 @@ jobs:
       - name: Audit Grab3D GLB register and rigged candidates
         run: python3 scripts/inspect_grab3d_register.py
 
+      - name: Download and audit Quaternius animated CC0 dinosaurs
+        run: python3 scripts/download_quaternius_dinosaurs.py
+
       - name: Validate higher-detail dinosaur geometry and animation
         run: python3 scripts/inspect_dinosaur_glbs.py
 
