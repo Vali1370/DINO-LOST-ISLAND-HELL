@@ -146,6 +146,18 @@ func _run_tests() -> void:
     if imported_renderable_mesh_count == 0:
         _fail("Imported Velociraptor has no renderable mesh instances.")
         return
+    var dinosaur_bounds := AABB()
+    var has_dinosaur_bounds := false
+    for mesh_node in imported_meshes:
+        var mesh_instance := mesh_node as MeshInstance3D
+        if mesh_instance.mesh == null:
+            continue
+        var world_bounds: AABB = mesh_instance.global_transform * mesh_instance.get_aabb()
+        dinosaur_bounds = world_bounds if not has_dinosaur_bounds else dinosaur_bounds.merge(world_bounds)
+        has_dinosaur_bounds = true
+    if not has_dinosaur_bounds or dinosaur_bounds.size.y < 1.65 or dinosaur_bounds.size.y > 1.95:
+        _fail("Velociraptor visual was not normalized to its expected 1.8 m life-size height.")
+        return
     if player.get_node_or_null("CollisionShape3D") == null or raptor.get_node_or_null("CollisionShape3D") == null:
         _fail("Player or dinosaur has no body collision shape.")
         return
@@ -230,5 +242,25 @@ func _run_tests() -> void:
         _fail("Auto-fire did not hit a dinosaur centered in the reticle after 8 physics ticks.")
         return
 
-    print("ANDROID SMOKE TEST PASSED: mobile buttons, ammo and target auto-fire.")
+    # Exercise the actual victory panel callback and ensure it loads the next campaign scene.
+    StageProgress.current_stage = 1
+    var stage_hud := level.get_node("HUD")
+    stage_hud.call("show_victory")
+    var next_button := stage_hud.get("next_stage_button") as Button
+    if next_button == null or not next_button.visible or next_button.disabled:
+        _fail("Victory screen did not expose an enabled NEXT STAGE button.")
+        return
+    next_button.pressed.emit()
+    for attempt in range(12):
+        await process_frame
+        if current_scene != null and current_scene.scene_file_path == "res://scenes/Level02.tscn":
+            break
+    if current_scene == null or current_scene.scene_file_path != "res://scenes/Level02.tscn":
+        _fail("NEXT STAGE button did not transition from Level01 to Level02.")
+        return
+    if StageProgress.current_stage != 2:
+        _fail("Campaign stage state was not updated to Stage 02 after transition.")
+        return
+
+    print("ANDROID SMOKE TEST PASSED: dinosaur scale, mobile buttons, weapon ammo, auto-fire and next-stage transition.")
     quit(0)
