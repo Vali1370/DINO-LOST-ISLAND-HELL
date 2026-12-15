@@ -54,7 +54,11 @@ func _run_tests() -> void:
     if not raptor.is_in_group("dinosaurs"):
         _fail("Raptor is not registered in the dinosaurs group.")
         return
-    var crimson := level.get_node_or_null("CrimsonBiofiend") as CharacterBody3D
+    var crimson: CharacterBody3D
+    for candidate in level.find_children("*", "CharacterBody3D", true, false):
+        if candidate.is_in_group("crimson_monsters"):
+            crimson = candidate as CharacterBody3D
+            break
     if crimson == null:
         _fail("CRIMSON encounter is missing from Stage 03.")
         return
