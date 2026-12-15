@@ -62,7 +62,7 @@ func _spawn_stage_dinosaurs() -> void:
         4:
             roster = [
                 {"path": "res://assets/dinosaurs/expanded/spinosaurus.glb", "pos": Vector3(-9, 0, -36), "scale": 1.0, "height": 4.0, "speed": 2.3},
-                {"path": "res://assets/dinosaurs/expanded/baryonyx.glb", "pos": Vector3(8, 0, -25), "scale": 0.82, "speed": 2.8},
+                {"path": "res://assets/dinosaurs/expanded/baryonyx.glb", "pos": Vector3(8, 0, -25), "scale": 1.0, "height": 2.4, "speed": 2.8},
                 {"path": "res://assets/dinosaurs/expanded/compsognathus.glb", "pos": Vector3(2, 0, -47), "scale": 1.0, "height": 0.65, "speed": 3.5}
             ]
         5:
@@ -74,8 +74,8 @@ func _spawn_stage_dinosaurs() -> void:
         6:
             roster = [
                 {"path": "res://assets/third_party/dinosaurs/dinosaurs/tyrannosaurus-rex.glb", "pos": Vector3(0, 0, -48), "scale": 1.0, "height": 4.1, "speed": 3.2},
-                {"path": "res://assets/dinosaurs/expanded/giganotosaurus.glb", "pos": Vector3(-8, 0, -22), "scale": 0.82, "speed": 3.8},
-                {"path": "res://assets/dinosaurs/expanded/dilophosaurus.glb", "pos": Vector3(8, 0, -31), "scale": 0.9, "speed": 3.8}
+                {"path": "res://assets/dinosaurs/expanded/giganotosaurus.glb", "pos": Vector3(-8, 0, -22), "scale": 1.0, "height": 4.1, "speed": 3.8},
+                {"path": "res://assets/dinosaurs/expanded/dilophosaurus.glb", "pos": Vector3(8, 0, -31), "scale": 1.0, "height": 2.0, "speed": 3.8}
             ]
     for entry in roster:
         var enemy := enemy_scene.instantiate() as CharacterBody3D
