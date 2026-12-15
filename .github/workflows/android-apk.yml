@@ -48,6 +48,18 @@ jobs:
           du -sh assets/third_party/*
           find assets/third_party/soldiers -type f -iname "*.glb" -print
 
+      - name: Select a rigged jungle-scout player character
+        run: |
+          mkdir -p assets/characters
+          PLAYER_MODEL=$(find assets/third_party/soldiers -type f -iname "*jungle*scout*.glb" | sort | head -n 1)
+          if [ -z "$PLAYER_MODEL" ]; then
+            PLAYER_MODEL=$(find assets/third_party/soldiers -type f -iname "*.glb" | sort | head -n 1)
+          fi
+          test -n "$PLAYER_MODEL"
+          test -s "$PLAYER_MODEL"
+          cp "$PLAYER_MODEL" assets/characters/player.glb
+          echo "PLAYER_CHARACTER_SOURCE=$PLAYER_MODEL"
+          echo "PLAYER_CHARACTER_SIZE=$(stat -c%s assets/characters/player.glb) bytes"
 
       - name: Download expanded dinosaur species and mobile PBR materials
         run: |
