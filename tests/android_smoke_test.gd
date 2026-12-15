@@ -26,7 +26,8 @@ func _run_tests() -> void:
         "res://assets/materials/ground/ground_normal.jpg",
         "res://assets/materials/rock/rock_albedo.jpg",
         "res://assets/materials/rock/rock_normal.jpg",
-        "res://assets/third_party/polyhaven/rock_face_01/rock_face_01.gltf"
+        "res://assets/third_party/polyhaven/rock_face_01/rock_face_01.gltf",
+        "res://assets/characters/player.glb"
     ]
     for asset_path in required_assets:
         if not ResourceLoader.exists(asset_path):
