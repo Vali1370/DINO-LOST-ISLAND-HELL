@@ -15,6 +15,6 @@ Velociraptor. The CI downloader verifies GLB v2, mesh geometry, at least one
 skin and embedded animation clips before Godot import. Godot smoke tests then
 verify that Skeleton3D and AnimationPlayer nodes are importable.
 
-These are stylized low-poly assets, not realistic high-detail replacements.
+These are stylized low-poly assets, not realistic high-detail replacements. The mirror is used only as a pinned transport source; the pack attribution and license remain with Quaternius.
 They are candidate assets only: no campaign enemy path is changed until
 in-engine scale, animation playback and live encounter tests pass.
