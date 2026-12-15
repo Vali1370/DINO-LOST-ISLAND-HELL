@@ -68,6 +68,10 @@ func _load_pbr_material(base_path: String, tile_scale: float) -> StandardMateria
 func _create_forest() -> void:
     var bark := _material(Color(0.075, 0.043, 0.026), 1.0)
     var bark_light := _material(Color(0.16, 0.095, 0.052), 1.0)
+    var bark_pbr := _load_pbr_material("res://assets/materials/bark/bark", 1.35)
+    if bark_pbr != null:
+        bark = bark_pbr
+        bark_light = bark_pbr
     var leaf_dark := _material(Color(0.012, 0.043, 0.025), 1.0)
     var leaf_mid := _material(Color(0.022, 0.095, 0.043), 1.0)
     var leaf_light := _material(Color(0.055, 0.15, 0.064), 1.0)
@@ -77,6 +81,9 @@ func _create_forest() -> void:
         rock_mat = _material(Color(0.075, 0.09, 0.078), 1.0)
     var bush_mat := _material(Color(0.018, 0.07, 0.032), 1.0)
     var fern_mat := _material(Color(0.035, 0.13, 0.052), 0.95)
+    var leaf_pbr := _load_pbr_material("res://assets/materials/leaves/leaves", 1.0)
+    if leaf_pbr != null:
+        fern_mat = leaf_pbr
     var dead_leaf := _material(Color(0.13, 0.105, 0.055), 1.0)
 
     for index in range(tree_count):
