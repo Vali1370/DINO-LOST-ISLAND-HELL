@@ -4,6 +4,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      build_apk:
+        description: "Build and publish an installable APK (leave disabled during development)"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -128,6 +134,7 @@ jobs:
           fi
 
       - name: Export Android APK and verify project scripts
+        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true
         id: export_android
         run: |
           set -o pipefail
