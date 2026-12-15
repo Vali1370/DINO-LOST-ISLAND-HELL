@@ -12,7 +12,8 @@ on:
         default: false
 
 concurrency:
-  group: android-apk-${{ github.ref }}
+  # Give each validation run its own group so a stale run cannot block newer checks.
+  group: android-apk-${{ github.run_id }}
   cancel-in-progress: false
 
 permissions:
