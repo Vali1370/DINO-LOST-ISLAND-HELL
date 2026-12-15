@@ -84,7 +84,7 @@ func _spawn_stage_dinosaurs() -> void:
     if stage_number == 3 or stage_number == 6:
         var boss_scene := load("res://scenes/CrimsonBiofiend.tscn") as PackedScene
         if boss_scene != null:
-            var boss := boss_scene.instantiate()
+            var boss := boss_scene.instantiate() as Node3D
             boss.name = "CrimsonBiofiend_Stage%d" % stage_number
             boss.position = Vector3(18 if stage_number == 3 else 0, 0, -30 if stage_number == 3 else -40)
             add_child(boss)
