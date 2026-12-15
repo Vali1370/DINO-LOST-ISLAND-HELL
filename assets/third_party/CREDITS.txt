@@ -1,17 +1,18 @@
 Third-party 3D asset credits and license register
 
 Vinish.dev dinosaur and environment packs
-- Original dinosaurs, jungle plants/rocks/logs, trees and vegetation.
+- Original dinosaurs, jungle plants/rocks/logs, trees and vegetation; the build now also downloads the rigged soldier character pack for the player-character pipeline.
 - Source: https://vinish.dev/free-3d-models/
 - License: Creative Commons Attribution 4.0 International (CC BY 4.0).
 - Required credit: "3D models by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0."
 - Additional expanded species used by the campaign: plant-eating-dinosaurs and meat-eating-dinosaurs packs.
 - Build pipeline downloads the original ZIPs, extracts selected GLBs to assets/dinosaurs/expanded/, and packages them in the Android build.
 - The downloaded models are used with their included Idle/Walk/Run/Roar clips where present.
+- Soldier models: 12 rigged infantry variants with Idle/Walk/Run clips, from the Vinish.dev soldiers collection; same CC BY 4.0 credit above.
 
 ambientCG PBR environment materials
-- Ground037 forest ground maps (1K JPG) for ground albedo, normal and roughness.
-- Rock064 mossy rock maps (1K JPG) for procedural rock meshes.
+- Ground037 forest ground maps (4K JPG) for ground albedo, normal and roughness.
+- Rock064 mossy rock maps (4K JPG) for procedural rock meshes.
 - Source: https://ambientcg.com/view?id=Ground037 and https://ambientcg.com/view?id=Rock064
 - License: CC0 1.0; free to use, modify and redistribute without attribution.
 - Build pipeline downloads and extracts maps to assets/materials/ground/ and assets/materials/rock/.
