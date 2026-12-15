@@ -7,8 +7,8 @@ func _fail(message: String) -> void:
     push_error("ANDROID SMOKE TEST FAILED: " + message)
     quit(1)
 
-func _validate_live_dinosaur(enemy_name: String, expected_height: float) -> String:
-    var enemy := current_scene.get_node_or_null(enemy_name) as CharacterBody3D
+func _validate_live_dinosaur(stage_root: Node, enemy_name: String, expected_height: float) -> String:
+    var enemy := stage_root.get_node_or_null(enemy_name) as CharacterBody3D
     if enemy == null:
         return enemy_name + " did not spawn in the live stage."
     if not enemy.is_in_group("dinosaurs"):
@@ -379,7 +379,7 @@ func _run_tests() -> void:
         {"name": "Stage2_stegosaurus", "height": 3.37},
         {"name": "Stage2_brachiosaurus", "height": 4.2}
     ]:
-        var visual_error := _validate_live_dinosaur(String(specimen["name"]), float(specimen["height"]))
+        var visual_error := _validate_live_dinosaur(current_scene, String(specimen["name"]), float(specimen["height"]))
         if not visual_error.is_empty():
             _fail("Stage 02 imported dinosaur validation failed: " + visual_error)
             return
@@ -396,7 +396,7 @@ func _run_tests() -> void:
     await process_frame
     await physics_frame
     await process_frame
-    var tyrannosaurus_error := _validate_live_dinosaur("Stage6_tyrannosaurus-rex", 4.33)
+    var tyrannosaurus_error := _validate_live_dinosaur(final_stage, "Stage6_tyrannosaurus-rex", 4.33)
     if not tyrannosaurus_error.is_empty():
         _fail("Stage 06 T-Rex validation failed: " + tyrannosaurus_error)
         return
