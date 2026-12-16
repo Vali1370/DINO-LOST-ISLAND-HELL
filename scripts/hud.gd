@@ -304,7 +304,9 @@ func show_briefing(chapter_title: String, story_text: String) -> void:
     briefing_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     briefing_overlay.color = Color(0.008, 0.015, 0.012, 0.92)
     briefing_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+    briefing_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
     root.add_child(briefing_overlay)
+    get_tree().paused = true
     var panel := PanelContainer.new()
     panel.set_anchors_preset(Control.PRESET_CENTER)
     panel.position = Vector2(-330, -205)
@@ -338,6 +340,7 @@ func show_briefing(chapter_title: String, story_text: String) -> void:
     proceed.pressed.connect(func():
         briefing_overlay.queue_free()
         briefing_overlay = null
+        get_tree().paused = false
         crosshair.visible = true
     )
     column.add_child(proceed)
