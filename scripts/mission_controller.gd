@@ -12,6 +12,7 @@ func _ready() -> void:
 func _setup_mission() -> void:
     hud = get_tree().get_first_node_in_group("hud")
     _spawn_stage_dinosaurs()
+    _create_stage_landmarks()
     # The HUD's first deferred lookup can run before this controller creates the boss.
     # Retry after stage-specific enemies have been added so the boss health bar connects.
     if is_instance_valid(hud) and hud.has_method("_connect_crimson"):
@@ -95,6 +96,18 @@ func _spawn_stage_dinosaurs() -> void:
             boss.name = "CrimsonBiofiend_Stage%d" % stage_number
             boss.position = Vector3(18 if stage_number == 3 else 0, 0, -30 if stage_number == 3 else -40)
             add_child(boss)
+
+
+func _create_stage_landmarks() -> void:
+    var landmark_script := load("res://scripts/stage_landmarks.gd") as Script
+    if landmark_script == null:
+        push_error("Stage landmark generator could not be loaded.")
+        return
+    var landmarks := Node3D.new()
+    landmarks.name = "StageLandmarks"
+    landmarks.set_script(landmark_script)
+    landmarks.set("stage_number", stage_number)
+    add_child(landmarks)
 
 func _make_material(color: Color, metallic_value: float = 0.0, roughness_value: float = 0.8, glow: bool = false) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
