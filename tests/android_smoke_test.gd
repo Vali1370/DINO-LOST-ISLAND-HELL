@@ -77,6 +77,43 @@ func _validate_crimson_visual(stage_root: Node) -> String:
 
 
 func _run_tests() -> void:
+    var settings := root.get_node_or_null("GameSettings")
+    if settings == null:
+        _fail("GameSettings autoload is missing.")
+        return
+    if not ResourceLoader.exists("res://scenes/MainMenu.tscn"):
+        _fail("Bilingual main menu scene is missing.")
+        return
+    var menu_script := load("res://scripts/main_menu.gd")
+    if menu_script == null:
+        _fail("Main menu script could not be loaded.")
+        return
+    if String(settings.call("text", "settings")).is_empty():
+        _fail("Settings localization returned an empty label.")
+        return
+    var original_language := String(settings.get("language"))
+    settings.call("set_language", "fa")
+    if String(settings.call("text", "start")) != "شروع بازی جدید":
+        _fail("Persian localization is not active.")
+        return
+    settings.call("set_language", "en")
+    if String(settings.call("text", "start")) != "NEW GAME":
+        _fail("English localization is not active.")
+        return
+    settings.call("set_language", original_language)
+    var audio_manager := root.get_node_or_null("DinosaurAudio")
+    if audio_manager == null:
+        _fail("Dinosaur audio manager autoload is missing.")
+        return
+    var roar_stream: AudioStreamWAV = audio_manager.call("_get_stream", "roar")
+    if roar_stream == null or roar_stream.data.is_empty():
+        _fail("Procedural dinosaur roar sound could not be generated.")
+        return
+    var hurt_stream: AudioStreamWAV = audio_manager.call("_get_stream", "hurt")
+    var death_stream: AudioStreamWAV = audio_manager.call("_get_stream", "death")
+    if hurt_stream == null or death_stream == null or hurt_stream.data.is_empty() or death_stream.data.is_empty():
+        _fail("Dinosaur hurt/death sound effects are missing.")
+        return
     # Verify every newly downloaded dinosaur and PBR resource is available to Godot.
     var required_assets := [
         "res://assets/dinosaurs/expanded/styracosaurus.glb",
