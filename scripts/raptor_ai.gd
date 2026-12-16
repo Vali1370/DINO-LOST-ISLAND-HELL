@@ -2,7 +2,7 @@ extends CharacterBody3D
 
 @export var model_path: String = "res://assets/dinosaurs/velociraptor.glb"
 @export var model_scale: float = 1.0
-@export_range(0.4, 6.0, 0.1) var target_height_meters: float = 1.8
+@export_range(0.4, 6.0, 0.1) var target_height_meters: float = 2.0
 @export var move_speed: float = 3.25
 @export var detection_range: float = 24.0
 @export var attack_range: float = 2.0
