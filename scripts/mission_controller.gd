@@ -22,20 +22,13 @@ func _setup_mission() -> void:
     _create_research_facility()
     _create_perimeter_fence()
     if is_instance_valid(hud) and hud.has_method("set_objective"):
-        hud.show_stage_title(_stage_title())
-        hud.set_objective(GameSettings.localized("FIND THE SECURITY KEYCARD", "کارت دسترسی امنیتی را پیدا کنید"))
+        hud.show_stage_title(CampaignStory.title(stage_number))
+        hud.set_objective(CampaignStory.objective(stage_number))
+        hud.show_briefing(CampaignStory.title(stage_number), CampaignStory.intro(stage_number))
 
 
 func _stage_title() -> String:
-    var titles := [
-        "THE FORBIDDEN JUNGLE",
-        "HERBIVORE VALLEY",
-        "THE ABANDONED LAB",
-        "THE BLACK MARSH",
-        "THE HUNTING GROUNDS",
-        "HEART OF THE ISLAND"
-    ]
-    return titles[clampi(stage_number - 1, 0, titles.size() - 1)]
+    return CampaignStory.title(stage_number)
 
 func _spawn_stage_dinosaurs() -> void:
     var enemy_scene := load("res://scenes/DinosaurEnemy.tscn") as PackedScene
@@ -150,8 +143,13 @@ func _add_box(parent: Node3D, node_name: String, dimensions: Vector3, position: 
 
 func _create_keycard() -> void:
     var pickup := Area3D.new()
-    pickup.name = "SecurityKeycard"
-    pickup.position = Vector3(3.0, 0.9, -2.0)
+    pickup.name = "MissionArtifact"
+    var artifact_positions := [
+        Vector3(3.0, 0.9, -2.0), Vector3(-12.0, 0.9, -25.0),
+        Vector3(4.0, 0.9, -30.0), Vector3(14.0, 0.9, -38.0),
+        Vector3(-16.0, 0.9, -26.0), Vector3(0.0, 0.9, -46.0)
+    ]
+    pickup.position = artifact_positions[clampi(stage_number - 1, 0, 5)]
     pickup.collision_layer = 0
     pickup.collision_mask = 1
     var shape := CollisionShape3D.new()
@@ -163,7 +161,18 @@ func _create_keycard() -> void:
     var mesh := BoxMesh.new()
     mesh.size = Vector3(0.42, 0.06, 0.28)
     card.mesh = mesh
-    card.material_override = _make_material(Color(0.12, 0.72, 0.82), 0.55, 0.25, true)
+    var artifact_colors := [
+        Color(0.12, 0.72, 0.82), Color(0.22, 0.85, 0.35),
+        Color(0.78, 0.24, 0.12), Color(0.15, 0.62, 0.78),
+        Color(0.92, 0.55, 0.12), Color(0.82, 0.12, 0.28)
+    ]
+    card.material_override = _make_material(artifact_colors[clampi(stage_number - 1, 0, 5)], 0.55, 0.25, true)
+    var artifact_label := Label3D.new()
+    artifact_label.text = CampaignStory.artifact_name(stage_number)
+    artifact_label.font_size = 24
+    artifact_label.pixel_size = 0.004
+    artifact_label.position = Vector3(0.0, 0.32, 0.0)
+    card.add_child(artifact_label)
     card.rotation_degrees = Vector3(18, 0, 12)
     pickup.add_child(card)
     var beacon := OmniLight3D.new()
@@ -181,7 +190,12 @@ func _create_keycard() -> void:
 func _create_exit_gate() -> void:
     var gate := Area3D.new()
     gate.name = "ResearchFacilityExit"
-    gate.position = Vector3(0.0, 1.0, -17.0)
+    var exit_positions := [
+        Vector3(0.0, 1.0, -17.0), Vector3(0.0, 1.0, -51.0),
+        Vector3(0.0, 1.0, -44.0), Vector3(-18.0, 1.0, -43.0),
+        Vector3(18.0, 1.0, -42.0), Vector3(0.0, 1.0, -54.0)
+    ]
+    gate.position = exit_positions[clampi(stage_number - 1, 0, 5)]
     gate.collision_layer = 0
     gate.collision_mask = 1
     var shape := CollisionShape3D.new()
@@ -251,12 +265,12 @@ func _on_keycard_body_entered(body: Node3D) -> void:
     if not body.is_in_group("player") or has_keycard:
         return
     has_keycard = true
-    var pickup := get_node_or_null("SecurityKeycard")
+    var pickup := get_node_or_null("MissionArtifact")
     if is_instance_valid(pickup):
         pickup.queue_free()
     if is_instance_valid(hud) and hud.has_method("set_objective"):
-        hud.set_objective(GameSettings.localized("REACH THE RESEARCH FACILITY GATE", "به دروازهٔ مرکز تحقیقاتی برسید"))
-        hud.show_message(GameSettings.localized("SECURITY KEYCARD ACQUIRED", "کارت دسترسی امنیتی دریافت شد"))
+        hud.set_objective(CampaignStory.exit_objective(stage_number))
+        hud.show_message(CampaignStory.pickup_message(stage_number))
 
 func _on_exit_body_entered(body: Node3D) -> void:
     if not body.is_in_group("player"):
@@ -268,4 +282,4 @@ func _on_exit_body_entered(body: Node3D) -> void:
             StageProgress.complete_current_stage()
         body.set_physics_process(false)
     elif is_instance_valid(hud) and hud.has_method("show_message"):
-        hud.show_message(GameSettings.localized("ACCESS DENIED - FIND THE KEYCARD", "دسترسی رد شد؛ کارت امنیتی را پیدا کنید"))
+        hud.show_message(GameSettings.localized("OBJECTIVE ITEM REQUIRED", "ابتدا وسیلهٔ مأموریت را پیدا کنید"))
