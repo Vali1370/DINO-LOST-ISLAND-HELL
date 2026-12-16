@@ -147,6 +147,33 @@ func _run_tests() -> void:
         _fail("Player does not start with the assault rifle.")
         return
     var expected_weapons := ["rifle", "shotgun", "smg", "bazooka"]
+    var expected_weapon_models := [
+        "res://assets/weapons/assault_rifle.glb",
+        "res://assets/weapons/shotgun.glb",
+        "res://assets/weapons/smg.glb",
+        "res://assets/weapons/bazooka.glb"
+    ]
+    for model_path in expected_weapon_models:
+        if not ResourceLoader.exists(model_path):
+            _fail("Downloaded first-person weapon model is missing: " + model_path)
+            return
+        var weapon_scene := load(model_path) as PackedScene
+        if weapon_scene == null:
+            _fail("Godot could not import weapon GLB: " + model_path)
+            return
+        var weapon_instance := weapon_scene.instantiate()
+        var weapon_meshes := weapon_instance.find_children("*", "MeshInstance3D", true, false)
+        if weapon_instance is MeshInstance3D:
+            weapon_meshes.push_front(weapon_instance)
+        var valid_weapon_meshes := 0
+        for weapon_node in weapon_meshes:
+            var weapon_mesh := weapon_node as MeshInstance3D
+            if weapon_mesh.mesh != null and weapon_mesh.mesh.get_surface_count() > 0:
+                valid_weapon_meshes += 1
+        weapon_instance.free()
+        if valid_weapon_meshes == 0:
+            _fail("Weapon GLB has no renderable mesh surfaces: " + model_path)
+            return
     for weapon_index in range(expected_weapons.size()):
         weapon_test_player.call("select_weapon", weapon_index)
         if String(weapon_test_player.call("current_weapon_id")) != expected_weapons[weapon_index]:
