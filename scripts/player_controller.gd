@@ -383,7 +383,7 @@ func _play_weapon_feedback() -> void:
     )
 
 func start_reload() -> void:
-    if is_reloading or magazine_ammo >= magazine_size or reserve_ammo <= 0:
+    if is_reloading or magazine_ammo >= int(_current_weapon_data().magazine) or reserve_ammo <= 0:
         return
     is_reloading = true
     reload_timer = float(_current_weapon_data().reload)
