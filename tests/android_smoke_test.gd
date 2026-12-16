@@ -454,10 +454,27 @@ func _run_tests() -> void:
     if weapon_root == null:
         _fail("Player weapon mount is missing.")
         return
-    for rifle_part in ["RifleHandguard", "RifleStock", "RifleMagazine", "RifleTopRail", "RifleForegrip", "RifleOptic", "Barrel", "MuzzleFlash"]:
-        if weapon_root.get_node_or_null(rifle_part) == null:
-            _fail("Tactical rifle component is missing: " + rifle_part)
+    # Imported CC0 GLB viewmodels replace the procedural rifle components.
+    # Validate the imported model's renderable geometry when present; retain
+    # the named-component checks only for the procedural fallback path.
+    var imported_weapon := weapon_root.get_node_or_null("WeaponModel") as Node3D
+    if imported_weapon != null:
+        var imported_weapon_meshes := imported_weapon.find_children("*", "MeshInstance3D", true, false)
+        var imported_weapon_mesh_count := 0
+        for weapon_mesh_node in imported_weapon_meshes:
+            if (weapon_mesh_node as MeshInstance3D).mesh != null:
+                imported_weapon_mesh_count += 1
+        if imported_weapon_mesh_count == 0:
+            _fail("Imported tactical weapon model has no renderable mesh geometry.")
             return
+    else:
+        for rifle_part in ["RifleHandguard", "RifleStock", "RifleMagazine", "RifleTopRail", "RifleForegrip", "RifleOptic", "Barrel"]:
+            if weapon_root.get_node_or_null(rifle_part) == null:
+                _fail("Procedural tactical rifle component is missing: " + rifle_part)
+                return
+    if weapon_root.get_node_or_null("MuzzleFlash") == null:
+        _fail("Weapon muzzle flash effect is missing.")
+        return
     if weapon_root.find_child("*Bow*", true, false) != null:
         _fail("An obsolete bow model is still attached to the player.")
         return
