@@ -312,8 +312,9 @@ func _on_weapon_changed(weapon_id: String, weapon_index: int) -> void:
     }
     var pair: Array = names.get(weapon_id, names["rifle"])
     weapon_label.text = String(pair[1] if GameSettings.language == "fa" else pair[0])
-    if is_instance_valid(mobile_controls):
-        mobile_controls.set_weapon_name(weapon_label.text)
+    var controls := get_tree().get_first_node_in_group("mobile_controls")
+    if is_instance_valid(controls) and controls.has_method("set_weapon_name"):
+        controls.set_weapon_name(weapon_label.text)
 
 func show_stage_title(value: String) -> void:
     if is_instance_valid(stage_label):
