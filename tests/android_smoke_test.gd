@@ -101,6 +101,28 @@ func _run_tests() -> void:
         _fail("English localization is not active.")
         return
     settings.call("set_language", original_language)
+    var story_manager := root.get_node_or_null("CampaignStory")
+    if story_manager == null:
+        _fail("Campaign story manager autoload is missing.")
+        return
+    var chapter_titles: Array[String] = []
+    for chapter_index in range(1, 7):
+        var chapter_title := String(story_manager.call("title", chapter_index))
+        var chapter_intro := String(story_manager.call("intro", chapter_index))
+        var chapter_objective := String(story_manager.call("objective", chapter_index))
+        var artifact_name := String(story_manager.call("artifact_name", chapter_index))
+        if chapter_title.is_empty() or chapter_intro.length() < 60 or chapter_objective.is_empty() or artifact_name.is_empty():
+            _fail("Campaign chapter %02d is missing its story, briefing or objective." % chapter_index)
+            return
+        if chapter_titles.has(chapter_title):
+            _fail("Campaign chapter titles are not unique.")
+            return
+        chapter_titles.append(chapter_title)
+    if String(story_manager.call("debrief", 6)).is_empty():
+        _fail("Final chapter does not provide a campaign ending.")
+        return
+    print("SIX-CHAPTER STORY DATA OK: titles=%d | unique chapter briefings and objectives" % chapter_titles.size())
+
     var audio_manager := root.get_node_or_null("DinosaurAudio")
     if audio_manager == null:
         _fail("Dinosaur audio manager autoload is missing.")
