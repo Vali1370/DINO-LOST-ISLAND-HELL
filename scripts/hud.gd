@@ -283,7 +283,7 @@ func _on_ammo_changed(magazine: int, reserve: int) -> void:
 
 func show_stage_title(value: String) -> void:
     if is_instance_valid(stage_label):
-        stage_label.text = "SECTOR %02d  /  %s" % [StageProgress.current_stage, value]
+        stage_label.text = GameSettings.localized("CHAPTER %02d  /  %s" % [StageProgress.current_stage, value], "فصل %02d  /  %s" % [StageProgress.current_stage, value])
 
 func set_objective(value: String) -> void:
     if is_instance_valid(objective_label):
