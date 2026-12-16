@@ -18,6 +18,10 @@ var next_stage_button: Button
 var menu_button: Button
 var _victory_shown: bool = false
 var briefing_overlay: ColorRect
+var _briefing_player: Node
+var _briefing_physics_enabled: bool = true
+var _briefing_input_enabled: bool = true
+var _briefing_unhandled_input_enabled: bool = true
 
 func _ready() -> void:
     add_to_group("hud")
@@ -306,7 +310,14 @@ func show_briefing(chapter_title: String, story_text: String) -> void:
     briefing_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
     briefing_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
     root.add_child(briefing_overlay)
-    get_tree().paused = true
+    _briefing_player = get_tree().get_first_node_in_group("player")
+    if is_instance_valid(_briefing_player):
+        _briefing_physics_enabled = _briefing_player.is_physics_processing()
+        _briefing_input_enabled = _briefing_player.is_processing_input()
+        _briefing_unhandled_input_enabled = _briefing_player.is_processing_unhandled_input()
+        _briefing_player.set_physics_process(false)
+        _briefing_player.set_process_input(false)
+        _briefing_player.set_process_unhandled_input(false)
     var panel := PanelContainer.new()
     panel.set_anchors_preset(Control.PRESET_CENTER)
     panel.position = Vector2(-330, -205)
@@ -340,7 +351,11 @@ func show_briefing(chapter_title: String, story_text: String) -> void:
     proceed.pressed.connect(func():
         briefing_overlay.queue_free()
         briefing_overlay = null
-        get_tree().paused = false
+        if is_instance_valid(_briefing_player):
+            _briefing_player.set_physics_process(_briefing_physics_enabled)
+            _briefing_player.set_process_input(_briefing_input_enabled)
+            _briefing_player.set_process_unhandled_input(_briefing_unhandled_input_enabled)
+        _briefing_player = null
         crosshair.visible = true
     )
     column.add_child(proceed)
