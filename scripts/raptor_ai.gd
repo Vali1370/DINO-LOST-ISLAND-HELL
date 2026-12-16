@@ -13,6 +13,8 @@ extends CharacterBody3D
 var target: Node3D
 var attack_timer: float = 0.0
 var health: float = 140.0
+@export_range(10.0, 180.0, 5.0) var corpse_lifetime_seconds: float = 60.0
+var is_dead: bool = false
 var _visual_time: float = 0.0
 var _left_leg: Node3D
 var _right_leg: Node3D
@@ -276,6 +278,8 @@ func _attack_player() -> void:
     )
 
 func take_damage(amount: float) -> void:
+    if is_dead:
+        return
     health -= amount
     for mesh_instance in _flash_meshes:
         if is_instance_valid(mesh_instance):
@@ -287,7 +291,27 @@ func take_damage(amount: float) -> void:
         velocity.z += recoil.z * 2.4
     print("RAPTOR HIT. HEALTH: ", health)
     if health <= 0.0:
-        queue_free()
+        _die_and_leave_corpse()
+
+func _die_and_leave_corpse() -> void:
+    if is_dead:
+        return
+    is_dead = true
+    velocity = Vector3.ZERO
+    set_physics_process(false)
+    collision_layer = 0
+    collision_mask = 0
+    var collision := get_node_or_null("CollisionShape3D") as CollisionShape3D
+    if collision != null:
+        collision.set_deferred("disabled", true)
+    if _using_imported_model and is_instance_valid(_model_animation_player) and _model_animation_player.has_animation("Death"):
+        _model_animation_player.play("Death")
+    var fall := create_tween()
+    fall.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+    fall.tween_property(self, "rotation:z", rotation.z + deg_to_rad(78.0), 0.62)
+    fall.parallel().tween_property(self, "position:y", maxf(position.y, 0.0) + 0.12, 0.62)
+    # Keep the body visible as a corpse; remove it only after a generous cleanup delay.
+    get_tree().create_timer(corpse_lifetime_seconds).timeout.connect(queue_free)
 
 func _rng_side(index: int) -> float:
     return -1.0 if index % 2 == 0 else 1.0
