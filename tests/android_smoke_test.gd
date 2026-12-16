@@ -7,6 +7,13 @@ func _fail(message: String) -> void:
     push_error("ANDROID SMOKE TEST FAILED: " + message)
     quit(1)
 
+func _has_renderable_bounds(mesh_instance: MeshInstance3D) -> bool:
+    if mesh_instance == null or mesh_instance.mesh == null:
+        return false
+    # Avoid Mesh.get_surface_count() in Godot headless dummy-renderer tests:
+    # it can query a null RenderingServer mesh RID for otherwise valid imported GLBs.
+    return mesh_instance.get_aabb().size.length() > 0.0001
+
 func _validate_live_dinosaur(stage_root: Node, enemy_name: String, expected_height: float) -> String:
     var enemy := stage_root.get_node_or_null(enemy_name) as CharacterBody3D
     if enemy == null:
@@ -168,7 +175,7 @@ func _run_tests() -> void:
         var valid_weapon_meshes := 0
         for weapon_node in weapon_meshes:
             var weapon_mesh := weapon_node as MeshInstance3D
-            if weapon_mesh.mesh != null and weapon_mesh.mesh.get_surface_count() > 0:
+            if _has_renderable_bounds(weapon_mesh):
                 valid_weapon_meshes += 1
         weapon_instance.free()
         if valid_weapon_meshes == 0:
@@ -302,7 +309,7 @@ func _run_tests() -> void:
             # Imported GLBs can store very small local-space vertices and apply
             # a large node scale. A local AABB threshold incorrectly rejects
             # valid geometry (as happened with the Quaternius Velociraptor).
-            if mesh_instance.mesh != null and mesh_instance.mesh.get_surface_count() > 0:
+            if _has_renderable_bounds(mesh_instance):
                 mesh_count += 1
         if mesh_count == 0:
             print("QUATERNIUS DEBUG TREE: " + quaternius_path)
@@ -311,7 +318,7 @@ func _run_tests() -> void:
                 var debug_mesh := debug_node as MeshInstance3D
                 print("QUATERNIUS MESH DIAGNOSTIC: mesh=%s | surfaces=%d | local_bounds=%s | scale=%s" % [
                     str(debug_mesh.mesh),
-                    debug_mesh.mesh.get_surface_count() if debug_mesh.mesh != null else 0,
+                    1 if _has_renderable_bounds(debug_mesh) else 0,
                     str(debug_mesh.get_aabb()),
                     str(debug_mesh.scale)
                 ])
