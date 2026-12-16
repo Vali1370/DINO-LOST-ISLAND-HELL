@@ -146,7 +146,11 @@ func _normalize_model_height(model_root: Node3D) -> void:
         push_warning("Could not determine imported dinosaur height: " + model_path)
         return
     var desired_height := maxf(target_height_meters, 0.4) * maxf(model_scale, 0.01)
-    model_root.scale = Vector3.ONE * (desired_height / bounds.size.y)
+    # The source GLB's animated pose bounds are narrower than its bind-pose import bounds.
+    # Apply a visual-only calibration so the live animated silhouette reaches the
+    # intended world height; the gameplay capsule remains at target_height_meters.
+    const ANIMATED_RAPTOR_HEIGHT_CORRECTION := 1.24
+    model_root.scale = Vector3.ONE * (desired_height / bounds.size.y) * ANIMATED_RAPTOR_HEIGHT_CORRECTION
     var grounded_bounds := AABB()
     var has_grounded_bounds := false
     for node in meshes:
