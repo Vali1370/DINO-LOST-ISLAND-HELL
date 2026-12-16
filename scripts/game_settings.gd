@@ -64,7 +64,7 @@ func set_master_volume(value: float) -> void:
 func _apply_volume() -> void:
     var bus := AudioServer.get_bus_index("Master")
     if bus >= 0:
-        AudioServer.set_bus_volume_linear(bus, master_volume)
+        AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(master_volume, 0.0001)))
         AudioServer.set_bus_mute(bus, master_volume <= 0.001)
 
 func _on_node_added(node: Node) -> void:
