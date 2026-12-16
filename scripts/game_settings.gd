@@ -82,10 +82,10 @@ func apply_graphics() -> void:
             world.environment.glow_enabled = high_effects
             world.environment.fog_enabled = graphics_quality >= 1
             world.environment.tonemap_exposure = 1.05 if graphics_quality == 0 else (1.12 if graphics_quality == 1 else 1.18)
-    for node in scene.find_children("*", "ForestGenerator", true, false):
-        var forest := node
-        if forest.has_method("set_graphics_quality"):
-            forest.set_graphics_quality(graphics_quality)
+    for forest in get_tree().get_nodes_in_group("forest_generator"):
+        if is_instance_valid(forest):
+            forest.set("tree_count", maxi(30, int(92.0 * [0.55, 0.8, 1.0][graphics_quality])))
+            forest.set("undergrowth_count", maxi(20, int(52.0 * [0.55, 0.8, 1.0][graphics_quality])))
 
 func _save() -> void:
     _config.set_value("game", "language", language)
