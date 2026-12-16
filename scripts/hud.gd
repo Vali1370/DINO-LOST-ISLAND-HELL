@@ -17,6 +17,7 @@ var stage_label: Label
 var next_stage_button: Button
 var menu_button: Button
 var _victory_shown: bool = false
+var briefing_overlay: ColorRect
 
 func _ready() -> void:
     add_to_group("hud")
@@ -292,6 +293,56 @@ func show_message(value: String) -> void:
     if is_instance_valid(message_label):
         message_label.text = value
 
+func show_briefing(chapter_title: String, story_text: String) -> void:
+    if is_instance_valid(briefing_overlay):
+        briefing_overlay.queue_free()
+    var root := get_node_or_null("HUDRoot") as Control
+    if root == null:
+        return
+    briefing_overlay = ColorRect.new()
+    briefing_overlay.name = "ChapterBriefing"
+    briefing_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    briefing_overlay.color = Color(0.008, 0.015, 0.012, 0.92)
+    briefing_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+    root.add_child(briefing_overlay)
+    var panel := PanelContainer.new()
+    panel.set_anchors_preset(Control.PRESET_CENTER)
+    panel.position = Vector2(-330, -205)
+    panel.size = Vector2(660, 410)
+    briefing_overlay.add_child(panel)
+    var column := VBoxContainer.new()
+    column.add_theme_constant_override("separation", 20)
+    panel.add_child(column)
+    var eyebrow := Label.new()
+    eyebrow.text = GameSettings.localized("CAMPAIGN CHAPTER %02d" % StageProgress.current_stage, "فصل داستانی %02d" % StageProgress.current_stage)
+    eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    eyebrow.add_theme_font_size_override("font_size", 17)
+    column.add_child(eyebrow)
+    var title := Label.new()
+    title.text = chapter_title
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    title.add_theme_font_size_override("font_size", 27)
+    column.add_child(title)
+    var body := Label.new()
+    body.text = story_text
+    body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    body.custom_minimum_size = Vector2(590, 190)
+    body.add_theme_font_size_override("font_size", 19)
+    body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    body.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    column.add_child(body)
+    var proceed := Button.new()
+    proceed.text = GameSettings.localized("BEGIN MISSION", "شروع مأموریت")
+    proceed.custom_minimum_size.y = 54
+    proceed.pressed.connect(func():
+        briefing_overlay.queue_free()
+        briefing_overlay = null
+        crosshair.visible = true
+    )
+    column.add_child(proceed)
+    crosshair.visible = false
+
 func show_victory() -> void:
     if _victory_shown:
         return
@@ -300,10 +351,10 @@ func show_victory() -> void:
     game_over_panel.visible = true
     if StageProgress.current_stage < StageProgress.LAST_STAGE:
         game_over_label.text = "MISSION COMPLETE\n\nSECTOR %02d CLEARED" % StageProgress.current_stage
-        next_stage_button.text = "NEXT STAGE"
+        next_stage_button.text = GameSettings.text("next")
     else:
         game_over_label.text = "CAMPAIGN COMPLETE\n\nTHE ISLAND IS SILENT"
-        next_stage_button.text = "PLAY AGAIN"
+        next_stage_button.text = GameSettings.localized("PLAY AGAIN", "شروع دوباره")
     game_over_label.add_theme_color_override("font_color", Color(0.65, 0.88, 0.55))
     next_stage_button.disabled = false
     next_stage_button.visible = true
