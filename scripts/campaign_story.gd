@@ -23,8 +23,8 @@ const CHAPTERS := [
     },
     {
         "title_en":"THE ABANDONED LAB", "title_fa":"آزمایشگاه متروکه",
-        "intro_en":"You reach the genetics complex. Emergency power is failing and containment doors are open. Retrieve the black-box research archive and survive the prototype guardian.",
-        "intro_fa":"به مجتمع ژنتیک می‌رسید. برق اضطراری رو به خاموشی است و درهای مهار باز مانده‌اند. آرشیو جعبه‌سیاه تحقیقات را بازیابی کنید و از نگهبان آزمایشی جان سالم به در ببرید.",
+        "intro_en":"You reach the genetics complex. Emergency power is failing and containment doors are open. Retrieve the black-box research archive and escape through the underground service route.",
+        "intro_fa":"به مجتمع ژنتیک می‌رسید. برق اضطراری رو به خاموشی است و درهای مهار باز مانده‌اند. آرشیو جعبه‌سیاه تحقیقات را بازیابی کنید و از مسیر خدمات زیرزمینی خارج شوید.",
         "objective_en":"Recover the black-box archive", "objective_fa":"آرشیو جعبه‌سیاه را بازیابی کنید",
         "artifact_en":"BLACK-BOX ARCHIVE", "artifact_fa":"آرشیو جعبه‌سیاه",
         "pickup_en":"Archive recovered. The experiments were designed to control migration.", "pickup_fa":"آرشیو بازیابی شد؛ آزمایش‌ها برای کنترل مهاجرت دایناسورها طراحی شده بودند.",
