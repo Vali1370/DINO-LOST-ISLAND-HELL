@@ -518,12 +518,12 @@ func _run_tests() -> void:
         var world_bounds: AABB = mesh_instance.global_transform * mesh_instance.get_aabb()
         dinosaur_bounds = world_bounds if not has_dinosaur_bounds else dinosaur_bounds.merge(world_bounds)
         has_dinosaur_bounds = true
-    if not has_dinosaur_bounds or dinosaur_bounds.size.y < 1.65 or dinosaur_bounds.size.y > 1.95:
+    if not has_dinosaur_bounds or dinosaur_bounds.size.y < 1.85 or dinosaur_bounds.size.y > 2.15:
         var imported_root := raptor.get_node_or_null("ImportedRaptor") as Node3D
         var root_scale := imported_root.scale if imported_root != null else Vector3.ZERO
         var body_scale := raptor.global_transform.basis.get_scale()
         var measured_height := dinosaur_bounds.size.y if has_dinosaur_bounds else -1.0
-        _fail("Velociraptor visual height mismatch; expected 1.80 m, got %.4f m; ImportedRaptor scale=%s; body scale=%s." % [measured_height, str(root_scale), str(body_scale)])
+        _fail("Velociraptor visual height mismatch; expected 2.00 m, got %.4f m; ImportedRaptor scale=%s; body scale=%s." % [measured_height, str(root_scale), str(body_scale)])
         return
     var weapon_root := player.get_node_or_null("Head/Camera3D/Weapon") as Node3D
     if weapon_root == null:
