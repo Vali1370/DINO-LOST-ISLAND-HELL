@@ -136,6 +136,38 @@ func _run_tests() -> void:
     if hurt_stream == null or death_stream == null or hurt_stream.data.is_empty() or death_stream.data.is_empty():
         _fail("Dinosaur hurt/death sound effects are missing.")
         return
+    var player_scene := load("res://scenes/Player.tscn") as PackedScene
+    if player_scene == null:
+        _fail("Player scene could not be loaded for weapon-system validation.")
+        return
+    var weapon_test_player := player_scene.instantiate()
+    root.add_child(weapon_test_player)
+    await process_frame
+    if String(weapon_test_player.call("current_weapon_id")) != "rifle":
+        _fail("Player does not start with the assault rifle.")
+        return
+    var expected_weapons := ["rifle", "shotgun", "smg", "bazooka"]
+    for weapon_index in range(expected_weapons.size()):
+        weapon_test_player.call("select_weapon", weapon_index)
+        if String(weapon_test_player.call("current_weapon_id")) != expected_weapons[weapon_index]:
+            _fail("Weapon switching failed for slot %d." % weapon_index)
+            return
+        if int(weapon_test_player.get("magazine_ammo")) <= 0 or int(weapon_test_player.get("reserve_ammo")) <= 0:
+            _fail("Weapon %s has no starting ammunition." % expected_weapons[weapon_index])
+            return
+    var bazooka_data: Dictionary = weapon_test_player.call("_current_weapon_data")
+    if float(bazooka_data.get("explosion", 0.0)) < 5.0 or int(bazooka_data.get("magazine", 0)) != 1:
+        _fail("Bazooka blast radius or single-rocket magazine is not configured.")
+        return
+    weapon_test_player.call("select_weapon", 1)
+    var shotgun_data: Dictionary = weapon_test_player.call("_current_weapon_data")
+    if int(shotgun_data.get("pellets", 0)) < 6:
+        _fail("Shotgun pellet spread configuration is missing.")
+        return
+    weapon_test_player.queue_free()
+    await process_frame
+    print("WEAPON SYSTEM OK: assault rifle, shotgun, SMG and bazooka switch/ammo configuration")
+
     # Verify every newly downloaded dinosaur and PBR resource is available to Godot.
     var required_assets := [
         "res://assets/dinosaurs/expanded/styracosaurus.glb",
@@ -488,7 +520,7 @@ func _run_tests() -> void:
     if level.find_children("*Collider", "StaticBody3D", true, false).size() < 20:
         _fail("Research facility and fence collision bodies are incomplete.")
         return
-    if player.get("magazine_ammo") < 0 or player.get("magazine_ammo") > 12 or player.get("reserve_ammo") != 120:
+    if player.get("magazine_ammo") < 0 or player.get("magazine_ammo") > 30 or player.get("reserve_ammo") != 180:
         _fail("Initial weapon ammunition is outside the configured limits.")
         return
 
@@ -496,7 +528,8 @@ func _run_tests() -> void:
     var jump_button := controls.get("jump_button") as Button
     var fire_button := controls.get("fire_button") as Button
     var reload_button := controls.get("reload_button") as Button
-    if run_button == null or jump_button == null or fire_button == null or reload_button == null:
+    var switch_button := controls.get("switch_button") as Button
+    if run_button == null or jump_button == null or fire_button == null or reload_button == null or switch_button == null:
         _fail("One or more mobile buttons were not created.")
         return
 
@@ -523,6 +556,10 @@ func _run_tests() -> void:
     reload_button.button_down.emit()
     if not controls.call("consume_reload"):
         _fail("RELOAD button does not issue a reload request.")
+        return
+    switch_button.button_down.emit()
+    if not controls.call("consume_weapon_switch"):
+        _fail("WEAPON button does not issue a weapon-switch request.")
         return
 
     # Place the dinosaur directly under the reticle and verify automatic fire damages it.
