@@ -261,6 +261,7 @@ func _animate_dinosaur(delta: float, moving: bool) -> void:
 
 func _attack_player() -> void:
     _is_attacking = true
+    DinosaurAudio.play_dinosaur_sound("roar", global_position)
     if _using_imported_model:
         _play_model_animation("Roar")
     if is_instance_valid(target):
@@ -280,6 +281,7 @@ func _attack_player() -> void:
 func take_damage(amount: float) -> void:
     if is_dead:
         return
+    DinosaurAudio.play_dinosaur_sound("hurt", global_position)
     health -= amount
     for mesh_instance in _flash_meshes:
         if is_instance_valid(mesh_instance):
@@ -297,6 +299,7 @@ func _die_and_leave_corpse() -> void:
     if is_dead:
         return
     is_dead = true
+    DinosaurAudio.play_dinosaur_sound("death", global_position)
     velocity = Vector3.ZERO
     set_physics_process(false)
     collision_layer = 0
