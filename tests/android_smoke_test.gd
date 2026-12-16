@@ -77,13 +77,19 @@ func _validate_crimson_visual(stage_root: Node) -> String:
         if mesh_instance.mesh == null:
             continue
         renderable_count += 1
-        var mesh_bounds: AABB = mesh_instance.global_transform * mesh_instance.get_aabb()
-        bounds = mesh_bounds if not has_bounds else bounds.merge(mesh_bounds)
-        has_bounds = true
-    if renderable_count < 18 or not has_bounds:
+        # The dummy headless renderer cannot provide valid mesh bounds.
+        # Keep geometry-count validation in CI and measure world bounds on devices.
+        if DisplayServer.get_name() != "headless":
+            var mesh_bounds: AABB = mesh_instance.global_transform * mesh_instance.get_aabb()
+            bounds = mesh_bounds if not has_bounds else bounds.merge(mesh_bounds)
+            has_bounds = true
+    if renderable_count < 18:
         return "CRIMSON has insufficient renderable geometry (%d meshes)." % renderable_count
-    if bounds.size.y < 2.5:
-        return "CRIMSON visual is unexpectedly small (%.2f m)." % bounds.size.y
+    if DisplayServer.get_name() != "headless":
+        if not has_bounds:
+            return "CRIMSON visual bounds could not be measured."
+        if bounds.size.y < 2.5:
+            return "CRIMSON visual is unexpectedly small (%.2f m)." % bounds.size.y
     if boss.get_node_or_null("CollisionShape3D") == null:
         return "CRIMSON gameplay collision is missing."
     return ""
