@@ -219,6 +219,29 @@ func _run_tests() -> void:
             _fail("Campaign scene could not be loaded: " + stage_path)
             return
 
+    # Every campaign sector must build its own recognizable landmark set.
+    var landmark_script := load("res://scripts/stage_landmarks.gd") as Script
+    var expected_landmarks := [
+        "OutpostFoundation",
+        "ValleyRockWall_00",
+        "ResearchWingWest",
+        "SwampPool_00",
+        "QuarryTerrace_00",
+        "BasaltRim_00"
+    ]
+    for landmark_stage in range(1, 7):
+        var landmark_root := Node3D.new()
+        landmark_root.name = "LandmarkTest_%02d" % landmark_stage
+        landmark_root.set_script(landmark_script)
+        landmark_root.set("stage_number", landmark_stage)
+        root.add_child(landmark_root)
+        await process_frame
+        if landmark_root.get_node_or_null(expected_landmarks[landmark_stage - 1]) == null:
+            _fail("Stage %02d did not generate its unique landmark: %s" % [landmark_stage, expected_landmarks[landmark_stage - 1]])
+            return
+        landmark_root.queue_free()
+        await process_frame
+
     # Stage 01 must contain only its own raptor encounter.
     var first_stage := (load("res://scenes/Level01.tscn") as PackedScene).instantiate()
     root.add_child(first_stage)
@@ -465,6 +488,22 @@ func _run_tests() -> void:
     await process_frame
     if int(player.get("magazine_ammo")) >= 12 or float(raptor.get("health")) >= 140.0:
         _fail("Auto-fire did not hit a dinosaur centered in the reticle after 8 physics ticks.")
+        return
+
+    # A defeated dinosaur must remain in the world as a corpse instead of disappearing.
+    if not is_instance_valid(raptor):
+        _fail("Raptor disappeared before the corpse persistence test.")
+        return
+    raptor.call("take_damage", 100000.0)
+    var corpse_collision := raptor.get_node_or_null("CollisionShape3D") as CollisionShape3D
+    if not is_instance_valid(raptor) or not bool(raptor.get("is_dead")):
+        _fail("Lethal damage did not put the dinosaur into its persistent corpse state.")
+        return
+    if raptor.is_physics_processing() or int(raptor.get("collision_layer")) != 0 or int(raptor.get("collision_mask")) != 0:
+        _fail("Dead dinosaur still has active AI or collision.")
+        return
+    if corpse_collision == null or not corpse_collision.disabled:
+        _fail("Dead dinosaur collision shape was not disabled.")
         return
 
     # Exercise the actual victory panel callback and ensure it loads the next campaign scene.
