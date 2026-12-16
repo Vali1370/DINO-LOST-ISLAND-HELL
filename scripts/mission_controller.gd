@@ -23,7 +23,7 @@ func _setup_mission() -> void:
     _create_perimeter_fence()
     if is_instance_valid(hud) and hud.has_method("set_objective"):
         hud.show_stage_title(_stage_title())
-        hud.set_objective("FIND THE SECURITY KEYCARD")
+        hud.set_objective(GameSettings.localized("FIND THE SECURITY KEYCARD", "کارت دسترسی امنیتی را پیدا کنید"))
 
 
 func _stage_title() -> String:
@@ -255,8 +255,8 @@ func _on_keycard_body_entered(body: Node3D) -> void:
     if is_instance_valid(pickup):
         pickup.queue_free()
     if is_instance_valid(hud) and hud.has_method("set_objective"):
-        hud.set_objective("REACH THE RESEARCH FACILITY GATE")
-        hud.show_message("SECURITY KEYCARD ACQUIRED")
+        hud.set_objective(GameSettings.localized("REACH THE RESEARCH FACILITY GATE", "به دروازهٔ مرکز تحقیقاتی برسید"))
+        hud.show_message(GameSettings.localized("SECURITY KEYCARD ACQUIRED", "کارت دسترسی امنیتی دریافت شد"))
 
 func _on_exit_body_entered(body: Node3D) -> void:
     if not body.is_in_group("player"):
@@ -268,4 +268,4 @@ func _on_exit_body_entered(body: Node3D) -> void:
             StageProgress.complete_current_stage()
         body.set_physics_process(false)
     elif is_instance_valid(hud) and hud.has_method("show_message"):
-        hud.show_message("ACCESS DENIED - FIND THE KEYCARD")
+        hud.show_message(GameSettings.localized("ACCESS DENIED - FIND THE KEYCARD", "دسترسی رد شد؛ کارت امنیتی را پیدا کنید"))
