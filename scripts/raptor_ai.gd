@@ -154,7 +154,7 @@ func _normalize_model_height(model_root: Node3D) -> void:
     # The source GLB's animated pose bounds are narrower than its bind-pose import bounds.
     # Apply a visual-only calibration so the live animated silhouette reaches the
     # intended world height; the gameplay capsule remains at target_height_meters.
-    const ANIMATED_RAPTOR_HEIGHT_CORRECTION := 1.24
+    const ANIMATED_RAPTOR_HEIGHT_CORRECTION := 1.11
     model_root.scale = Vector3.ONE * (desired_height / bounds.size.y) * ANIMATED_RAPTOR_HEIGHT_CORRECTION
     var grounded_bounds := AABB()
     var has_grounded_bounds := false
