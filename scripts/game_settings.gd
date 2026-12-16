@@ -40,6 +40,9 @@ func _ready() -> void:
     get_tree().node_added.connect(_on_node_added)
     call_deferred("apply_graphics")
 
+func localized(english: String, persian: String) -> String:
+    return persian if language == "fa" else english
+
 func text(key: String) -> String:
     var dictionary: Dictionary = TEXT.get(language, TEXT["en"])
     return String(dictionary.get(key, TEXT["en"].get(key, key)))
