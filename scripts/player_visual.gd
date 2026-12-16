@@ -72,6 +72,12 @@ func _play_animation(animation_name: StringName) -> void:
         _animation_player.play(animation_name, 0.16)
 
 func _normalize_model_height() -> void:
+    # Headless CI uses Godot's dummy renderer, which cannot provide mesh AABBs.
+    # Keep the intended gameplay height for structural smoke tests; real device
+    # exports still calculate and apply the exact imported-model bounds below.
+    if DisplayServer.get_name() == "headless":
+        measured_height_meters = target_height_meters
+        return
     var meshes := _model_root.find_children("*", "MeshInstance3D", true, false)
     var bounds := AABB()
     var found := false
