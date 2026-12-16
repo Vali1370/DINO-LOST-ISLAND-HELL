@@ -12,6 +12,9 @@ var run_button: Button
 var jump_button: Button
 var fire_button: Button
 var reload_button: Button
+var switch_button: Button
+var switch_requested: bool = false
+var weapon_label: String = "RIFLE"
 
 func _ready() -> void:
     add_to_group("mobile_controls")
@@ -22,12 +25,14 @@ func _ready() -> void:
     jump_button = _make_button("JUMP", Vector2.ZERO, Vector2(88, 66))
     fire_button = _make_button("FIRE", Vector2.ZERO, Vector2(88, 66))
     reload_button = _make_button("RELOAD", Vector2.ZERO, Vector2(88, 66))
+    switch_button = _make_button("WEAPON", Vector2.ZERO, Vector2(88, 54))
     run_button.button_down.connect(func(): run_pressed = true)
     run_button.button_up.connect(func(): run_pressed = false)
     jump_button.button_down.connect(func(): jump_requested = true)
     fire_button.button_down.connect(func(): fire_pressed = true)
     fire_button.button_up.connect(func(): fire_pressed = false)
     reload_button.button_down.connect(func(): reload_requested = true)
+    switch_button.button_down.connect(func(): switch_requested = true)
     get_viewport().size_changed.connect(_layout_buttons)
     _layout_buttons()
 
@@ -70,6 +75,7 @@ func _layout_buttons() -> void:
     _place_button(jump_button, right_x, top_y + button_height + gap, button_width, button_height)
     _place_button(fire_button, left_x, top_y, button_width, button_height)
     _place_button(reload_button, right_x, top_y, button_width, button_height)
+    _place_button(switch_button, right_x, maxf(10.0, top_y - button_height * 0.82), button_width, button_height * 0.72)
     joystick_center = Vector2(112.0 if viewport_size.x >= 480.0 else 88.0, viewport_size.y - 112.0)
     joystick_radius = 68.0 if viewport_size.x >= 480.0 else 56.0
     queue_redraw()
@@ -117,6 +123,16 @@ func consume_reload() -> bool:
     var requested := reload_requested
     reload_requested = false
     return requested
+
+func consume_weapon_switch() -> bool:
+    var requested := switch_requested
+    switch_requested = false
+    return requested
+
+func set_weapon_name(value: String) -> void:
+    weapon_label = value
+    if is_instance_valid(switch_button):
+        switch_button.text = "WEAPON" if value.is_empty() else value
 
 func _draw() -> void:
     if OS.has_feature("mobile"):
