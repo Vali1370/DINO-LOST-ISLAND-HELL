@@ -35,7 +35,57 @@ var _imported_understory_paths := [
 ]
 
 func _ready() -> void:
-    _rng.seed = 2004
+    var stage_index := 1
+    var stage_value: Variant = get_parent().get("stage_number") if get_parent() != null else null
+    if stage_value != null:
+        stage_index = clampi(int(stage_value), 1, 6)
+    # Each sector gets a deterministic but different vegetation layout and density.
+    _rng.seed = 2004 + stage_index * 7919
+    tree_count = clampi(104 - stage_index * 7, 48, 150)
+    undergrowth_count = clampi(76 - stage_index * 8, 24, 180)
+    area_radius = 42.0 + float(stage_index) * 2.5
+    minimum_spacing = 2.4 + float(stage_index) * 0.22
+    match stage_index:
+        1:
+            _imported_tree_paths = [
+                "res://assets/third_party/jungle/jungle/coconut-palm.glb",
+                "res://assets/third_party/jungle/jungle/banana-plant.glb",
+                "res://assets/third_party/trees/trees/fan-palm.glb",
+                "res://assets/third_party/trees/trees/oak-tree.glb",
+                "res://assets/third_party/trees/trees/acacia-tree.glb"
+            ]
+        2:
+            _imported_tree_paths = [
+                "res://assets/third_party/trees/trees/acacia-tree.glb",
+                "res://assets/third_party/trees/trees/birch-tree.glb",
+                "res://assets/third_party/trees/trees/pine-tree.glb",
+                "res://assets/third_party/trees/trees/oak-tree.glb"
+            ]
+        3:
+            _imported_tree_paths = [
+                "res://assets/third_party/trees/trees/dead-tree.glb",
+                "res://assets/third_party/trees/trees/weeping-willow.glb",
+                "res://assets/third_party/trees/trees/italian-cypress.glb"
+            ]
+        4:
+            _imported_tree_paths = [
+                "res://assets/third_party/trees/trees/weeping-willow.glb",
+                "res://assets/third_party/trees/trees/dead-tree.glb",
+                "res://assets/third_party/jungle/jungle/coconut-palm.glb"
+            ]
+        5:
+            _imported_tree_paths = [
+                "res://assets/third_party/trees/trees/acacia-tree.glb",
+                "res://assets/third_party/trees/trees/birch-tree.glb",
+                "res://assets/third_party/trees/trees/pine-tree.glb",
+                "res://assets/third_party/trees/trees/dead-tree.glb"
+            ]
+        6:
+            _imported_tree_paths = [
+                "res://assets/third_party/trees/trees/dead-tree.glb",
+                "res://assets/third_party/trees/trees/pine-tree.glb",
+                "res://assets/third_party/trees/trees/italian-cypress.glb"
+            ]
     _apply_ground_pbr()
     _create_forest()
 
