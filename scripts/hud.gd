@@ -3,6 +3,7 @@ extends CanvasLayer
 var health_bar: ProgressBar
 var health_label: Label
 var ammo_label: Label
+var weapon_label: Label
 var crosshair: Label
 var game_over_panel: ColorRect
 var game_over_label: Label
@@ -76,8 +77,21 @@ func _build_hud() -> void:
     health_bar.add_theme_stylebox_override("fill", bar_fill)
     root.add_child(health_bar)
 
+    weapon_label = Label.new()
+    weapon_label.text = GameSettings.localized("ASSAULT RIFLE", "تفنگ تهاجمی")
+    weapon_label.anchor_left = 1.0
+    weapon_label.anchor_right = 1.0
+    weapon_label.offset_left = -290
+    weapon_label.offset_right = -28
+    weapon_label.offset_top = 18
+    weapon_label.offset_bottom = 42
+    weapon_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    weapon_label.add_theme_font_size_override("font_size", 15)
+    weapon_label.add_theme_color_override("font_color", Color(0.78, 0.84, 0.68))
+    root.add_child(weapon_label)
+
     ammo_label = Label.new()
-    ammo_label.text = "AMMO  12 / 120"
+    ammo_label.text = "AMMO  30 / 180"
     ammo_label.anchor_left = 1.0
     ammo_label.anchor_right = 1.0
     ammo_label.offset_left = -250
@@ -224,6 +238,8 @@ func _connect_player() -> void:
         player.health_changed.connect(_on_health_changed)
     if player.has_signal("ammo_changed"):
         player.ammo_changed.connect(_on_ammo_changed)
+    if player.has_signal("weapon_changed"):
+        player.weapon_changed.connect(_on_weapon_changed)
     if player.has_signal("died"):
         player.died.connect(_on_player_died)
     if player.has_signal("aim_target_changed"):
@@ -237,6 +253,8 @@ func _connect_player() -> void:
         _on_health_changed(float(current_health), float(maximum_health))
     if current_magazine != null and current_reserve != null:
         _on_ammo_changed(int(current_magazine), int(current_reserve))
+    if player.has_method("current_weapon_id"):
+        _on_weapon_changed(String(player.call("current_weapon_id")), int(player.get("current_weapon_index")) )
 
 func _connect_crimson() -> void:
     crimson = get_tree().get_first_node_in_group("crimson_monsters")
@@ -284,6 +302,18 @@ func _on_health_changed(current: float, maximum: float) -> void:
 
 func _on_ammo_changed(magazine: int, reserve: int) -> void:
     ammo_label.text = "%s  %d / %d" % [GameSettings.text("ammo"), magazine, reserve]
+
+func _on_weapon_changed(weapon_id: String, weapon_index: int) -> void:
+    var names := {
+        "rifle": ["ASSAULT RIFLE", "تفنگ تهاجمی"],
+        "shotgun": ["SHOTGUN", "شاتگان"],
+        "smg": ["SUBMACHINE GUN", "مسلسل"],
+        "bazooka": ["ROCKET LAUNCHER", "بازوکا"]
+    }
+    var pair: Array = names.get(weapon_id, names["rifle"])
+    weapon_label.text = String(pair[1] if GameSettings.language == "fa" else pair[0])
+    if is_instance_valid(mobile_controls):
+        mobile_controls.set_weapon_name(weapon_label.text)
 
 func show_stage_title(value: String) -> void:
     if is_instance_valid(stage_label):
