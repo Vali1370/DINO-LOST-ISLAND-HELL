@@ -132,6 +132,11 @@ func _load_imported_raptor() -> bool:
 
 
 func _normalize_model_height(model_root: Node3D) -> void:
+    # Godot's headless dummy renderer has no mesh RIDs, so get_aabb() emits
+    # renderer errors even for valid imported resources. Device builds use the
+    # real renderer and perform the full visual normalization below.
+    if DisplayServer.get_name() == "headless":
+        return
     var meshes := model_root.find_children("*", "MeshInstance3D", true, false)
     var bounds := AABB()
     var has_bounds := false
