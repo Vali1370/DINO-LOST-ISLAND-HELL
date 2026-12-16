@@ -8,7 +8,18 @@ var hud: Node
 func _ready() -> void:
     # Keep the campaign singleton synchronized even when a level is launched directly.
     StageProgress.current_stage = clampi(stage_number, 1, StageProgress.LAST_STAGE)
+    _expand_stage_play_area()
     call_deferred("_setup_mission")
+
+func _expand_stage_play_area() -> void:
+    var stage_scales := [1.35, 1.55, 1.45, 1.70, 1.65, 1.85]
+    var factor: float = stage_scales[clampi(stage_number - 1, 0, 5)]
+    var ground_mesh := get_node_or_null("Ground/MeshInstance3D") as MeshInstance3D
+    var ground_collision := get_node_or_null("Ground/CollisionShape3D") as CollisionShape3D
+    if ground_mesh != null:
+        ground_mesh.scale = Vector3(factor, 1.0, factor)
+    if ground_collision != null:
+        ground_collision.scale = Vector3(factor, 1.0, factor)
 
 func _setup_mission() -> void:
     hud = get_tree().get_first_node_in_group("hud")
