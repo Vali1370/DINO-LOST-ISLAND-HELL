@@ -84,6 +84,12 @@ jobs:
       - name: Validate higher-detail dinosaur geometry and animation
         run: python3 scripts/inspect_dinosaur_glbs.py
 
+      - name: Optimize 4K PBR textures for Android memory and package size
+        run: |
+          python3 -m pip install --disable-pip-version-check Pillow
+          python3 scripts/optimize_mobile_textures.py
+
+
       - name: Inventory downloaded 3D models
         run: |
           python3 - <<'PY'
