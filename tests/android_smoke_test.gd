@@ -573,6 +573,9 @@ func _run_tests() -> void:
         _fail("Raptor disappeared before the corpse persistence test.")
         return
     raptor.call("take_damage", 100000.0)
+    # CollisionShape3D is disabled with set_deferred() by the death handler;
+    # wait for the physics server to apply the deferred change before asserting.
+    await physics_frame
     var corpse_collision := raptor.get_node_or_null("CollisionShape3D") as CollisionShape3D
     if not is_instance_valid(raptor) or not bool(raptor.get("is_dead")):
         _fail("Lethal damage did not put the dinosaur into its persistent corpse state.")
