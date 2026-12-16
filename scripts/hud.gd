@@ -191,7 +191,7 @@ func _build_hud() -> void:
     game_over_panel.add_child(game_over_label)
 
     next_stage_button = Button.new()
-    next_stage_button.text = "NEXT STAGE"
+    next_stage_button.text = GameSettings.text("next")
     next_stage_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
     next_stage_button.position = Vector2(-125, 105)
     next_stage_button.size = Vector2(250, 54)
@@ -201,7 +201,7 @@ func _build_hud() -> void:
     game_over_panel.add_child(next_stage_button)
 
     menu_button = Button.new()
-    menu_button.text = "CAMPAIGN MENU"
+    menu_button.text = GameSettings.text("menu")
     menu_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
     menu_button.position = Vector2(-125, 170)
     menu_button.size = Vector2(250, 48)
@@ -271,14 +271,14 @@ func _on_crimson_defeated() -> void:
 func _on_health_changed(current: float, maximum: float) -> void:
     health_bar.max_value = maximum
     health_bar.value = current
-    health_label.text = "HEALTH  %d%%" % int(round(current))
+    health_label.text = "%s  %d%%" % [GameSettings.text("health"), int(round(current))]
     if current < maximum:
         flash_layer.color = Color(0.65, 0.015, 0.01, 0.22)
         var tween := create_tween()
         tween.tween_property(flash_layer, "color:a", 0.0, 0.35)
 
 func _on_ammo_changed(magazine: int, reserve: int) -> void:
-    ammo_label.text = "AMMO  %d / %d" % [magazine, reserve]
+    ammo_label.text = "%s  %d / %d" % [GameSettings.text("ammo"), magazine, reserve]
 
 func show_stage_title(value: String) -> void:
     if is_instance_valid(stage_label):
@@ -286,7 +286,7 @@ func show_stage_title(value: String) -> void:
 
 func set_objective(value: String) -> void:
     if is_instance_valid(objective_label):
-        objective_label.text = "OBJECTIVE: " + value
+        objective_label.text = GameSettings.text("objective") + value
 
 func show_message(value: String) -> void:
     if is_instance_valid(message_label):
