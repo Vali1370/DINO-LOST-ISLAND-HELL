@@ -17,7 +17,13 @@ func play_dinosaur_sound(kind: String, world_position: Vector3) -> void:
     player.unit_size = 12.0
     player.max_distance = 55.0
     player.position = world_position
-    get_tree().current_scene.add_child(player)
+    var playback_parent: Node = get_tree().current_scene
+    if not is_instance_valid(playback_parent):
+        playback_parent = get_tree().root
+    if not is_instance_valid(playback_parent):
+        player.queue_free()
+        return
+    playback_parent.add_child(player)
     player.finished.connect(player.queue_free)
     player.play()
 
