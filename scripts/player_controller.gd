@@ -336,7 +336,7 @@ func _fire_rocket(data: Dictionary) -> void:
             if collider.is_in_group("dinosaurs"):
                 if not damaged.has(collider):
                     damaged.append(collider)
-                    var distance := collider.global_position.distance_to(impact_point)
+                    var distance: float = collider.global_position.distance_to(impact_point)
                     var falloff := clampf(1.0 - distance / explosion_radius, 0.25, 1.0)
                     if collider.has_method("take_damage"):
                         collider.take_damage(float(data.damage) * falloff)
