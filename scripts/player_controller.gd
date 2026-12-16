@@ -2,6 +2,7 @@ extends CharacterBody3D
 
 signal health_changed(current_health: float, maximum_health: float)
 signal ammo_changed(magazine: int, reserve: int)
+signal weapon_changed(weapon_name: String, weapon_index: int)
 signal aim_target_changed(targeted: bool)
 signal died
 
@@ -12,12 +13,13 @@ signal died
 @export var jump_velocity: float = 4.8
 @export var jump_buffer_duration: float = 0.22
 @export var max_health: float = 100.0
-@export var weapon_damage: float = 50.0
-@export var weapon_range: float = 65.0
-@export var magazine_size: int = 12
-@export var starting_reserve_ammo: int = 120
-@export var reload_duration: float = 1.0
-@export var fire_interval: float = 0.20
+const WEAPON_ORDER := ["rifle", "shotgun", "smg", "bazooka"]
+const WEAPON_DATA := {
+    "rifle": {"label_en":"ASSAULT RIFLE", "label_fa":"تفنگ تهاجمی", "damage":38.0, "range":85.0, "magazine":30, "reserve":180, "reload":1.45, "interval":0.115, "pellets":1, "spread":0.0, "explosion":0.0},
+    "shotgun": {"label_en":"SHOTGUN", "label_fa":"شاتگان", "damage":13.0, "range":30.0, "magazine":8, "reserve":48, "reload":1.75, "interval":0.78, "pellets":9, "spread":0.105, "explosion":0.0},
+    "smg": {"label_en":"SUBMACHINE GUN", "label_fa":"مسلسل", "damage":23.0, "range":58.0, "magazine":45, "reserve":270, "reload":1.35, "interval":0.075, "pellets":1, "spread":0.018, "explosion":0.0},
+    "bazooka": {"label_en":"ROCKET LAUNCHER", "label_fa":"بازوکا", "damage":185.0, "range":100.0, "magazine":1, "reserve":6, "reload":2.5, "interval":1.15, "pellets":1, "spread":0.0, "explosion":7.5}
+}
 @export var auto_aim_check_interval: float = 0.06
 
 @onready var head: Node3D = $Head
@@ -30,6 +32,8 @@ var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var mobile_controls: Control
 var magazine_ammo: int
 var reserve_ammo: int
+var current_weapon_index: int = 0
+var weapon_ammo: Dictionary = {}
 var fire_timer: float = 0.0
 var reload_timer: float = 0.0
 var jump_buffer_timer: float = 0.0
@@ -41,11 +45,15 @@ var is_reloading: bool = false
 func _ready() -> void:
     add_to_group("player")
     health = max_health
-    magazine_ammo = magazine_size
-    reserve_ammo = starting_reserve_ammo
+    for weapon_id in WEAPON_ORDER:
+        var data: Dictionary = WEAPON_DATA[weapon_id]
+        weapon_ammo[weapon_id] = {"magazine": int(data.magazine), "reserve": int(data.reserve)}
+    _sync_current_weapon_ammo()
+    _build_weapon_visual()
     muzzle_flash.visible = false
     health_changed.emit(health, max_health)
     ammo_changed.emit(magazine_ammo, reserve_ammo)
+    weapon_changed.emit(current_weapon_id(), current_weapon_index)
     call_deferred("_find_mobile_controls")
     if not OS.has_feature("mobile"):
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -73,6 +81,16 @@ func _unhandled_input(event: InputEvent) -> void:
             shoot()
         elif event.keycode == KEY_R:
             start_reload()
+        elif event.keycode == KEY_1:
+            select_weapon(0)
+        elif event.keycode == KEY_2:
+            select_weapon(1)
+        elif event.keycode == KEY_3:
+            select_weapon(2)
+        elif event.keycode == KEY_4:
+            select_weapon(3)
+        elif event.keycode == KEY_Q:
+            cycle_weapon()
 
 func _physics_process(delta: float) -> void:
     fire_timer = maxf(fire_timer - delta, 0.0)
@@ -100,6 +118,8 @@ func _physics_process(delta: float) -> void:
             shoot()
         if mobile_controls.consume_reload():
             start_reload()
+        if mobile_controls.consume_weapon_switch():
+            cycle_weapon()
 
     if jump_pressed:
         jump_buffer_timer = jump_buffer_duration
@@ -139,9 +159,110 @@ func _physics_process(delta: float) -> void:
             elif not is_reloading and fire_timer <= 0.0:
                 shoot()
 
-func _center_ray_hit() -> Dictionary:
+func current_weapon_id() -> String:
+    return WEAPON_ORDER[clampi(current_weapon_index, 0, WEAPON_ORDER.size() - 1)]
+
+func _current_weapon_data() -> Dictionary:
+    return WEAPON_DATA[current_weapon_id()]
+
+func _sync_current_weapon_ammo() -> void:
+    var ammo: Dictionary = weapon_ammo.get(current_weapon_id(), {"magazine": 0, "reserve": 0})
+    magazine_ammo = int(ammo.magazine)
+    reserve_ammo = int(ammo.reserve)
+
+func _save_current_weapon_ammo() -> void:
+    weapon_ammo[current_weapon_id()] = {"magazine": magazine_ammo, "reserve": reserve_ammo}
+
+func select_weapon(index: int) -> void:
+    if index < 0 or index >= WEAPON_ORDER.size() or index == current_weapon_index or is_reloading:
+        return
+    _save_current_weapon_ammo()
+    current_weapon_index = index
+    _sync_current_weapon_ammo()
+    fire_timer = 0.0
+    _build_weapon_visual()
+    ammo_changed.emit(magazine_ammo, reserve_ammo)
+    weapon_changed.emit(current_weapon_id(), current_weapon_index)
+
+func cycle_weapon() -> void:
+    select_weapon((current_weapon_index + 1) % WEAPON_ORDER.size())
+
+func _build_weapon_visual() -> void:
+    if not is_instance_valid(weapon):
+        return
+    for child in weapon.get_children():
+        if child != muzzle_flash:
+            child.queue_free()
+    var weapon_id := current_weapon_id()
+    var metal := _weapon_material(Color(0.10, 0.13, 0.14), 0.82)
+    var dark := _weapon_material(Color(0.035, 0.045, 0.04), 0.22)
+    var accent := _weapon_material(Color(0.32, 0.29, 0.20), 0.62)
+    if weapon_id == "bazooka":
+        _add_weapon_box("RocketTube", Vector3(0.0, 0.02, -0.24), Vector3(0.25, 0.25, 0.92), metal)
+        _add_weapon_box("RearGrip", Vector3(0.0, -0.19, 0.12), Vector3(0.13, 0.25, 0.16), dark)
+        _add_weapon_box("Sight", Vector3(0.0, 0.18, -0.18), Vector3(0.08, 0.08, 0.25), accent)
+        _add_weapon_cylinder("RocketMuzzle", Vector3(0.0, 0.02, -0.73), 0.16, 0.055, metal)
+        weapon.position = Vector3(0.30, -0.22, -0.52)
+    elif weapon_id == "shotgun":
+        _add_weapon_box("ShotgunReceiver", Vector3(0.0, -0.01, -0.18), Vector3(0.16, 0.16, 0.42), metal)
+        _add_weapon_box("ShotgunStock", Vector3(0.0, -0.02, 0.16), Vector3(0.13, 0.15, 0.36), dark)
+        _add_weapon_box("ShotgunPump", Vector3(0.0, -0.07, -0.43), Vector3(0.19, 0.12, 0.30), accent)
+        _add_weapon_cylinder("ShotgunBarrelA", Vector3(-0.045, 0.035, -0.66), 0.035, 0.48, metal)
+        _add_weapon_cylinder("ShotgunBarrelB", Vector3(0.045, 0.035, -0.66), 0.035, 0.48, metal)
+        weapon.position = Vector3(0.28, -0.25, -0.56)
+    elif weapon_id == "smg":
+        _add_weapon_box("SMGReceiver", Vector3(0.0, 0.0, -0.16), Vector3(0.15, 0.16, 0.38), metal)
+        _add_weapon_box("SMGGrip", Vector3(0.0, -0.15, 0.03), Vector3(0.10, 0.22, 0.13), dark)
+        _add_weapon_box("SMGMagazine", Vector3(0.0, -0.19, -0.13), Vector3(0.09, 0.26, 0.12), accent)
+        _add_weapon_cylinder("SMGBarrel", Vector3(0.0, 0.035, -0.48), 0.035, 0.34, metal)
+        weapon.position = Vector3(0.28, -0.25, -0.56)
+    else:
+        _add_weapon_box("RifleReceiver", Vector3(0.0, 0.0, -0.16), Vector3(0.15, 0.16, 0.38), metal)
+        _add_weapon_box("RifleStock", Vector3(0.0, -0.01, 0.18), Vector3(0.13, 0.14, 0.34), dark)
+        _add_weapon_box("RifleHandguard", Vector3(0.0, 0.02, -0.43), Vector3(0.17, 0.12, 0.36), metal)
+        _add_weapon_box("RifleMagazine", Vector3(0.0, -0.18, -0.10), Vector3(0.10, 0.27, 0.13), dark)
+        _add_weapon_cylinder("RifleBarrel", Vector3(0.0, 0.04, -0.69), 0.03, 0.42, accent)
+        _add_weapon_box("RifleOptic", Vector3(0.0, 0.14, -0.20), Vector3(0.08, 0.08, 0.20), dark)
+        weapon.position = Vector3(0.28, -0.25, -0.58)
+    if is_instance_valid(muzzle_flash):
+        muzzle_flash.position = Vector3(0.0, 0.035, -0.94 if weapon_id == "bazooka" else -0.90)
+        muzzle_flash.visible = false
+
+func _weapon_material(color: Color, metallic_value: float) -> StandardMaterial3D:
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.metallic = metallic_value
+    material.roughness = 0.38
+    return material
+
+func _add_weapon_box(node_name: String, local_position: Vector3, dimensions: Vector3, material: Material) -> void:
+    var mesh_instance := MeshInstance3D.new()
+    mesh_instance.name = node_name
+    var box := BoxMesh.new()
+    box.size = dimensions
+    mesh_instance.mesh = box
+    mesh_instance.material_override = material
+    mesh_instance.position = local_position
+    weapon.add_child(mesh_instance)
+
+func _add_weapon_cylinder(node_name: String, local_position: Vector3, radius: float, length: float, material: Material) -> void:
+    var mesh_instance := MeshInstance3D.new()
+    mesh_instance.name = node_name
+    var cylinder := CylinderMesh.new()
+    cylinder.top_radius = radius
+    cylinder.bottom_radius = radius
+    cylinder.height = length
+    mesh_instance.mesh = cylinder
+    mesh_instance.material_override = material
+    mesh_instance.rotation_degrees.x = 90.0
+    mesh_instance.position = local_position
+    weapon.add_child(mesh_instance)
+
+func _center_ray_hit(direction_override: Vector3 = Vector3.ZERO, range_override: float = -1.0) -> Dictionary:
     var ray_start := camera.global_position
-    var ray_end := ray_start + (-camera.global_transform.basis.z * weapon_range)
+    var ray_direction := direction_override.normalized() if direction_override.length_squared() > 0.0001 else -camera.global_transform.basis.z
+    var ray_range := range_override if range_override > 0.0 else float(_current_weapon_data().range)
+    var ray_end := ray_start + ray_direction * ray_range
     var query := PhysicsRayQueryParameters3D.create(ray_start, ray_end)
     query.exclude = [get_rid()]
     query.collide_with_areas = false
@@ -166,19 +287,81 @@ func shoot() -> void:
         if reserve_ammo > 0:
             start_reload()
         return
+    var data := _current_weapon_data()
     magazine_ammo -= 1
-    fire_timer = fire_interval
+    fire_timer = float(data.interval)
+    _save_current_weapon_ammo()
     ammo_changed.emit(magazine_ammo, reserve_ammo)
     _play_weapon_feedback()
-    var hit := _center_ray_hit()
-    if not hit.is_empty():
-        var collider := hit.get("collider") as Node
+    if current_weapon_id() == "bazooka":
+        _fire_rocket(data)
+    else:
+        for pellet_index in range(int(data.pellets)):
+            var spread := float(data.spread)
+            var direction := -camera.global_transform.basis.z
+            if spread > 0.0:
+                direction = (direction + camera.global_transform.basis.x * randf_range(-spread, spread) + camera.global_transform.basis.y * randf_range(-spread, spread)).normalized()
+            var hit := _center_ray_hit(direction, float(data.range))
+            if not hit.is_empty():
+                _damage_hit_target(hit, float(data.damage))
+
+func _damage_hit_target(hit: Dictionary, damage: float) -> void:
+    var collider := hit.get("collider") as Node
+    while is_instance_valid(collider):
+        if collider.is_in_group("dinosaurs"):
+            if collider.has_method("take_damage"):
+                collider.take_damage(damage)
+            return
+        collider = collider.get_parent()
+
+func _fire_rocket(data: Dictionary) -> void:
+    var hit := _center_ray_hit(-camera.global_transform.basis.z, float(data.range))
+    var impact_point: Vector3 = hit.get("position", camera.global_position + (-camera.global_transform.basis.z * float(data.range)))
+    var explosion_radius := float(data.explosion)
+    var sphere := SphereShape3D.new()
+    sphere.radius = explosion_radius
+    var query := PhysicsShapeQueryParameters3D.new()
+    query.shape = sphere
+    query.transform = Transform3D(Basis.IDENTITY, impact_point)
+    query.collide_with_areas = false
+    query.collide_with_bodies = true
+    query.exclude = [get_rid()]
+    var hits := get_world_3d().direct_space_state.intersect_shape(query, 48)
+    var damaged: Array[Node] = []
+    for blast_hit in hits:
+        var collider := blast_hit.get("collider") as Node
         while is_instance_valid(collider):
             if collider.is_in_group("dinosaurs"):
-                if collider.has_method("take_damage"):
-                    collider.take_damage(weapon_damage)
+                if not damaged.has(collider):
+                    damaged.append(collider)
+                    var distance := collider.global_position.distance_to(impact_point)
+                    var falloff := clampf(1.0 - distance / explosion_radius, 0.25, 1.0)
+                    if collider.has_method("take_damage"):
+                        collider.take_damage(float(data.damage) * falloff)
                 break
             collider = collider.get_parent()
+    _spawn_rocket_blast(impact_point, explosion_radius)
+
+func _spawn_rocket_blast(position_world: Vector3, radius: float) -> void:
+    var blast := MeshInstance3D.new()
+    blast.name = "RocketBlastEffect"
+    var sphere_mesh := SphereMesh.new()
+    sphere_mesh.radius = 0.35
+    sphere_mesh.height = 0.7
+    blast.mesh = sphere_mesh
+    var material := StandardMaterial3D.new()
+    material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    material.albedo_color = Color(1.0, 0.42, 0.08, 0.82)
+    material.emission_enabled = true
+    material.emission = Color(1.0, 0.18, 0.025)
+    material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    blast.material_override = material
+    get_tree().current_scene.add_child(blast)
+    blast.global_position = position_world
+    var tween := create_tween()
+    tween.tween_property(blast, "scale", Vector3.ONE * (radius / 0.35), 0.22)
+    tween.parallel().tween_property(material, "albedo_color:a", 0.0, 0.25)
+    tween.tween_callback(blast.queue_free)
 
 func _play_weapon_feedback() -> void:
     muzzle_flash.visible = true
@@ -188,8 +371,10 @@ func _play_weapon_feedback() -> void:
         var light_tween := create_tween()
         light_tween.tween_property(flash_light, "light_energy", 0.0, 0.075)
     var recoil_tween := create_tween()
-    recoil_tween.tween_property(weapon, "position:z", -0.46, 0.045)
-    recoil_tween.tween_property(weapon, "position:z", -0.58, 0.09)
+    var kick := 0.10 if current_weapon_id() == "bazooka" else (0.075 if current_weapon_id() == "shotgun" else 0.035)
+    var original_z := -0.52 if current_weapon_id() == "bazooka" else -0.56
+    recoil_tween.tween_property(weapon, "position:z", original_z + kick, 0.055)
+    recoil_tween.tween_property(weapon, "position:z", original_z, 0.12)
     get_tree().create_timer(0.09).timeout.connect(func():
         if is_instance_valid(muzzle_flash):
             muzzle_flash.visible = false
@@ -199,14 +384,15 @@ func start_reload() -> void:
     if is_reloading or magazine_ammo >= magazine_size or reserve_ammo <= 0:
         return
     is_reloading = true
-    reload_timer = reload_duration
+    reload_timer = float(_current_weapon_data().reload)
 
 func _finish_reload() -> void:
-    var needed := magazine_size - magazine_ammo
+    var needed := int(_current_weapon_data().magazine) - magazine_ammo
     var loaded := mini(needed, reserve_ammo)
     magazine_ammo += loaded
     reserve_ammo -= loaded
     is_reloading = false
+    _save_current_weapon_ammo()
     ammo_changed.emit(magazine_ammo, reserve_ammo)
 
 func _find_mobile_controls() -> void:
