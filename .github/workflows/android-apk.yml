@@ -26,6 +26,9 @@ jobs:
       - name: Checkout project
         uses: actions/checkout@v4
 
+      - name: Download CC0 first-person weapon models
+        run: python3 scripts/download_weapon_assets.py
+
       - name: Download animated Velociraptor asset
         run: |
           mkdir -p assets/dinosaurs
