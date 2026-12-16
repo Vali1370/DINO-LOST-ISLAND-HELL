@@ -171,11 +171,18 @@ jobs:
             exit 1
           fi
 
+      - name: Prepare software-rendered gameplay test display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0
+
       - name: Run Android gameplay smoke tests
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
           set -o pipefail
-          godot --headless --path . --script res://tests/android_smoke_test.gd 2>&1 | tee /tmp/godot-smoke.log
-          if grep -E "SCRIPT ERROR:|Parse Error:|ANDROID SMOKE TEST FAILED" /tmp/godot-smoke.log; then
+          xvfb-run -a godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 --script res://tests/android_smoke_test.gd 2>&1 | tee /tmp/godot-smoke.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|ANDROID SMOKE TEST FAILED|ERROR: Parameter \"m\" is null" /tmp/godot-smoke.log; then
             echo "Gameplay smoke tests reported an error."
             exit 1
           fi
