@@ -306,6 +306,11 @@ func _run_tests() -> void:
     root.add_child(first_stage)
     await process_frame
     await physics_frame
+    var first_stage_artifact := first_stage.get_node_or_null("MissionArtifact")
+    var first_stage_ground := first_stage.get_node_or_null("Ground/MeshInstance3D") as MeshInstance3D
+    if first_stage_artifact == null or first_stage_ground == null or absf(first_stage_ground.scale.x - 1.35) > 0.01:
+        _fail("Stage 01 story item or expanded playable area is missing.")
+        return
     var first_stage_dinosaurs := first_stage.find_children("*", "CharacterBody3D", true, false)
     var first_stage_enemy_count := 0
     for candidate in first_stage_dinosaurs:
@@ -327,6 +332,14 @@ func _run_tests() -> void:
     await physics_frame
     await physics_frame
 
+    var stage_three_artifact := level.get_node_or_null("MissionArtifact")
+    var stage_three_ground := level.get_node_or_null("Ground/MeshInstance3D") as MeshInstance3D
+    if stage_three_artifact == null or stage_three_ground == null or absf(stage_three_ground.scale.x - 1.45) > 0.01:
+        _fail("Stage 03 story archive or expanded playable area is missing.")
+        return
+    if bool(level.get("required_boss_defeated")):
+        _fail("Stage 03 boss encounter should be required before the exit opens.")
+        return
     var player := level.get_node_or_null("Player") as CharacterBody3D
     var raptor := level.get_node_or_null("Stage3_velociraptor") as CharacterBody3D
     var controls := get_first_node_in_group("mobile_controls") as Control
