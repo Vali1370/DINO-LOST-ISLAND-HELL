@@ -221,8 +221,10 @@ func _build_weapon_visual() -> void:
         _add_weapon_box("RifleStock", Vector3(0.0, -0.01, 0.18), Vector3(0.13, 0.14, 0.34), dark)
         _add_weapon_box("RifleHandguard", Vector3(0.0, 0.02, -0.43), Vector3(0.17, 0.12, 0.36), metal)
         _add_weapon_box("RifleMagazine", Vector3(0.0, -0.18, -0.10), Vector3(0.10, 0.27, 0.13), dark)
-        _add_weapon_cylinder("RifleBarrel", Vector3(0.0, 0.04, -0.69), 0.03, 0.42, accent)
+        _add_weapon_cylinder("Barrel", Vector3(0.0, 0.04, -0.69), 0.03, 0.42, accent)
         _add_weapon_box("RifleOptic", Vector3(0.0, 0.14, -0.20), Vector3(0.08, 0.08, 0.20), dark)
+        _add_weapon_box("RifleTopRail", Vector3(0.0, 0.105, -0.34), Vector3(0.045, 0.035, 0.46), accent)
+        _add_weapon_box("RifleForegrip", Vector3(0.0, -0.10, -0.48), Vector3(0.08, 0.16, 0.10), dark)
         weapon.position = Vector3(0.28, -0.25, -0.58)
     if is_instance_valid(muzzle_flash):
         muzzle_flash.position = Vector3(0.0, 0.035, -0.94 if weapon_id == "bazooka" else -0.90)
