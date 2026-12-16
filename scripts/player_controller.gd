@@ -190,6 +190,8 @@ func cycle_weapon() -> void:
 func _build_weapon_visual() -> void:
     if not is_instance_valid(weapon):
         return
+    if _attach_imported_weapon_model():
+        return
     for child in weapon.get_children():
         if child != muzzle_flash:
             child.queue_free()
@@ -229,6 +231,73 @@ func _build_weapon_visual() -> void:
     if is_instance_valid(muzzle_flash):
         muzzle_flash.position = Vector3(0.0, 0.035, -0.94 if weapon_id == "bazooka" else -0.90)
         muzzle_flash.visible = false
+
+
+func _attach_imported_weapon_model() -> bool:
+    var model_paths := {
+        "rifle": "res://assets/weapons/assault_rifle.glb",
+        "shotgun": "res://assets/weapons/shotgun.glb",
+        "smg": "res://assets/weapons/smg.glb",
+        "bazooka": "res://assets/weapons/bazooka.glb"
+    }
+    var model_path := String(model_paths.get(current_weapon_id(), ""))
+    if model_path.is_empty() or not ResourceLoader.exists(model_path):
+        return false
+    var packed := load(model_path) as PackedScene
+    if packed == null:
+        push_warning("Weapon GLB could not be loaded: " + model_path)
+        return false
+    for child in weapon.get_children():
+        if child != muzzle_flash:
+            child.queue_free()
+    var holder := Node3D.new()
+    holder.name = "WeaponModel"
+    weapon.add_child(holder)
+    var model_root := packed.instantiate() as Node3D
+    if model_root == null:
+        holder.queue_free()
+        return false
+    holder.add_child(model_root)
+    var meshes := model_root.find_children("*", "MeshInstance3D", true, false)
+    if model_root is MeshInstance3D:
+        meshes.push_front(model_root)
+    var bounds := AABB()
+    var has_bounds := false
+    for node in meshes:
+        var mesh_instance := node as MeshInstance3D
+        if mesh_instance.mesh == null:
+            continue
+        var relative := model_root.global_transform.affine_inverse() * mesh_instance.global_transform
+        var mesh_bounds: AABB = relative * mesh_instance.get_aabb()
+        bounds = mesh_bounds if not has_bounds else bounds.merge(mesh_bounds)
+        has_bounds = true
+    if not has_bounds or bounds.size.length() < 0.05:
+        holder.queue_free()
+        push_warning("Weapon GLB has no usable mesh bounds: " + model_path)
+        return false
+    var dimensions := bounds.size
+    var longest_axis := 0
+    if dimensions.y > dimensions.x and dimensions.y >= dimensions.z:
+        longest_axis = 1
+    elif dimensions.z > dimensions.x and dimensions.z > dimensions.y:
+        longest_axis = 2
+    var forward := Vector3(0.0, 0.0, -1.0)
+    var source_axis := Vector3.RIGHT if longest_axis == 0 else (Vector3.UP if longest_axis == 1 else Vector3.BACK)
+    model_root.quaternion = Quaternion(source_axis, forward)
+    var target_length := 1.02 if current_weapon_id() == "bazooka" else 0.82
+    var source_length := maxf(dimensions.x, maxf(dimensions.y, dimensions.z))
+    var uniform_scale := target_length / maxf(source_length, 0.001)
+    model_root.scale = model_root.scale * uniform_scale
+    var rotated_center := model_root.quaternion * bounds.get_center() * uniform_scale
+    model_root.position = -rotated_center
+    holder.position = Vector3(0.28, -0.25, -0.56)
+    if current_weapon_id() == "bazooka":
+        holder.position = Vector3(0.30, -0.22, -0.52)
+    if is_instance_valid(muzzle_flash):
+        muzzle_flash.position = Vector3(0.0, 0.035, -0.94 if current_weapon_id() == "bazooka" else -0.90)
+        muzzle_flash.visible = false
+    print("WEAPON MODEL ATTACHED: %s | meshes=%d | scale=%.3f" % [model_path, meshes.size(), uniform_scale])
+    return true
 
 func _weapon_material(color: Color, metallic_value: float) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
