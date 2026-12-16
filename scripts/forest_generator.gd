@@ -36,11 +36,6 @@ var _imported_understory_paths := [
 
 func _ready() -> void:
     add_to_group("forest_generator")
-    var quality_factor := 1.0
-    if is_instance_valid(GameSettings):
-        quality_factor = [0.55, 0.8, 1.0][GameSettings.graphics_quality]
-    tree_count = maxi(30, int(float(tree_count) * quality_factor))
-    undergrowth_count = maxi(20, int(float(undergrowth_count) * quality_factor))
     var stage_index := 1
     var stage_value: Variant = get_parent().get("stage_number") if get_parent() != null else null
     if stage_value != null:
@@ -92,6 +87,11 @@ func _ready() -> void:
                 "res://assets/third_party/trees/trees/pine-tree.glb",
                 "res://assets/third_party/trees/trees/italian-cypress.glb"
             ]
+    var quality_factor := 1.0
+    if is_instance_valid(GameSettings):
+        quality_factor = [0.55, 0.8, 1.0][GameSettings.graphics_quality]
+    tree_count = maxi(30, int(float(tree_count) * quality_factor))
+    undergrowth_count = maxi(20, int(float(undergrowth_count) * quality_factor))
     _apply_ground_pbr()
     _create_forest()
 
