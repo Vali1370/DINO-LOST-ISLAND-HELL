@@ -10,10 +10,7 @@ var game_over_label: Label
 var flash_layer: ColorRect
 var objective_label: Label
 var message_label: Label
-var crimson_label: Label
-var crimson_bar: ProgressBar
 var player: Node
-var crimson: Node
 var stage_label: Label
 var next_stage_button: Button
 var menu_button: Button
@@ -28,7 +25,6 @@ func _ready() -> void:
     add_to_group("hud")
     _build_hud()
     call_deferred("_connect_player")
-    call_deferred("_connect_crimson")
 
 func _build_hud() -> void:
     var root := Control.new()
@@ -123,50 +119,6 @@ func _build_hud() -> void:
     objective_label.add_theme_color_override("font_color", Color(0.86, 0.9, 0.78))
     root.add_child(objective_label)
 
-    crimson_label = Label.new()
-    crimson_label.name = "CrimsonBossLabel"
-    crimson_label.text = "CRIMSON  /  BIOWEAPON PROTOTYPE"
-    crimson_label.anchor_left = 0.5
-    crimson_label.anchor_right = 0.5
-    crimson_label.offset_left = -190
-    crimson_label.offset_right = 190
-    crimson_label.offset_top = 72
-    crimson_label.offset_bottom = 98
-    crimson_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    crimson_label.add_theme_font_size_override("font_size", 17)
-    crimson_label.add_theme_color_override("font_color", Color(1.0, 0.34, 0.24))
-    crimson_label.visible = false
-    root.add_child(crimson_label)
-
-    crimson_bar = ProgressBar.new()
-    crimson_bar.name = "CrimsonHealthBar"
-    crimson_bar.anchor_left = 0.5
-    crimson_bar.anchor_right = 0.5
-    crimson_bar.offset_left = -190
-    crimson_bar.offset_right = 190
-    crimson_bar.offset_top = 100
-    crimson_bar.offset_bottom = 116
-    crimson_bar.min_value = 0
-    crimson_bar.max_value = 650
-    crimson_bar.value = 650
-    crimson_bar.show_percentage = false
-    crimson_bar.visible = false
-    var crimson_bg := StyleBoxFlat.new()
-    crimson_bg.bg_color = Color(0.035, 0.012, 0.012, 0.92)
-    crimson_bg.corner_radius_top_left = 3
-    crimson_bg.corner_radius_top_right = 3
-    crimson_bg.corner_radius_bottom_left = 3
-    crimson_bg.corner_radius_bottom_right = 3
-    crimson_bar.add_theme_stylebox_override("background", crimson_bg)
-    var crimson_fill := StyleBoxFlat.new()
-    crimson_fill.bg_color = Color(0.72, 0.055, 0.035, 0.98)
-    crimson_fill.corner_radius_top_left = 3
-    crimson_fill.corner_radius_top_right = 3
-    crimson_fill.corner_radius_bottom_left = 3
-    crimson_fill.corner_radius_bottom_right = 3
-    crimson_bar.add_theme_stylebox_override("fill", crimson_fill)
-    root.add_child(crimson_bar)
-
     message_label = Label.new()
     message_label.text = ""
     message_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -255,41 +207,6 @@ func _connect_player() -> void:
         _on_ammo_changed(int(current_magazine), int(current_reserve))
     if player.has_method("current_weapon_id"):
         _on_weapon_changed(String(player.call("current_weapon_id")), int(player.get("current_weapon_index")) )
-
-func _connect_crimson() -> void:
-    crimson = get_tree().get_first_node_in_group("crimson_monsters")
-    if not is_instance_valid(crimson):
-        return
-    if crimson.has_signal("health_changed"):
-        crimson.health_changed.connect(_on_crimson_health_changed)
-    if crimson.has_signal("state_changed"):
-        crimson.state_changed.connect(_on_crimson_state_changed)
-    if crimson.has_signal("defeated"):
-        crimson.defeated.connect(_on_crimson_defeated)
-    _on_crimson_health_changed(float(crimson.get("health")), float(crimson.get("max_health")))
-    _on_crimson_state_changed(int(crimson.get("state")))
-
-func _on_crimson_health_changed(current: float, maximum: float) -> void:
-    if not is_instance_valid(crimson_bar):
-        return
-    crimson_bar.max_value = maximum
-    crimson_bar.value = current
-    if current < maximum:
-        crimson_label.visible = true
-        crimson_bar.visible = true
-
-func _on_crimson_state_changed(new_state: int) -> void:
-    # Keep the boss identity hidden until it notices or is noticed by the player.
-    if new_state != 0 and is_instance_valid(crimson_label):
-        crimson_label.visible = true
-        crimson_bar.visible = true
-
-func _on_crimson_defeated() -> void:
-    if is_instance_valid(crimson_label):
-        crimson_label.text = "CRIMSON  /  NEUTRALIZED"
-        crimson_label.visible = true
-    if is_instance_valid(crimson_bar):
-        crimson_bar.visible = false
 
 func _on_health_changed(current: float, maximum: float) -> void:
     health_bar.max_value = maximum
