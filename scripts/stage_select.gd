@@ -1,79 +1,52 @@
 extends Control
 
-const STAGE_NAMES := [
-    "THE FORBIDDEN JUNGLE",
-    "HERBIVORE VALLEY",
-    "THE ABANDONED LAB",
-    "THE BLACK MARSH",
-    "THE HUNTING GROUNDS",
-    "HEART OF THE ISLAND"
-]
-const STAGE_DESCRIPTIONS := [
-    "Find your way through the first infected forest.",
-    "Survive the massive herbivores roaming the valley.",
-    "Enter the abandoned genetics research facility.",
-    "Cross the fog-covered marsh and its predators.",
-    "Face the island's apex hunters.",
-    "Reach the island core and survive the final nightmare."
-]
+const NAMES_EN := ["THE FORBIDDEN JUNGLE", "HERBIVORE VALLEY", "THE ABANDONED LAB", "THE BLACK MARSH", "THE HUNTING GROUNDS", "HEART OF THE ISLAND"]
+const NAMES_FA := ["جنگل ممنوعه", "دره گیاه‌خواران", "آزمایشگاه متروکه", "مرداب سیاه", "محدوده شکار", "قلب جزیره"]
+const DESCRIPTIONS_EN := ["Explore the first jungle sector.", "Survive the giant herbivores.", "Enter the restricted genetics complex.", "Cross the predator-filled marsh.", "Face the island apex hunters.", "Reach the island core."]
+const DESCRIPTIONS_FA := ["در نخستین منطقه جنگلی کاوش کنید.", "از دایناسورهای عظیم گیاه‌خوار جان سالم به در ببرید.", "وارد مجتمع ژنتیک محرمانه شوید.", "از مرداب پر از شکارچی عبور کنید.", "با شکارچیان رأس هرم غذایی روبه‌رو شوید.", "به هسته جزیره برسید."]
 
 func _ready() -> void:
     _build_menu()
 
 func _build_menu() -> void:
-    var background := ColorRect.new()
-    background.color = Color(0.012, 0.022, 0.018, 1)
-    background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    add_child(background)
-
+    var bg := ColorRect.new()
+    bg.color = Color(0.012, 0.022, 0.018, 1)
+    bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    add_child(bg)
     var title := Label.new()
-    title.text = "DINO: LOST ISLAND HELL"
+    title.text = GameSettings.text("stages")
     title.position = Vector2(32, 24)
     title.size = Vector2(700, 58)
     title.add_theme_font_size_override("font_size", 32)
-    title.add_theme_color_override("font_color", Color(0.82, 0.88, 0.72))
     add_child(title)
-
     var subtitle := Label.new()
-    subtitle.text = "CAMPAIGN SELECT  /  SURVIVE THE SIX SECTORS"
+    subtitle.text = GameSettings.text("campaign")
     subtitle.position = Vector2(34, 82)
     subtitle.size = Vector2(700, 34)
-    subtitle.add_theme_font_size_override("font_size", 16)
-    subtitle.add_theme_color_override("font_color", Color(0.55, 0.68, 0.53))
     add_child(subtitle)
-
     var list := VBoxContainer.new()
     list.position = Vector2(32, 142)
-    list.size = Vector2(760, 540)
-    list.add_theme_constant_override("separation", 10)
+    list.size = Vector2(760, 510)
+    list.add_theme_constant_override("separation", 9)
     add_child(list)
-
+    var names: Array = NAMES_FA if GameSettings.language == "fa" else NAMES_EN
+    var descriptions: Array = DESCRIPTIONS_FA if GameSettings.language == "fa" else DESCRIPTIONS_EN
     for index in range(6):
         var stage := index + 1
         var button := Button.new()
         var unlocked := StageProgress.is_unlocked(stage)
-        var status := "UNLOCKED" if unlocked else "LOCKED"
-        button.text = " %02d   %s     —     %s" % [stage, STAGE_NAMES[index], status]
-        button.custom_minimum_size = Vector2(720, 66)
+        var status := GameSettings.text("unlocked") if unlocked else GameSettings.text("locked")
+        button.text = "%02d   %s   —   %s" % [stage, names[index], status]
+        button.custom_minimum_size = Vector2(720, 64)
         button.alignment = HORIZONTAL_ALIGNMENT_LEFT
         button.disabled = not unlocked
         button.add_theme_font_size_override("font_size", 18)
-        button.tooltip_text = STAGE_DESCRIPTIONS[index]
+        button.tooltip_text = descriptions[index]
         button.pressed.connect(StageProgress.start_stage.bind(stage))
         list.add_child(button)
-
-    var footer := Label.new()
-    footer.text = "Complete each mission to unlock the next sector. Progress is saved on this device."
-    footer.position = Vector2(34, 690)
-    footer.size = Vector2(900, 28)
-    footer.add_theme_font_size_override("font_size", 14)
-    footer.add_theme_color_override("font_color", Color(0.56, 0.62, 0.53))
-    add_child(footer)
-
-    var credits := Label.new()
-    credits.text = "3D assets: vinish.dev (CC BY 4.0)  |  Poly Haven + ambientCG (CC0)"
-    credits.position = Vector2(34, 720)
-    credits.size = Vector2(900, 24)
-    credits.add_theme_font_size_override("font_size", 12)
-    credits.add_theme_color_override("font_color", Color(0.42, 0.50, 0.43))
-    add_child(credits)
+    var back := Button.new()
+    back.text = GameSettings.text("back")
+    back.position = Vector2(32, 665)
+    back.size = Vector2(220, 54)
+    back.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/MainMenu.tscn"))
+    add_child(back)
