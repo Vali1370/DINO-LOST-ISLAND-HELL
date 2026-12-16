@@ -1,7 +1,6 @@
 extends Node3D
 
 var has_keycard: bool = false
-var required_boss_defeated: bool = false
 @export_range(1, 6) var stage_number: int = 1
 var hud: Node
 
@@ -25,10 +24,6 @@ func _setup_mission() -> void:
     hud = get_tree().get_first_node_in_group("hud")
     _spawn_stage_dinosaurs()
     _create_stage_landmarks()
-    # The HUD's first deferred lookup can run before this controller creates the boss.
-    # Retry after stage-specific enemies have been added so the boss health bar connects.
-    if is_instance_valid(hud) and hud.has_method("_connect_crimson"):
-        hud.call_deferred("_connect_crimson")
     _create_keycard()
     _create_exit_gate()
     _create_research_facility()
@@ -94,15 +89,6 @@ func _spawn_stage_dinosaurs() -> void:
         enemy.set("detection_range", 30.0)
         enemy.set("attack_damage", 10.0 + float(stage_number) * 1.5)
         add_child(enemy)
-    if stage_number == 3 or stage_number == 6:
-        var boss_scene := load("res://scenes/CrimsonBiofiend.tscn") as PackedScene
-        if boss_scene != null:
-            var boss := boss_scene.instantiate() as Node3D
-            boss.name = "CrimsonBiofiend_Stage%d" % stage_number
-            boss.position = Vector3(18 if stage_number == 3 else 0, 0, -30 if stage_number == 3 else -40)
-            add_child(boss)
-            if boss.has_signal("defeated"):
-                boss.defeated.connect(_on_required_boss_defeated)
 
 
 func _create_stage_landmarks() -> void:
@@ -300,17 +286,9 @@ func _on_exit_body_entered(body: Node3D) -> void:
         if is_instance_valid(hud) and hud.has_method("show_message"):
             hud.show_message(GameSettings.localized("OBJECTIVE ITEM REQUIRED", "ابتدا وسیلهٔ مأموریت را پیدا کنید"))
         return
-    if (stage_number == 3 or stage_number == 6) and not required_boss_defeated:
-        if is_instance_valid(hud) and hud.has_method("show_message"):
-            hud.show_message(GameSettings.localized("DEFEAT THE PROTOTYPE GUARDIAN FIRST", "ابتدا نگهبان آزمایشی را شکست دهید"))
-        return
     if is_instance_valid(hud) and hud.has_method("show_victory"):
         hud.show_victory()
     elif has_node("/root/StageProgress"):
         StageProgress.complete_current_stage()
     body.set_physics_process(false)
 
-func _on_required_boss_defeated() -> void:
-    required_boss_defeated = true
-    if is_instance_valid(hud) and hud.has_method("show_message"):
-        hud.show_message(GameSettings.localized("PROTOTYPE GUARDIAN NEUTRALIZED - EXIT UNLOCKED", "نگهبان آزمایشی نابود شد؛ مسیر خروج باز است"))
