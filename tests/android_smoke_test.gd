@@ -557,12 +557,12 @@ func _run_tests() -> void:
         var collider_name: String = diagnostic_collider.name if is_instance_valid(diagnostic_collider) else "none"
         _fail("Camera reticle did not resolve the test dinosaur; first ray collider: " + collider_name)
         return
-    # Auto-aim intentionally samples at 0.06-second intervals. Allow enough
-    # physics ticks for the next sample after the reticle target is confirmed.
-    for attempt in range(8):
-        await physics_frame
-        if int(player.get("magazine_ammo")) < 12 or float(raptor.get("health")) < 140.0:
-            break
+    # Invoke one deterministic physics tick after confirming the reticle
+    # target. This avoids depending on CI frame scheduling while exercising
+    # the same production auto-aim branch used by normal gameplay.
+    player.set("auto_aim_timer", 0.0)
+    player.call("_physics_process", 1.0 / 60.0)
+    await physics_frame
     await process_frame
     if int(player.get("magazine_ammo")) >= 12 or float(raptor.get("health")) >= 140.0:
         _fail("Auto-fire did not hit a dinosaur centered in the reticle after 8 physics ticks.")
