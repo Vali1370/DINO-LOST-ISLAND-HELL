@@ -159,9 +159,9 @@ func _create_keycard() -> void:
     var pickup := Area3D.new()
     pickup.name = "MissionArtifact"
     var artifact_positions := [
-        Vector3(3.0, 0.9, -2.0), Vector3(-12.0, 0.9, -25.0),
-        Vector3(4.0, 0.9, -30.0), Vector3(14.0, 0.9, -38.0),
-        Vector3(-16.0, 0.9, -26.0), Vector3(0.0, 0.9, -46.0)
+        Vector3(20.0, 0.9, -42.0), Vector3(27.0, 0.9, -35.0),
+        Vector3(0.0, 0.9, -20.0), Vector3(27.0, 0.9, -25.0),
+        Vector3(27.0, 0.9, -15.0), Vector3(-18.0, 0.9, -46.0)
     ]
     pickup.position = artifact_positions[clampi(stage_number - 1, 0, 5)]
     pickup.collision_layer = 0
@@ -205,9 +205,9 @@ func _create_exit_gate() -> void:
     var gate := Area3D.new()
     gate.name = "ResearchFacilityExit"
     var exit_positions := [
-        Vector3(0.0, 1.0, -17.0), Vector3(0.0, 1.0, -51.0),
-        Vector3(0.0, 1.0, -44.0), Vector3(-18.0, 1.0, -43.0),
-        Vector3(18.0, 1.0, -42.0), Vector3(0.0, 1.0, -54.0)
+        Vector3(-23.0, 1.0, -30.0), Vector3(-25.0, 1.0, -19.0),
+        Vector3(0.0, 1.0, -54.0), Vector3(-18.0, 1.0, -43.0),
+        Vector3(20.0, 1.0, -52.0), Vector3(22.0, 1.0, -12.0)
     ]
     gate.position = exit_positions[clampi(stage_number - 1, 0, 5)]
     gate.collision_layer = 0
