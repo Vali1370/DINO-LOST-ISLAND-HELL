@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   export-android:
@@ -226,3 +226,13 @@ jobs:
           path: build/DINO-LOST-ISLAND.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish standalone APK as a GitHub Release
+        if: steps.export_android.outputs.release_ready == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="android-build-${{ github.run_number }}"
+          gh release create "$TAG" build/DINO-LOST-ISLAND.apk \
+            --title "DINO: LOST ISLAND Android build ${{ github.run_number }}" \
+            --notes "Android APK built by GitHub Actions. Package: com.vali.dinolostisland. This is a debug-signed test build."
