@@ -103,6 +103,50 @@ func _run_tests() -> void:
         _fail("Final chapter does not provide a campaign ending.")
         return
     print("SIX-CHAPTER STORY DATA OK: titles=%d | unique chapter briefings and objectives" % chapter_titles.size())
+    # Verify the mission briefing modal owns touch input above mobile controls
+    # and restores the original gameplay input state after confirmation.
+    var briefing_controls := CanvasLayer.new()
+    briefing_controls.name = "BriefingControlsTest"
+    briefing_controls.add_to_group("mobile_controls")
+    root.add_child(briefing_controls)
+    var briefing_player := Node3D.new()
+    briefing_player.name = "BriefingPlayerTest"
+    briefing_player.add_to_group("player")
+    root.add_child(briefing_player)
+    var briefing_scene := load("res://scenes/HUD.tscn") as PackedScene
+    if briefing_scene == null:
+        _fail("HUD scene could not be loaded for mission-briefing input test.")
+        return
+    var briefing_hud := briefing_scene.instantiate()
+    root.add_child(briefing_hud)
+    await process_frame
+    briefing_hud.call("show_briefing", "TOUCH TEST", "Confirm the mission briefing.")
+    await process_frame
+    var briefing_overlay := briefing_hud.get("briefing_overlay") as ColorRect
+    var briefing_root := briefing_hud.get_node_or_null("HUDRoot") as Control
+    if briefing_overlay == null or int(briefing_hud.get("layer")) != 20:
+        _fail("Mission briefing did not move above the mobile-control canvas layer.")
+        return
+    if briefing_controls.visible or briefing_root == null or briefing_root.mouse_filter != Control.MOUSE_FILTER_STOP:
+        _fail("Mission briefing did not suspend mobile controls and capture modal input.")
+        return
+    var proceed_buttons := briefing_overlay.find_children("*", "Button", true, false)
+    if proceed_buttons.is_empty():
+        _fail("Mission briefing confirmation button is missing.")
+        return
+    (proceed_buttons[0] as Button).pressed.emit()
+    await process_frame
+    if briefing_controls.visible != true or int(briefing_hud.get("layer")) != 1:
+        _fail("Mission briefing confirmation did not restore the mobile-control layer.")
+        return
+    if briefing_root.mouse_filter != Control.MOUSE_FILTER_IGNORE or briefing_hud.get("briefing_overlay") != null:
+        _fail("Mission briefing confirmation did not close the modal and restore input routing.")
+        return
+    briefing_hud.queue_free()
+    briefing_player.queue_free()
+    briefing_controls.queue_free()
+    await process_frame
+    print("MISSION BRIEFING TOUCH INPUT OK: modal priority, mobile-control suspension and input restoration")
 
     var audio_manager := root.get_node_or_null("DinosaurAudio")
     if audio_manager == null:
