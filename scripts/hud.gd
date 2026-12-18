@@ -20,6 +20,13 @@ var _briefing_player: Node
 var _briefing_physics_enabled: bool = true
 var _briefing_input_enabled: bool = true
 var _briefing_unhandled_input_enabled: bool = true
+var _briefing_controls: Node
+var _briefing_controls_visible: bool = true
+var _briefing_controls_process_enabled: bool = true
+var _briefing_controls_input_enabled: bool = true
+var _briefing_controls_unhandled_input_enabled: bool = true
+var _briefing_original_canvas_layer: int = 1
+var _briefing_original_root_mouse_filter: int = Control.MOUSE_FILTER_IGNORE
 
 func _ready() -> void:
     add_to_group("hud")
@@ -257,7 +264,27 @@ func show_briefing(chapter_title: String, story_text: String) -> void:
     briefing_overlay.color = Color(0.008, 0.015, 0.012, 0.92)
     briefing_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
     briefing_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
+    # Put the briefing above the mobile-control CanvasLayer and make the
+    # full-screen root capture taps while the modal is open.
+    _briefing_original_canvas_layer = layer
+    layer = 20
+    _briefing_original_root_mouse_filter = root.mouse_filter
+    root.mouse_filter = Control.MOUSE_FILTER_STOP
     root.add_child(briefing_overlay)
+
+    # Mobile controls use CanvasLayer 10, so hide and suspend them while the
+    # modal is visible; otherwise they can compete with the briefing touch UI.
+    _briefing_controls = get_tree().get_first_node_in_group("mobile_controls")
+    if is_instance_valid(_briefing_controls):
+        _briefing_controls_visible = _briefing_controls.visible
+        _briefing_controls_process_enabled = _briefing_controls.is_processing()
+        _briefing_controls_input_enabled = _briefing_controls.is_processing_input()
+        _briefing_controls_unhandled_input_enabled = _briefing_controls.is_processing_unhandled_input()
+        _briefing_controls.visible = false
+        _briefing_controls.set_process(false)
+        _briefing_controls.set_process_input(false)
+        _briefing_controls.set_process_unhandled_input(false)
+
     _briefing_player = get_tree().get_first_node_in_group("player")
     if is_instance_valid(_briefing_player):
         _briefing_physics_enabled = _briefing_player.is_physics_processing()
@@ -296,18 +323,37 @@ func show_briefing(chapter_title: String, story_text: String) -> void:
     var proceed := Button.new()
     proceed.text = GameSettings.localized("BEGIN MISSION", "شروع مأموریت")
     proceed.custom_minimum_size.y = 54
-    proceed.pressed.connect(func():
-        briefing_overlay.queue_free()
-        briefing_overlay = null
-        if is_instance_valid(_briefing_player):
-            _briefing_player.set_physics_process(_briefing_physics_enabled)
-            _briefing_player.set_process_input(_briefing_input_enabled)
-            _briefing_player.set_process_unhandled_input(_briefing_unhandled_input_enabled)
-        _briefing_player = null
-        crosshair.visible = true
-    )
+    proceed.focus_mode = Control.FOCUS_NONE
+    proceed.mouse_filter = Control.MOUSE_FILTER_STOP
+    proceed.pressed.connect(_close_briefing)
     column.add_child(proceed)
     crosshair.visible = false
+
+func _close_briefing() -> void:
+    if is_instance_valid(briefing_overlay):
+        briefing_overlay.queue_free()
+    briefing_overlay = null
+
+    if is_instance_valid(_briefing_player):
+        _briefing_player.set_physics_process(_briefing_physics_enabled)
+        _briefing_player.set_process_input(_briefing_input_enabled)
+        _briefing_player.set_process_unhandled_input(_briefing_unhandled_input_enabled)
+    _briefing_player = null
+
+    if is_instance_valid(_briefing_controls):
+        _briefing_controls.visible = _briefing_controls_visible
+        _briefing_controls.set_process(_briefing_controls_process_enabled)
+        _briefing_controls.set_process_input(_briefing_controls_input_enabled)
+        _briefing_controls.set_process_unhandled_input(_briefing_controls_unhandled_input_enabled)
+    _briefing_controls = null
+
+    var root := get_node_or_null("HUDRoot") as Control
+    if root != null:
+        root.mouse_filter = _briefing_original_root_mouse_filter
+    layer = _briefing_original_canvas_layer
+    if is_instance_valid(crosshair):
+        crosshair.visible = true
+
 
 func show_victory() -> void:
     if _victory_shown:
