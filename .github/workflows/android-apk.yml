@@ -168,6 +168,40 @@ jobs:
             -dname "CN=Android Debug,O=Android,C=US" \
             -keyalg RSA -keysize 2048 -validity 10000
 
+      - name: Repair and validate project icon PNG
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import struct, zlib
+          p = Path("icon.png")
+          data = p.read_bytes()
+          if not data.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+              raise SystemExit("Project icon is not a PNG")
+          out = bytearray(data[:8])
+          pos = 8
+          while pos < len(data):
+              if pos + 12 > len(data):
+                  raise SystemExit("Truncated PNG chunk")
+              length = struct.unpack(">I", data[pos:pos+4])[0]
+              end = pos + 12 + length
+              if end > len(data):
+                  raise SystemExit("PNG chunk exceeds file size")
+              kind = data[pos+4:pos+8]
+              payload = data[pos+8:pos+8+length]
+              out += struct.pack(">I", length) + kind + payload
+              out += struct.pack(">I", zlib.crc32(kind + payload) & 0xffffffff)
+              pos = end
+              if kind == b"IEND":
+                  break
+          if pos != len(data):
+              raise SystemExit("Unexpected trailing bytes after PNG IEND")
+          p.write_bytes(out)
+          from PIL import Image
+          with Image.open(p) as im:
+              im.verify()
+          print(f"Project icon PNG CRCs repaired and image validated: {p.stat().st_size} bytes")
+          PY
+
       - name: Import Godot project and reject script errors
         run: |
           set -o pipefail
