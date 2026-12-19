@@ -93,6 +93,7 @@ func _ready() -> void:
     tree_count = maxi(30, int(float(tree_count) * quality_factor))
     undergrowth_count = maxi(20, int(float(undergrowth_count) * quality_factor))
     _apply_ground_pbr()
+    _create_surrounding_ocean()
     _create_forest()
 
 func _apply_ground_pbr() -> void:
@@ -392,3 +393,63 @@ func _make_fallen_log(bark: Material, moss: Material) -> void:
     moss_cap.material_override = moss
     moss_cap.position = log.position + Vector3(0, 0.3, 0)
     add_child(moss_cap)
+
+
+# A continuous ocean surrounds every campaign sector, making the playable land
+# read as an island instead of an endless flat test plane.
+func _create_surrounding_ocean() -> void:
+    var ocean := MeshInstance3D.new()
+    ocean.name = "SurroundingOcean"
+    var ocean_mesh := PlaneMesh.new()
+    ocean_mesh.size = Vector2(1000.0, 1000.0)
+    ocean_mesh.subdivide_width = 96
+    ocean_mesh.subdivide_depth = 96
+    ocean.mesh = ocean_mesh
+    ocean.position = Vector3(0.0, -0.72, 0.0)
+
+    var water_shader := Shader.new()
+    water_shader.code = """
+shader_type spatial;
+render_mode cull_disabled;
+uniform vec3 deep_color : source_color = vec3(0.012, 0.105, 0.16);
+uniform vec3 shallow_color : source_color = vec3(0.035, 0.29, 0.31);
+uniform float wave_strength = 0.10;
+void vertex() {
+    float wave_a = sin(VERTEX.x * 0.12 + TIME * 0.65);
+    float wave_b = cos(VERTEX.z * 0.16 + TIME * 0.48);
+    VERTEX.y += (wave_a + wave_b) * wave_strength;
+}
+void fragment() {
+    float fresnel = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.0);
+    float bands = sin((WORLD_POSITION.x + WORLD_POSITION.z) * 0.035 + TIME * 0.35) * 0.025;
+    vec3 water_color = mix(shallow_color, deep_color, 0.62 + bands);
+    ALBEDO = mix(water_color, vec3(0.24, 0.48, 0.49), fresnel * 0.22);
+    ROUGHNESS = 0.24;
+    METALLIC = 0.12;
+}
+"""
+    var water_material := ShaderMaterial.new()
+    water_material.shader = water_shader
+    ocean.material_override = water_material
+    add_child(ocean)
+
+    # Low rocky shoreline markers make the edge of the island readable.
+    var shore_material := _material(Color(0.19, 0.21, 0.17), 0.96)
+    var shore_moss := _material(Color(0.075, 0.13, 0.075), 1.0)
+    for side in range(4):
+        for index in range(16):
+            var along := -54.0 + float(index) * 7.2 + _rng.randf_range(-1.0, 1.0)
+            var edge := 58.0 + _rng.randf_range(-1.2, 1.2)
+            var rock := MeshInstance3D.new()
+            var rock_mesh := SphereMesh.new()
+            rock_mesh.radius = _rng.randf_range(1.1, 2.3)
+            rock_mesh.height = rock_mesh.radius * _rng.randf_range(0.65, 1.15)
+            rock.mesh = rock_mesh
+            rock.material_override = shore_moss if index % 4 == 0 else shore_material
+            match side:
+                0: rock.position = Vector3(along, -0.02, -edge)
+                1: rock.position = Vector3(along, -0.02, edge)
+                2: rock.position = Vector3(-edge, -0.02, along)
+                3: rock.position = Vector3(edge, -0.02, along)
+            rock.scale = Vector3(_rng.randf_range(0.8, 1.5), _rng.randf_range(0.55, 1.0), _rng.randf_range(0.8, 1.5))
+            add_child(rock)
