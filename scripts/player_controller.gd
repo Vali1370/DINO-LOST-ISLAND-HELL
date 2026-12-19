@@ -41,6 +41,7 @@ var keyboard_jump_requested: bool = false
 var auto_aim_timer: float = 0.0
 var aim_locked: bool = false
 var is_reloading: bool = false
+var weapon_hand_socket: Node3D
 
 func _ready() -> void:
     add_to_group("player")
@@ -50,6 +51,7 @@ func _ready() -> void:
         weapon_ammo[weapon_id] = {"magazine": int(data.magazine), "reserve": int(data.reserve)}
     _sync_current_weapon_ammo()
     _build_weapon_visual()
+    _attach_weapon_to_character_hand()
     muzzle_flash.visible = false
     health_changed.emit(health, max_health)
     ammo_changed.emit(magazine_ammo, reserve_ammo)
@@ -181,6 +183,7 @@ func select_weapon(index: int) -> void:
     _sync_current_weapon_ammo()
     fire_timer = 0.0
     _build_weapon_visual()
+    _attach_weapon_to_character_hand()
     ammo_changed.emit(magazine_ammo, reserve_ammo)
     weapon_changed.emit(current_weapon_id(), current_weapon_index)
 
@@ -232,6 +235,23 @@ func _build_weapon_visual() -> void:
         muzzle_flash.position = Vector3(0.0, 0.035, -0.94 if weapon_id == "bazooka" else -0.90)
         muzzle_flash.visible = false
 
+
+
+func _attach_weapon_to_character_hand() -> void:
+    if not is_instance_valid(weapon):
+        return
+    var visual := get_node_or_null("CharacterVisual")
+    if visual == null or not visual.has_method("create_right_hand_weapon_socket"):
+        return
+    if not is_instance_valid(weapon_hand_socket):
+        weapon_hand_socket = visual.create_right_hand_weapon_socket()
+    if not is_instance_valid(weapon_hand_socket):
+        return
+    if weapon.get_parent() != weapon_hand_socket:
+        weapon.reparent(weapon_hand_socket, false)
+    # Local grip offset: the weapon's muzzle points forward from the scout's right hand.
+    weapon.position = Vector3(0.045, -0.015, -0.035)
+    weapon.rotation_degrees = Vector3(0.0, 0.0, 0.0)
 
 func _attach_imported_weapon_model() -> bool:
     var model_paths := {
@@ -443,7 +463,7 @@ func _play_weapon_feedback() -> void:
         light_tween.tween_property(flash_light, "light_energy", 0.0, 0.075)
     var recoil_tween := create_tween()
     var kick := 0.10 if current_weapon_id() == "bazooka" else (0.075 if current_weapon_id() == "shotgun" else 0.035)
-    var original_z := -0.52 if current_weapon_id() == "bazooka" else -0.56
+    var original_z := weapon.position.z
     recoil_tween.tween_property(weapon, "position:z", original_z + kick, 0.055)
     recoil_tween.tween_property(weapon, "position:z", original_z, 0.12)
     get_tree().create_timer(0.09).timeout.connect(func():
