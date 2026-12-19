@@ -421,7 +421,7 @@ void vertex() {
 }
 void fragment() {
     float fresnel = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.0);
-    float bands = sin((WORLD_POSITION.x + WORLD_POSITION.z) * 0.035 + TIME * 0.35) * 0.025;
+    float bands = sin((UV.x + UV.y) * 80.0 + TIME * 0.35) * 0.025;
     vec3 water_color = mix(shallow_color, deep_color, 0.62 + bands);
     ALBEDO = mix(water_color, vec3(0.24, 0.48, 0.49), fresnel * 0.22);
     ROUGHNESS = 0.24;
