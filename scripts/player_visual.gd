@@ -105,3 +105,27 @@ func _normalize_model_height() -> void:
     if final_found:
         _model_root.position.y -= final_bounds.position.y
         measured_height_meters = final_bounds.size.y
+
+
+# Creates a live attachment point driven by the animated right-hand bone.
+# The returned node follows Idle/Walk/Run because it is parented to Skeleton3D.
+func create_right_hand_weapon_socket() -> Node3D:
+    if not is_instance_valid(_model_root):
+        return null
+    var skeletons := _model_root.find_children("*", "Skeleton3D", true, false)
+    for candidate in skeletons:
+        var skeleton := candidate as Skeleton3D
+        var bone_index := skeleton.find_bone("Hand_R")
+        if bone_index < 0:
+            bone_index = skeleton.find_bone("RightHand")
+        if bone_index < 0:
+            bone_index = skeleton.find_bone("hand_r")
+        if bone_index < 0:
+            continue
+        var attachment := BoneAttachment3D.new()
+        attachment.name = "RightHandWeaponSocket"
+        attachment.bone_name = skeleton.get_bone_name(bone_index)
+        skeleton.add_child(attachment)
+        return attachment
+    push_warning("Player rig has no recognized right-hand bone; keeping weapon on camera fallback.")
+    return null
