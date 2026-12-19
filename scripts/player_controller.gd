@@ -252,6 +252,9 @@ func _attach_weapon_to_character_hand() -> void:
     # Local grip offset: the weapon's muzzle points forward from the scout's right hand.
     weapon.position = Vector3(0.045, -0.015, -0.035)
     weapon.rotation_degrees = Vector3(0.0, 0.0, 0.0)
+    var imported_holder := weapon.get_node_or_null("WeaponModel") as Node3D
+    if is_instance_valid(imported_holder):
+        imported_holder.position = Vector3.ZERO
 
 func _attach_imported_weapon_model() -> bool:
     var model_paths := {
