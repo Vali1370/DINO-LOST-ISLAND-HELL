@@ -494,7 +494,7 @@ func _run_tests() -> void:
             var measured_height := dinosaur_bounds.size.y if has_dinosaur_bounds else -1.0
             _fail("Velociraptor visual height mismatch; expected 2.00 m, got %.4f m; ImportedRaptor scale=%s; body scale=%s." % [measured_height, str(root_scale), str(body_scale)])
             return
-    var weapon_root := player.get_node_or_null("Head/Camera3D/Weapon") as Node3D
+    var weapon_root := player.find_child("Weapon", true, false) as Node3D
     if weapon_root == null:
         _fail("Player weapon mount is missing.")
         return
