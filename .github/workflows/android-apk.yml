@@ -168,24 +168,21 @@ jobs:
             -dname "CN=Android Debug,O=Android,C=US" \
             -keyalg RSA -keysize 2048 -validity 10000
 
-      - name: Repair and validate project icon PNG
+      - name: Validate vector project icon
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          from PIL import Image, ImageFile
-          p = Path("icon.png")
-          ImageFile.LOAD_TRUNCATED_IMAGES = True
-          try:
-              with Image.open(p) as source:
-                  source.load()
-                  image = source.convert("RGBA")
-                  image = image.resize((512, 512), Image.Resampling.LANCZOS)
-              image.save(p, format="PNG", optimize=True)
-              with Image.open(p) as check:
-                  check.verify()
-              print(f"Project icon recovered and validated: {p.stat().st_size} bytes")
-          except Exception as exc:
-              raise SystemExit(f"Could not recover project icon PNG: {exc}")
+          import xml.etree.ElementTree as ET
+          icon = Path("icon.svg")
+          if not icon.is_file() or icon.stat().st_size < 500:
+              raise SystemExit("Vector app icon is missing or unexpectedly small")
+          root = ET.parse(icon).getroot()
+          if root.tag.split("}")[-1] != "svg":
+              raise SystemExit("Project icon is not a valid SVG document")
+          project = Path("project.godot").read_text()
+          if 'config/icon="res://icon.svg"' not in project:
+              raise SystemExit("Godot project is not configured to use icon.svg")
+          print(f"Vector app icon validated: {icon.stat().st_size} bytes")
           PY
 
       - name: Import Godot project and reject script errors

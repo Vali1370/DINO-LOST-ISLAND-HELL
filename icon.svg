@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#102b31"/><stop offset=".58" stop-color="#24604f"/><stop offset="1" stop-color="#0b2932"/></linearGradient>
+ <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#27a6a0"/><stop offset="1" stop-color="#063b50"/></linearGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#ffe18a"/><stop offset="1" stop-color="#bd6b25"/></linearGradient>
+ <linearGradient id="dino" x2="0" y2="1"><stop stop-color="#b5bd77"/><stop offset="1" stop-color="#435b3d"/></linearGradient>
+ <clipPath id="round"><rect x="10" y="10" width="492" height="492" rx="82"/></clipPath>
+ <filter id="shadow"><feGaussianBlur stdDeviation="7"/></filter>
+</defs>
+<g clip-path="url(#round)">
+ <rect width="512" height="512" fill="url(#sky)"/>
+ <circle cx="385" cy="106" r="52" fill="#ffc76c" opacity=".8"/>
+ <path d="M0 254 70 176 122 232 188 146 258 238 332 163 405 235 468 177 512 222V350H0Z" fill="#172f2b"/>
+ <path d="M0 283 76 215 145 280 218 198 292 276 374 207 448 278 512 220V382H0Z" fill="#25483a"/>
+ <path d="M0 323 Q115 286 210 323 T512 316V512H0Z" fill="url(#sea)"/>
+ <path d="M0 354 Q110 327 216 353 T512 346" fill="none" stroke="#9be2d1" stroke-width="5" opacity=".7"/>
+ <path d="M0 380 Q120 349 240 379 T512 372" fill="none" stroke="#8ad9ce" stroke-width="3" opacity=".45"/>
+ <path d="M0 312 Q90 288 160 311 L203 350 280 367 364 343 512 323V512H0Z" fill="#806b45"/>
+ <path d="M0 336 88 309 139 327 196 362 256 376 328 357 389 338 512 334V512H0Z" fill="#304b35"/>
+ <g fill="#18382d"><path d="M20 340 30 180 42 340Z"/><path d="M60 342 77 155 91 342Z"/><path d="M432 341 447 160 463 341Z"/><path d="M474 344 490 192 504 344Z"/></g>
+ <ellipse cx="273" cy="397" rx="190" ry="24" fill="#061a20" opacity=".55" filter="url(#shadow)"/>
+ <!-- roaring tyrannosaur silhouette -->
+ <path d="M98 372 Q130 351 150 326 L168 286 Q171 259 197 244 L225 220 Q245 191 276 187 L308 168 Q332 153 353 169 L376 185 410 190 Q432 194 434 212 L425 230 392 235 373 252 361 281 369 317 397 341 420 355 414 371 380 366 347 346 320 319 302 288 286 281 273 311 255 341 229 365 195 378 160 382 130 377Z" fill="url(#dino)" stroke="#d3d59b" stroke-width="5" stroke-linejoin="round"/>
+ <path d="M215 235 Q255 204 294 208 L333 190 363 200 390 211 366 222 337 222 318 244 290 258 260 255Z" fill="#687e4b"/>
+ <path d="M369 214 Q399 207 424 215 L410 230 379 235 356 250 338 246Z" fill="#d2c17c"/>
+ <path d="M383 234 418 237 400 251 373 250Z" fill="#421f1a"/>
+ <path d="M390 241 412 242 401 247Z" fill="#f3d9a1"/>
+ <circle cx="385" cy="209" r="8" fill="#f6c94e"/><circle cx="387" cy="209" r="3.5" fill="#161c16"/>
+ <path d="M293 268 312 287 329 322 350 348 379 369 358 379 326 361 300 337 279 306Z" fill="#506a43" stroke="#c1c58a" stroke-width="4"/>
+ <path d="M252 335 239 367 218 390 188 395 179 385 198 369 211 343Z" fill="#435b3d"/>
+ <path d="M171 315 135 343 93 357 62 352 89 371 140 370 176 348Z" fill="#526d45"/>
+ <path d="M239 364 231 388 204 399 183 395 181 407 216 415 254 398 270 372Z" fill="#2c4030"/>
+ <path d="M337 346 345 374 373 389 395 385 400 397 370 409 333 394 314 368Z" fill="#2c4030"/>
+ <path d="M356 179 369 164 389 173 398 190" fill="none" stroke="#b5bd77" stroke-width="7" stroke-linecap="round"/>
+ <path d="M0 435 Q128 407 256 432 T512 427V512H0Z" fill="#081e27" opacity=".88"/>
+ <text x="256" y="456" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="54" font-weight="900" letter-spacing="5" fill="url(#gold)" stroke="#321e16" stroke-width="5" paint-order="stroke">DINO</text>
+ <text x="256" y="486" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="800" letter-spacing="5" fill="#f6e2ae">LOST ISLAND</text>
+</g>
+<rect x="10" y="10" width="492" height="492" rx="82" fill="none" stroke="#d5a85e" stroke-width="12"/>
+<rect x="23" y="23" width="466" height="466" rx="72" fill="none" stroke="#f8d990" stroke-width="2" opacity=".7"/>
+</svg>
