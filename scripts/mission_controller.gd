@@ -236,6 +236,43 @@ func _create_keycard() -> void:
     pickup.add_child(beacon)
 
     if stage_number == 1:
+        # A tall, emissive signal mast makes the first mission pickup easy to
+        # spot through the jungle canopy without changing its collision radius.
+        var signal_material := _make_material(Color(0.035, 0.62, 0.92), 0.25, 0.22, true)
+        var signal_beacon := MeshInstance3D.new()
+        signal_beacon.name = "RadioSignalBeacon"
+        var signal_mesh := CylinderMesh.new()
+        signal_mesh.top_radius = 0.10
+        signal_mesh.bottom_radius = 0.18
+        signal_mesh.height = 5.4
+        signal_mesh.radial_segments = 16
+        signal_beacon.mesh = signal_mesh
+        signal_beacon.position = Vector3(0.0, 3.05, 0.0)
+        signal_beacon.material_override = signal_material
+        signal_beacon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        pickup.add_child(signal_beacon)
+
+        var signal_halo := MeshInstance3D.new()
+        signal_halo.name = "RadioSignalHalo"
+        var halo_mesh := CylinderMesh.new()
+        halo_mesh.top_radius = 1.18
+        halo_mesh.bottom_radius = 1.18
+        halo_mesh.height = 0.07
+        halo_mesh.radial_segments = 32
+        signal_halo.mesh = halo_mesh
+        signal_halo.position.y = 0.08
+        signal_halo.material_override = signal_material
+        pickup.add_child(signal_halo)
+
+        var signal_label := Label3D.new()
+        signal_label.name = "RadioSignalLabel"
+        signal_label.text = "RADIO SIGNAL"
+        signal_label.font_size = 34
+        signal_label.pixel_size = 0.008
+        signal_label.position = Vector3(0.0, 5.95, 0.0)
+        signal_label.modulate = Color(0.42, 0.88, 1.0)
+        pickup.add_child(signal_label)
+
         var supply_crate_material := _make_material(Color(0.13, 0.17, 0.16), 0.48, 0.82)
         _add_box(self, "FieldRadioSupplyCrate", Vector3(1.8, 0.75, 1.3), Vector3(14.0, 0.375, -44.0), supply_crate_material)
 
