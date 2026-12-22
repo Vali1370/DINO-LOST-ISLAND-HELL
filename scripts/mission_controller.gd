@@ -147,7 +147,7 @@ func _create_keycard() -> void:
     var pickup := Area3D.new()
     pickup.name = "MissionArtifact"
     var artifact_positions := [
-        Vector3(14.0, 1.05, -44.0), Vector3(27.0, 0.9, -35.0),
+        Vector3(14.0, 0.96, -44.0), Vector3(27.0, 0.9, -35.0),
         Vector3(0.0, 0.9, -20.0), Vector3(27.0, 0.9, -25.0),
         Vector3(34.0, 0.9, -11.0), Vector3(-18.0, 0.9, -46.0)
     ]
@@ -234,6 +234,11 @@ func _create_keycard() -> void:
     beacon.omni_range = 6.0 if stage_number == 1 else 4.5
     beacon.position.y = 0.55
     pickup.add_child(beacon)
+
+    if stage_number == 1:
+        var supply_crate_material := _make_material(Color(0.13, 0.17, 0.16), 0.48, 0.82)
+        _add_box(self, "FieldRadioSupplyCrate", Vector3(1.8, 0.75, 1.3), Vector3(14.0, 0.375, -44.0), supply_crate_material)
+
     add_child(pickup)
 
     var hover := create_tween().set_loops()
