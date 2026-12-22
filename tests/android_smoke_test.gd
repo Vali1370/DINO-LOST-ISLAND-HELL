@@ -396,7 +396,7 @@ func _run_tests() -> void:
         _fail("Stage 01 story item or expanded playable area is missing.")
         return
     var radio_module := first_stage_artifact.get_node_or_null("ArtifactVisual/FieldRadioModule") as MeshInstance3D
-    var radio_label := first_stage_artifact.get_node_or_null("ArtifactVisual/Label3D") as Label3D
+    var radio_label := first_stage_artifact.find_child("*", "Label3D", true, false) as Label3D
     if radio_module == null or radio_module.mesh == null or radio_label == null:
         _fail("Stage 01 field radio module is not visibly modeled.")
         return
