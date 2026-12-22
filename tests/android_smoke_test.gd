@@ -395,6 +395,40 @@ func _run_tests() -> void:
     if first_stage_artifact == null or first_stage_ground == null or absf(first_stage_ground.scale.x - 1.35) > 0.01:
         _fail("Stage 01 story item or expanded playable area is missing.")
         return
+    var radio_module := first_stage_artifact.get_node_or_null("ArtifactVisual/FieldRadioModule") as MeshInstance3D
+    var radio_label := first_stage_artifact.get_node_or_null("ArtifactVisual/Label3D") as Label3D
+    if radio_module == null or radio_module.mesh == null or radio_label == null:
+        _fail("Stage 01 field radio module is not visibly modeled.")
+        return
+    if absf(first_stage_artifact.position.x - 14.0) > 0.1 or absf(first_stage_artifact.position.z + 44.0) > 0.1:
+        _fail("Stage 01 field radio module is still positioned inside the wrecked transport.")
+        return
+
+    var radio_station := first_stage.get_node_or_null("StageLandmarks/RadioRelayStation") as Node3D
+    if radio_station == null or radio_station.get_node_or_null("RadioCabinFloor") == null or radio_station.get_node_or_null("RadioCabinRoof") == null:
+        _fail("Stage 01 ranger radio station is missing its walk-in cabin geometry.")
+        return
+    if radio_station.get_node_or_null("RadioDispatchDesk") == null or radio_station.get_node_or_null("RadioEquipmentRack") == null:
+        _fail("Stage 01 ranger radio station is missing its interior equipment.")
+        return
+
+    var first_stage_forest := first_stage.get_node_or_null("Forest")
+    if first_stage_forest == null:
+        _fail("Stage 01 forest/ocean controller is missing.")
+        return
+    var ocean := first_stage_forest.get_node_or_null("SurroundingOcean") as MeshInstance3D
+    if ocean == null or ocean.material_override == null:
+        _fail("Surrounding blue ocean material is missing.")
+        return
+    var water_shader := (ocean.material_override as ShaderMaterial).shader
+    if water_shader == null or not water_shader.code.contains("vec3(0.025, 0.20, 0.42)"):
+        _fail("Surrounding ocean has not been changed to a blue water palette.")
+        return
+    for zone_name in ["OceanDeathZoneNorth", "OceanDeathZoneSouth", "OceanDeathZoneEast", "OceanDeathZoneWest"]:
+        if first_stage_forest.get_node_or_null(zone_name) == null:
+            _fail("Ocean perimeter death trigger is missing: " + zone_name)
+            return
+
     var first_stage_dinosaurs := first_stage.find_children("*", "CharacterBody3D", true, false)
     var first_stage_enemy_count := 0
     for candidate in first_stage_dinosaurs:
@@ -402,6 +436,21 @@ func _run_tests() -> void:
             first_stage_enemy_count += 1
     if first_stage_enemy_count != 2:
         _fail("Stage 01 dinosaur roster is incorrect.")
+        return
+
+    var first_stage_player := first_stage.get_node_or_null("Player") as CharacterBody3D
+    var first_stage_hud := first_stage.get_node_or_null("HUD")
+    if first_stage_player == null or first_stage_hud == null:
+        _fail("Stage 01 player or HUD is missing for the water-death test.")
+        return
+    first_stage_forest.call("_on_ocean_body_entered", first_stage_player)
+    await process_frame
+    var retry_button := first_stage_hud.get("restart_button") as Button
+    if float(first_stage_player.get("health")) > 0.0:
+        _fail("Falling into the ocean does not kill the player.")
+        return
+    if retry_button == null or not retry_button.visible or retry_button.disabled:
+        _fail("Player death does not display an enabled RESTART MISSION button.")
         return
     first_stage.queue_free()
     await process_frame
@@ -420,6 +469,28 @@ func _run_tests() -> void:
     var stage_three_ground := level.get_node_or_null("Ground/MeshInstance3D") as MeshInstance3D
     if stage_three_artifact == null or stage_three_ground == null or absf(stage_three_ground.scale.x - 1.45) > 0.01:
         _fail("Stage 03 story archive or expanded playable area is missing.")
+        return
+
+    var facility := level.get_node_or_null("AbandonedResearchFacility") as Node3D
+    var underground_lab := level.get_node_or_null("AbandonedResearchFacility/UndergroundLab") as Node3D
+    var ground_hatch := level.get_node_or_null("GroundAroundUndergroundHatch")
+    if facility == null or underground_lab == null or ground_hatch == null:
+        _fail("Stage 03 underground laboratory or terrain hatch is missing.")
+        return
+    var original_ground_collision := level.get_node_or_null("Ground/CollisionShape3D") as CollisionShape3D
+    if original_ground_collision == null or not original_ground_collision.disabled:
+        _fail("Stage 03 original ground collider was not removed around the ladder opening.")
+        return
+    for required_lab_node in [
+        "LabFloorWest", "LabFloorEast", "LabRearWall", "LabRoof",
+        "CentralResearchTable", "SpecimenContainmentPodA",
+        "UndergroundHatchEntry", "UndergroundLadderExit"
+    ]:
+        if facility.get_node_or_null(required_lab_node) == null and underground_lab.get_node_or_null(required_lab_node) == null:
+            _fail("Stage 03 lab structure is incomplete: " + required_lab_node)
+            return
+    if facility.get_node_or_null("LadderRailLeft") == null or facility.get_node_or_null("LadderRung_00") == null:
+        _fail("Stage 03 ladder model is missing its rails or rungs.")
         return
     var player := level.get_node_or_null("Player") as CharacterBody3D
     var raptor := level.get_node_or_null("Stage3_velociraptor") as CharacterBody3D
