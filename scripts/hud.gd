@@ -181,7 +181,7 @@ func _build_hud() -> void:
 
     restart_button = Button.new()
     restart_button.name = "RestartMissionButton"
-    restart_button.text = GameSettings.localized("RESTART MISSION", "شروع دوبارهٔ مأموریت")
+    restart_button.text = GameSettings.localized("START AGAIN FROM THE BEGINNING", "شروع دوباره از ابتدا")
     restart_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
     restart_button.position = Vector2(-125, 105)
     restart_button.size = Vector2(250, 54)
@@ -391,10 +391,8 @@ func _on_restart_pressed() -> void:
     if not is_instance_valid(restart_button) or restart_button.disabled:
         return
     restart_button.disabled = true
-    var error := get_tree().reload_current_scene()
-    if error != OK:
-        restart_button.disabled = false
-        push_error("Could not restart the current mission (error %d)." % error)
+    # A death resets the campaign flow to Chapter 01 without erasing unlock data.
+    StageProgress.start_stage(1)
 
 
 func _on_next_stage_pressed() -> void:
@@ -414,12 +412,12 @@ func _on_player_died() -> void:
     if _victory_shown:
         return
     game_over_label.text = GameSettings.localized(
-        "YOU DIED\\n\\nThe island claimed another victim. Restart the mission to try again.",
-        "شما کشته شدید\\n\\nجزیره قربانی دیگری گرفت. مأموریت را دوباره آغاز کنید."
+        "YOU DIED\n\nThe island claimed another victim. Restart the mission to try again.",
+        "شما کشته شدید\n\nجزیره قربانی دیگری گرفت. مأموریت را دوباره آغاز کنید."
     )
     game_over_label.add_theme_color_override("font_color", Color(0.92, 0.16, 0.10))
     next_stage_button.visible = false
-    restart_button.text = GameSettings.localized("RESTART MISSION", "شروع دوبارهٔ مأموریت")
+    restart_button.text = GameSettings.localized("START AGAIN FROM THE BEGINNING", "شروع دوباره از ابتدا")
     restart_button.disabled = false
     restart_button.visible = true
     menu_button.visible = true
