@@ -68,6 +68,90 @@ func _build_jungle_outpost() -> void:
     _box("WreckedTransport", Vector3(5.5, 1.5, 3.2), Vector3(20, 0.85, -42), rust, Vector3(0, 18, -9))
     _box("WreckedTransportCab", Vector3(2.2, 1.8, 2.8), Vector3(21, 1.9, -42), concrete)
     _box("OutpostWarningPanel", Vector3(2.2, 1.2, 0.15), Vector3(-23, 6.5, -33.2), warning)
+    _build_radio_relay_station()
+
+func _build_radio_relay_station() -> void:
+    var station := Node3D.new()
+    station.name = "RadioRelayStation"
+    station.position = Vector3(-23.0, 0.48, -37.0)
+    add_child(station)
+
+    var cabin := _material("radio_cabin", Color(0.19, 0.22, 0.21), 0.32, 0.82)
+    var trim := _material("radio_trim", Color(0.07, 0.09, 0.10), 0.78, 0.36)
+    var glass := _material("radio_glass", Color(0.025, 0.20, 0.32, 0.86), 0.75, 0.18, true)
+    var amber := _material("radio_amber", Color(1.0, 0.43, 0.045), 0.38, 0.42, true)
+    var screen := _material("radio_screen", Color(0.025, 0.72, 0.88), 0.25, 0.2, true)
+
+    # Real cabin geometry with a walk-in front opening, floor and roof.
+    _solid_box(station, "RadioCabinFloor", Vector3(8.0, 0.36, 6.0), Vector3(0.0, 0.18, 0.0), cabin)
+    _solid_box(station, "RadioCabinBackWall", Vector3(8.0, 4.2, 0.32), Vector3(0.0, 2.1, -3.0), cabin)
+    _solid_box(station, "RadioCabinWestWall", Vector3(0.32, 4.2, 6.0), Vector3(-4.0, 2.1, 0.0), cabin)
+    _solid_box(station, "RadioCabinEastWall", Vector3(0.32, 4.2, 6.0), Vector3(4.0, 2.1, 0.0), cabin)
+    _solid_box(station, "RadioFrontLeft", Vector3(2.7, 4.2, 0.32), Vector3(-2.65, 2.1, 3.0), cabin)
+    _solid_box(station, "RadioFrontRight", Vector3(2.7, 4.2, 0.32), Vector3(2.65, 2.1, 3.0), cabin)
+    _solid_box(station, "RadioDoorLintel", Vector3(2.6, 0.8, 0.32), Vector3(0.0, 3.8, 3.0), trim)
+    _solid_box(station, "RadioCabinRoof", Vector3(8.5, 0.42, 6.5), Vector3(0.0, 4.4, 0.0), trim)
+
+    _box("RadioFrontWindowWest", Vector3(1.7, 1.2, 0.08), Vector3(-2.7, 2.55, 3.18), glass)
+    _box("RadioFrontWindowEast", Vector3(1.7, 1.2, 0.08), Vector3(2.7, 2.55, 3.18), glass)
+    _box("RadioSideWindowWest", Vector3(0.08, 1.35, 2.1), Vector3(-3.82, 2.45, -0.5), glass)
+    _box("RadioSideWindowEast", Vector3(0.08, 1.35, 2.1), Vector3(3.82, 2.45, -0.5), glass)
+
+    # Interior desks, radio racks and active signal displays.
+    _box("RadioDispatchDesk", Vector3(4.3, 0.3, 1.1), Vector3(0.0, 1.05, -1.65), trim)
+    for rack_index in range(2):
+        var rack_x := -2.55 + float(rack_index) * 5.1
+        _box("RadioEquipmentRack", Vector3(1.15, 2.55, 0.92), Vector3(rack_x, 1.55, -2.25), trim)
+        _box("RadioRackDisplay", Vector3(0.82, 0.52, 0.08), Vector3(rack_x, 2.15, -1.76), screen)
+        for led_index in range(3):
+            _box("RadioRackLED", Vector3(0.12, 0.12, 0.08), Vector3(rack_x - 0.25 + float(led_index) * 0.25, 1.55, -1.75), amber if led_index == 0 else screen)
+    _box("RadioWallMap", Vector3(2.5, 1.7, 0.08), Vector3(0.0, 2.45, -2.78), glass)
+    _box("RadioWallMapGlow", Vector3(1.9, 1.15, 0.04), Vector3(0.0, 2.48, -2.72), screen)
+
+    var station_sign := Label3D.new()
+    station_sign.text = "RANGER RADIO RELAY"
+    station_sign.font_size = 30
+    station_sign.pixel_size = 0.009
+    station_sign.position = Vector3(0.0, 4.95, 3.28)
+    station_sign.modulate = Color(0.88, 0.82, 0.62)
+    station.add_child(station_sign)
+
+    # A rooftop mast and a tilted dish make the relay silhouette recognizable.
+    _cylinder("RadioMastBase", 0.13, 1.4, Vector3(2.5, 5.25, -1.8), trim)
+    _cylinder("RadioAntennaPole", 0.055, 4.2, Vector3(2.5, 7.8, -1.8), amber)
+    _cylinder("RadioDishBacking", 0.95, 0.16, Vector3(-2.55, 5.65, -1.9), glass)
+    _cylinder("RadioDishSupport", 0.08, 1.4, Vector3(-2.55, 5.0, -1.9), trim)
+
+    var signal_light := OmniLight3D.new()
+    signal_light.name = "RadioSignalLight"
+    signal_light.light_color = Color(0.08, 0.72, 1.0)
+    signal_light.light_energy = 2.4
+    signal_light.omni_range = 11.0
+    signal_light.position = Vector3(0.0, 3.2, 1.2)
+    station.add_child(signal_light)
+
+
+func _solid_box(parent: Node3D, label: String, size: Vector3, pos: Vector3, material: Material) -> MeshInstance3D:
+    var visual := MeshInstance3D.new()
+    visual.name = label
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    visual.mesh = mesh
+    visual.position = pos
+    visual.material_override = material
+    parent.add_child(visual)
+
+    var body := StaticBody3D.new()
+    body.name = label + "Collider"
+    body.position = pos
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = size * 0.96
+    collision.shape = shape
+    body.add_child(collision)
+    parent.add_child(body)
+    return visual
+
 
 func _build_herbivore_valley() -> void:
     var stone := _material("valley_stone", Color(0.42, 0.37, 0.23), 0.05, 1.0)
