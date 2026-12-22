@@ -499,6 +499,8 @@ func take_damage(amount: float) -> void:
     health_changed.emit(health, max_health)
     if health <= 0.0:
         set_physics_process(false)
+        set_process_input(false)
+        set_process_unhandled_input(false)
         died.emit()
 
 func heal(amount: float) -> void:
