@@ -1,74 +1,43 @@
-# DINO: LOST ISLAND
+# DINO: LOST ISLAND HELL
 
-A 3D first-person survival horror prototype for Android, built with Godot 4.
+A third-person dinosaur survival-action campaign built with Godot 4.3 for Android.
 
-## Current prototype
+## Campaign
 
-- First-person player controller with mouse look and touch-drag camera look.
-- Basic player health and damage handling.
-- First Velociraptor enemy prototype with detection, pursuit, and close-range attacks.
-- CRIMSON Biofiend: a huge hybrid-genetics prototype that stalks the player, detects line of sight and sprint noise, searches the last known position, telegraphs a pounce, lunges at close range, and recovers before striking again.
-- CRIMSON encounter HUD: its identity and boss health bar remain hidden until the creature detects the player or takes damage.
-- Virtual mobile joystick with RUN, JUMP, FIRE, and RELOAD buttons.
-- First-person sidearm placeholder with raycast shooting, limited magazine/reserve ammo, and timed reload.
-- Procedurally generated low-poly forest with trees and scattered rocks.
-- Atmospheric environment with ambient lighting and distance fog.
-- On-screen survival HUD with health bar, ammunition counter, and crosshair.
-- Damage flash feedback and a game-over screen when player health reaches zero.
-- A simple test arena in Level 01.
+The game contains six connected chapters:
 
-## CRIMSON Biofiend asset
+1. The Forbidden Jungle
+2. Herbivore Valley
+3. The Abandoned Lab
+4. The Black Marsh
+5. The Hunting Grounds
+6. Heart of the Island
 
-The supplied Meshy GLB should be copied to `assets/monsters/crimson_biofiend.glb`. See [assets/monsters/README.md](assets/monsters/README.md) for its measured geometry, rigging limitations and Android optimization requirements. If the GLB is absent, the enemy scene creates a procedural placeholder so the project can still load.
+## Gameplay
 
-## Controls
+- Third-person player character with mobile movement, camera, combat and touch controls.
+- Four weapons: Assault Rifle, Shotgun, SMG and Bazooka.
+- Dinosaur encounters with imported 3D models and animation.
+- Mission-specific objectives and collectible story items.
+- Procedural jungle, terrain, shore rocks and animated surrounding ocean.
+- A ranger radio relay cabin in Chapter 01.
+- A walk-in research facility and a ladder-access underground laboratory in Chapter 03.
+- Falling into the surrounding ocean is lethal. Player death opens a restart screen that returns the campaign to Chapter 01.
+- Six chapter scenes and all existing dinosaur/environment assets are retained.
 
-### Desktop
-- **WASD** — Move
-- **Shift** — Run
-- **Space** — Jump
-- **Mouse** — Look around
-- **Left mouse button** — Capture mouse
-- **Left mouse button** — Fire (after mouse capture)
-- **F** — Fire
-- **R** — Reload
-- **Escape** — Release mouse
+## Android build
 
-### Mobile
-- **Left virtual joystick** — Move
-- **Drag on the right side** — Look around
-- **RUN** — Sprint
-- **JUMP** — Jump
-- **FIRE** — Shoot
-- **RELOAD** — Reload
+The repository includes an Android export preset and a GitHub Actions workflow. A successful workflow publishes a debug-signed APK for ARM32 and ARM64 Android devices. It is a test build, not a Play Store release.
+
+Every push to `main` starts the Android build workflow. Download the APK from the successful workflow's GitHub Release.
+
+## Verification notes
+
+The automated smoke tests run in GitHub Actions on Linux. A successful CI run verifies project import, gameplay smoke tests and Android export, but does not replace testing on a physical Android phone. Real-device performance and touch-control checks should still be performed on the target device.
 
 ## Open the project
 
 1. Install Godot 4.3 or a compatible Godot 4 release.
 2. Clone or download this repository.
-3. Copy the supplied model to `assets/monsters/crimson_biofiend.glb` (see asset notes).
-4. Open the `project.godot` file in Godot.
-5. Run the project (F6/F5).
-
-## Roadmap
-
-- [x] Initial Godot project structure
-- [x] First-person player prototype
-- [x] Player health and damage
-- [x] Basic Velociraptor enemy AI
-- [x] CRIMSON stalker AI, telegraphed pounce attack and Level 01 encounter scene
-- [x] CRIMSON boss health HUD and encounter smoke-test coverage
-- [x] Virtual mobile joystick and action buttons
-- [x] Procedural forest environment, fog, and atmosphere
-- [x] Basic sidearm shooting and ammunition/reload system
-- [x] Dinosaur damage response via hitscan ray
-- [x] Android export preset and automated GitHub Actions APK build pipeline
-- [ ] Import and optimize the supplied CRIMSON GLB for mobile
-- [ ] Rig CRIMSON and author stalk / attack / hit / death animations
-- [ ] Android device testing
-
-## Android APK build
-
-Every push to `main` starts the Android APK workflow. When the workflow succeeds, download the `DINO-LOST-ISLAND-Android-APK` artifact from the repository Actions run. The APK is a debug-signed test build for arm64 Android devices, not a Play Store release.
-
-This remains an early prototype. The CRIMSON GLB is not included in the repository yet, and the current source model is not mobile-optimized or animation-rigged. Mobile controls and gameplay still need testing on a real device.
+3. Open `project.godot` in Godot.
+4. Run the project from the editor, or install the APK from the latest successful Android workflow.
