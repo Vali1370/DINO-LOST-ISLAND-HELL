@@ -478,8 +478,13 @@ func _run_tests() -> void:
     var facility := level.get_node_or_null("AbandonedResearchFacility") as Node3D
     var underground_lab := level.get_node_or_null("AbandonedResearchFacility/UndergroundLab") as Node3D
     var ground_hatch := level.get_node_or_null("GroundAroundUndergroundHatch")
+    var stage_landmarks := level.get_node_or_null("StageLandmarks")
+    var central_airlock := stage_landmarks.get_node_or_null("CentralAirlockFrame") as MeshInstance3D if stage_landmarks != null else null
     if facility == null or underground_lab == null or ground_hatch == null:
         _fail("Stage 03 underground laboratory or terrain hatch is missing.")
+        return
+    if central_airlock == null or central_airlock.position.x < 30.0:
+        _fail("The central airlock still obstructs the visible ladder hatch.")
         return
     var original_ground_collision := level.get_node_or_null("Ground/CollisionShape3D") as CollisionShape3D
     if original_ground_collision == null or not original_ground_collision.disabled:
