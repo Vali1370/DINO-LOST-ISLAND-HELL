@@ -73,7 +73,7 @@ func _build_jungle_outpost() -> void:
 func _build_radio_relay_station() -> void:
     var station := Node3D.new()
     station.name = "RadioRelayStation"
-    station.position = Vector3(-23.0, 0.48, -37.0)
+    station.position = Vector3(-23.0, 0.0, -37.0)
     add_child(station)
 
     var cabin := _material("radio_cabin", Color(0.19, 0.22, 0.21), 0.32, 0.82)
@@ -83,7 +83,9 @@ func _build_radio_relay_station() -> void:
     var screen := _material("radio_screen", Color(0.025, 0.72, 0.88), 0.25, 0.2, true)
 
     # Real cabin geometry with a walk-in front opening, floor and roof.
-    _solid_box(station, "RadioCabinFloor", Vector3(8.0, 0.36, 6.0), Vector3(0.0, 0.18, 0.0), cabin)
+    _solid_box(station, "RadioCabinFloor", Vector3(8.0, 0.6, 6.0), Vector3(0.0, 0.18, 0.0), cabin)
+    # A shallow physical ramp connects ground level to the raised cabin floor.
+    _solid_box(station, "RadioEntranceRamp", Vector3(2.6, 0.12, 3.0), Vector3(0.0, 0.18, 4.5), cabin, Vector3(9.1, 0.0, 0.0))
     _solid_box(station, "RadioCabinBackWall", Vector3(8.0, 4.2, 0.32), Vector3(0.0, 2.1, -3.0), cabin)
     _solid_box(station, "RadioCabinWestWall", Vector3(0.32, 4.2, 6.0), Vector3(-4.0, 2.1, 0.0), cabin)
     _solid_box(station, "RadioCabinEastWall", Vector3(0.32, 4.2, 6.0), Vector3(4.0, 2.1, 0.0), cabin)
@@ -131,19 +133,21 @@ func _build_radio_relay_station() -> void:
     station.add_child(signal_light)
 
 
-func _solid_box(parent: Node3D, label: String, size: Vector3, pos: Vector3, material: Material) -> MeshInstance3D:
+func _solid_box(parent: Node3D, label: String, size: Vector3, pos: Vector3, material: Material, rotation: Vector3 = Vector3.ZERO) -> MeshInstance3D:
     var visual := MeshInstance3D.new()
     visual.name = label
     var mesh := BoxMesh.new()
     mesh.size = size
     visual.mesh = mesh
     visual.position = pos
+    visual.rotation_degrees = rotation
     visual.material_override = material
     parent.add_child(visual)
 
     var body := StaticBody3D.new()
     body.name = label + "Collider"
     body.position = pos
+    body.rotation_degrees = rotation
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
     shape.size = size * 0.96
