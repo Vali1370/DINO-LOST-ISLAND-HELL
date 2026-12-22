@@ -401,6 +401,9 @@ func _run_tests() -> void:
     if radio_module == null or radio_module.mesh == null or radio_labels.is_empty() or radio_crate == null:
         _fail("Stage 01 field radio module or its supply crate is not visibly modeled.")
         return
+    if first_stage_artifact.get_node_or_null("RadioSignalBeacon") == null or first_stage_artifact.get_node_or_null("RadioSignalHalo") == null or first_stage_artifact.get_node_or_null("RadioSignalLabel") == null:
+        _fail("Stage 01 radio pickup is missing its tall beacon, ground halo or signal label.")
+        return
     if absf(first_stage_artifact.position.x - 14.0) > 0.1 or absf(first_stage_artifact.position.z + 44.0) > 0.1:
         _fail("Stage 01 field radio module is still positioned inside the wrecked transport.")
         return
