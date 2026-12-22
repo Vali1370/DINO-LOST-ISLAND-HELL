@@ -330,7 +330,7 @@ func _create_research_facility() -> void:
 
     # Interior laboratory furniture, server racks and illuminated specimen stations.
     for side in [-1.0, 1.0]:
-        var x := side * 5.6
+        var x: float = float(side) * 5.6
         _add_box(building, "LabBench", Vector3(2.6, 0.28, 1.2), Vector3(x, 1.05, -2.7), dark_concrete)
         _add_box(building, "LabCabinet", Vector3(1.9, 1.65, 0.85), Vector3(x, 0.95, -5.3), concrete)
         _add_box(building, "LabMonitor", Vector3(1.1, 0.72, 0.12), Vector3(x, 2.0, -2.85), glass)
@@ -341,7 +341,7 @@ func _create_research_facility() -> void:
     _add_box(building, "SpecimenContainmentPodB", Vector3(1.15, 3.4, 1.15), Vector3(3.5, 1.9, 2.6), glass)
 
     var hazard_bar := _add_box(building, "EntranceHazardStripe", Vector3(5.6, 0.13, 0.12), Vector3(0.0, 0.52, 7.35), hazard)
-    hazard_bar.cast_shadow = false
+    hazard_bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
     if stage_number == 3:
         # Mark the opening in the floor and build a visible ladder down to the
@@ -390,7 +390,7 @@ func _create_underground_lab(building: Node3D, concrete: Material, dark_concrete
     # Server racks, specimen storage and a central research bench give the
     # lower room its own readable layout instead of a bare underground box.
     for side in [-1.0, 1.0]:
-        var x := side * 6.3
+        var x: float = float(side) * 6.3
         _add_box(lab, "UndergroundServerRack", Vector3(1.2, 3.4, 1.5), Vector3(x, 0.9, -5.8), dark_concrete)
         _add_box(lab, "ServerStatusScreen", Vector3(0.86, 0.62, 0.08), Vector3(x, 1.3, -5.0), cyan)
     _add_box(lab, "UndergroundResearchBench", Vector3(3.8, 1.1, 1.7), Vector3(0.0, 0.55, -4.8), dark_concrete)
