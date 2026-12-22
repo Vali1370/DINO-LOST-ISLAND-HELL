@@ -293,10 +293,10 @@ func _create_research_facility() -> void:
 
     # A complete, walk-in building: floor, four walls, roof and a clear doorway.
     if stage_number == 3:
-        _add_box(building, "LabFloorWest", Vector3(7.5, 0.36, 16.0), Vector3(-5.25, 0.18, 0.0), concrete)
-        _add_box(building, "LabFloorEast", Vector3(7.5, 0.36, 16.0), Vector3(5.25, 0.18, 0.0), concrete)
-        _add_box(building, "LabFloorRear", Vector3(3.0, 0.36, 6.5), Vector3(0.0, 0.18, -4.75), concrete)
-        _add_box(building, "LabFloorFront", Vector3(3.0, 0.36, 6.5), Vector3(0.0, 0.18, 4.75), concrete)
+        _add_box(building, "LabFloorWest", Vector3(7.2, 0.36, 16.0), Vector3(-5.4, 0.18, 0.0), concrete)
+        _add_box(building, "LabFloorEast", Vector3(7.2, 0.36, 16.0), Vector3(5.4, 0.18, 0.0), concrete)
+        _add_box(building, "LabFloorRear", Vector3(3.6, 0.36, 6.2), Vector3(0.0, 0.18, -4.9), concrete)
+        _add_box(building, "LabFloorFront", Vector3(3.6, 0.36, 6.2), Vector3(0.0, 0.18, 4.9), concrete)
     else:
         _add_box(building, "LabFloor", Vector3(18.0, 0.36, 16.0), Vector3(0.0, 0.18, 0.0), concrete)
 
@@ -404,7 +404,7 @@ func _create_underground_lab(building: Node3D, concrete: Material, dark_concrete
     top_area.name = "UndergroundHatchEntry"
     top_area.collision_layer = 0
     top_area.collision_mask = 1
-    top_area.position = Vector3(0.0, -1.0, 0.0)
+    top_area.position = Vector3(0.0, 0.4, 0.0)
     var top_shape := CollisionShape3D.new()
     var top_box := BoxShape3D.new()
     top_box.size = Vector3(3.2, 2.0, 3.2)
