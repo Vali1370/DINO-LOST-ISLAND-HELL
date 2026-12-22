@@ -669,6 +669,9 @@ func _run_tests() -> void:
     # Place the dinosaur directly under the reticle and verify automatic fire damages it.
     raptor.set_physics_process(false)
     player.global_position = Vector3.ZERO
+    # Flush the player/camera transform after the ladder teleport test before
+    # computing the dinosaur's target position in camera space.
+    await physics_frame
     var test_camera := player.get_node("Head/Camera3D") as Camera3D
     var test_forward := -test_camera.global_transform.basis.z.normalized()
     # Put the dinosaur directly in front of the actual camera, not at a
