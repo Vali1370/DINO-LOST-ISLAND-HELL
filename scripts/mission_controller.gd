@@ -24,6 +24,8 @@ func _setup_mission() -> void:
     hud = get_tree().get_first_node_in_group("hud")
     _spawn_stage_dinosaurs()
     _create_stage_landmarks()
+    if stage_number == 3:
+        _cut_ground_opening()
     _create_keycard()
     _create_exit_gate()
     _create_research_facility()
@@ -145,46 +147,98 @@ func _create_keycard() -> void:
     var pickup := Area3D.new()
     pickup.name = "MissionArtifact"
     var artifact_positions := [
-        Vector3(20.0, 0.9, -42.0), Vector3(27.0, 0.9, -35.0),
+        Vector3(14.0, 1.05, -44.0), Vector3(27.0, 0.9, -35.0),
         Vector3(0.0, 0.9, -20.0), Vector3(27.0, 0.9, -25.0),
-        Vector3(27.0, 0.9, -15.0), Vector3(-18.0, 0.9, -46.0)
+        Vector3(34.0, 0.9, -11.0), Vector3(-18.0, 0.9, -46.0)
     ]
     pickup.position = artifact_positions[clampi(stage_number - 1, 0, 5)]
     pickup.collision_layer = 0
     pickup.collision_mask = 1
     var shape := CollisionShape3D.new()
     var sphere := SphereShape3D.new()
-    sphere.radius = 1.25
+    sphere.radius = 1.55 if stage_number == 1 else 1.25
     shape.shape = sphere
     pickup.add_child(shape)
-    var card := MeshInstance3D.new()
-    var mesh := BoxMesh.new()
-    mesh.size = Vector3(0.42, 0.06, 0.28)
-    card.mesh = mesh
+
+    var visual := Node3D.new()
+    visual.name = "ArtifactVisual"
+    pickup.add_child(visual)
     var artifact_colors := [
-        Color(0.12, 0.72, 0.82), Color(0.22, 0.85, 0.35),
+        Color(0.12, 0.72, 0.92), Color(0.22, 0.85, 0.35),
         Color(0.78, 0.24, 0.12), Color(0.15, 0.62, 0.78),
         Color(0.92, 0.55, 0.12), Color(0.82, 0.12, 0.28)
     ]
-    card.material_override = _make_material(artifact_colors[clampi(stage_number - 1, 0, 5)], 0.55, 0.25, true)
+    var artifact_material := _make_material(artifact_colors[clampi(stage_number - 1, 0, 5)], 0.55, 0.25, true)
+
+    if stage_number == 1:
+        # The field radio module is a readable 3D prop beside the wreck,
+        # not a tiny card hidden inside the transport body.
+        var radio_body := MeshInstance3D.new()
+        radio_body.name = "FieldRadioModule"
+        var radio_mesh := BoxMesh.new()
+        radio_mesh.size = Vector3(0.82, 0.42, 0.58)
+        radio_body.mesh = radio_mesh
+        radio_body.material_override = _make_material(Color(0.075, 0.12, 0.14), 0.78, 0.28)
+        visual.add_child(radio_body)
+
+        var radio_top := MeshInstance3D.new()
+        radio_top.name = "RadioDisplay"
+        var display_mesh := BoxMesh.new()
+        display_mesh.size = Vector3(0.48, 0.06, 0.32)
+        radio_top.mesh = display_mesh
+        radio_top.position = Vector3(0.0, 0.24, 0.0)
+        radio_top.material_override = artifact_material
+        visual.add_child(radio_top)
+
+        var antenna := MeshInstance3D.new()
+        antenna.name = "RadioAntenna"
+        var antenna_mesh := CylinderMesh.new()
+        antenna_mesh.top_radius = 0.025
+        antenna_mesh.bottom_radius = 0.045
+        antenna_mesh.height = 0.9
+        antenna.mesh = antenna_mesh
+        antenna.position = Vector3(0.29, 0.62, -0.18)
+        antenna.rotation_degrees.z = -8.0
+        antenna.material_override = _make_material(Color(0.64, 0.72, 0.74), 0.82, 0.25)
+        visual.add_child(antenna)
+
+        for led_index in range(3):
+            var led := MeshInstance3D.new()
+            var led_mesh := SphereMesh.new()
+            led_mesh.radius = 0.055
+            led_mesh.height = 0.11
+            led.mesh = led_mesh
+            led.position = Vector3(-0.2 + float(led_index) * 0.2, 0.27, 0.18)
+            led.material_override = artifact_material
+            visual.add_child(led)
+    else:
+        var card := MeshInstance3D.new()
+        card.name = "MissionDataCard"
+        var mesh := BoxMesh.new()
+        mesh.size = Vector3(0.58, 0.09, 0.38)
+        card.mesh = mesh
+        card.material_override = artifact_material
+        visual.add_child(card)
+
     var artifact_label := Label3D.new()
     artifact_label.text = CampaignStory.artifact_name(stage_number)
-    artifact_label.font_size = 24
-    artifact_label.pixel_size = 0.004
-    artifact_label.position = Vector3(0.0, 0.32, 0.0)
-    card.add_child(artifact_label)
-    card.rotation_degrees = Vector3(18, 0, 12)
-    pickup.add_child(card)
+    artifact_label.font_size = 26 if stage_number == 1 else 24
+    artifact_label.pixel_size = 0.005
+    artifact_label.position = Vector3(0.0, 0.82 if stage_number == 1 else 0.42, 0.0)
+    artifact_label.modulate = Color(0.9, 0.96, 1.0)
+    visual.add_child(artifact_label)
+
     var beacon := OmniLight3D.new()
-    beacon.light_color = Color(0.08, 0.8, 1.0)
-    beacon.light_energy = 1.1
-    beacon.omni_range = 4.5
-    beacon.position.y = 0.4
+    beacon.light_color = Color(0.08, 0.78, 1.0)
+    beacon.light_energy = 1.7 if stage_number == 1 else 1.1
+    beacon.omni_range = 6.0 if stage_number == 1 else 4.5
+    beacon.position.y = 0.55
     pickup.add_child(beacon)
     add_child(pickup)
+
     var hover := create_tween().set_loops()
-    hover.tween_property(card, "position:y", 0.22, 0.75).set_trans(Tween.TRANS_SINE)
-    hover.tween_property(card, "position:y", -0.05, 0.75).set_trans(Tween.TRANS_SINE)
+    hover.tween_property(visual, "position:y", 0.22, 0.75).set_trans(Tween.TRANS_SINE)
+    hover.tween_property(visual, "position:y", -0.05, 0.75).set_trans(Tween.TRANS_SINE)
     pickup.body_entered.connect(_on_keycard_body_entered)
 
 func _create_exit_gate() -> void:
@@ -230,33 +284,290 @@ func _create_research_facility() -> void:
     building.name = "AbandonedResearchFacility"
     building.position = Vector3(0.0, 0.0, -29.0)
     add_child(building)
-    var concrete := _make_material(Color(0.22, 0.25, 0.23), 0.12, 0.92)
-    var dark_concrete := _make_material(Color(0.075, 0.09, 0.085), 0.18, 0.8)
-    var glass := _make_material(Color(0.035, 0.14, 0.16, 0.9), 0.72, 0.2, true)
-    var hazard := _make_material(Color(0.82, 0.48, 0.08), 0.35, 0.55)
-    _add_box(building, "MainLeftWall", Vector3(5.2, 5.4, 0.8), Vector3(-5.4, 2.7, 0.0), concrete)
-    _add_box(building, "MainRightWall", Vector3(5.2, 5.4, 0.8), Vector3(5.4, 2.7, 0.0), concrete)
-    _add_box(building, "EntranceLintel", Vector3(5.6, 1.1, 0.9), Vector3(0.0, 5.05, 0.0), concrete)
-    _add_box(building, "Roof", Vector3(12.0, 0.55, 9.0), Vector3(0.0, 5.65, 3.8), dark_concrete)
-    _add_box(building, "LeftSideWall", Vector3(0.8, 5.4, 8.0), Vector3(-11.4, 2.7, 3.6), dark_concrete)
-    _add_box(building, "RightSideWall", Vector3(0.8, 5.4, 8.0), Vector3(11.4, 2.7, 3.6), dark_concrete)
-    _add_box(building, "EntranceGlassLeft", Vector3(2.0, 2.8, 0.12), Vector3(-2.9, 2.5, -0.43), glass)
-    _add_box(building, "EntranceGlassRight", Vector3(2.0, 2.8, 0.12), Vector3(2.9, 2.5, -0.43), glass)
-    _add_box(building, "HazardStripe", Vector3(3.7, 0.18, 0.08), Vector3(0.0, 1.0, -0.5), hazard)
-    _add_box(building, "FacilitySign", Vector3(4.0, 0.72, 0.12), Vector3(0.0, 4.35, -0.53), dark_concrete)
+
+    var concrete := _make_material(Color(0.24, 0.28, 0.29), 0.18, 0.86)
+    var dark_concrete := _make_material(Color(0.055, 0.075, 0.085), 0.32, 0.72)
+    var glass := _make_material(Color(0.035, 0.22, 0.30, 0.88), 0.72, 0.18, true)
+    var cyan := _make_material(Color(0.06, 0.68, 0.92), 0.3, 0.28, true)
+    var hazard := _make_material(Color(0.95, 0.42, 0.055), 0.38, 0.46, true)
+
+    # A complete, walk-in building: floor, four walls, roof and a clear doorway.
+    if stage_number == 3:
+        _add_box(building, "LabFloorWest", Vector3(7.5, 0.36, 16.0), Vector3(-5.25, 0.18, 0.0), concrete)
+        _add_box(building, "LabFloorEast", Vector3(7.5, 0.36, 16.0), Vector3(5.25, 0.18, 0.0), concrete)
+        _add_box(building, "LabFloorRear", Vector3(3.0, 0.36, 6.5), Vector3(0.0, 0.18, -4.75), concrete)
+        _add_box(building, "LabFloorFront", Vector3(3.0, 0.36, 6.5), Vector3(0.0, 0.18, 4.75), concrete)
+    else:
+        _add_box(building, "LabFloor", Vector3(18.0, 0.36, 16.0), Vector3(0.0, 0.18, 0.0), concrete)
+
+    _add_box(building, "LabRearWall", Vector3(18.0, 6.2, 0.7), Vector3(0.0, 3.1, -8.0), concrete)
+    _add_box(building, "LabWestWall", Vector3(0.7, 6.2, 16.0), Vector3(-9.0, 3.1, 0.0), concrete)
+    _add_box(building, "LabEastWall", Vector3(0.7, 6.2, 16.0), Vector3(9.0, 3.1, 0.0), concrete)
+    _add_box(building, "LabFrontWallLeft", Vector3(5.5, 6.2, 0.7), Vector3(-6.25, 3.1, 8.0), concrete)
+    _add_box(building, "LabFrontWallRight", Vector3(5.5, 6.2, 0.7), Vector3(6.25, 3.1, 8.0), concrete)
+    _add_box(building, "LabEntranceLintel", Vector3(7.2, 0.9, 0.8), Vector3(0.0, 5.85, 8.0), dark_concrete)
+    _add_box(building, "LabRoof", Vector3(18.6, 0.5, 16.6), Vector3(0.0, 6.45, 0.0), dark_concrete)
+
+    # Sliding glass panels leave a wide central passage open.
+    _add_box(building, "EntranceGlassLeft", Vector3(0.16, 3.0, 0.42), Vector3(-1.85, 1.95, 8.0), glass)
+    _add_box(building, "EntranceGlassRight", Vector3(0.16, 3.0, 0.42), Vector3(1.85, 1.95, 8.0), glass)
+    _add_box(building, "WestWindow", Vector3(0.14, 2.35, 4.5), Vector3(-8.62, 4.1, -1.2), glass)
+    _add_box(building, "EastWindow", Vector3(0.14, 2.35, 4.5), Vector3(8.62, 4.1, -1.2), glass)
+    _add_box(building, "FacilitySign", Vector3(8.0, 0.72, 0.16), Vector3(0.0, 5.1, 8.42), dark_concrete)
+
     var sign_label := Label3D.new()
-    sign_label.text = "GENETICS RESEARCH  /  SECTOR 04"
-    sign_label.font_size = 30
+    sign_label.text = "ABANDONED GENETICS LAB  /  SECTOR 04"
+    sign_label.font_size = 27
     sign_label.pixel_size = 0.008
-    sign_label.position = Vector3(0.0, 4.35, -0.62)
-    sign_label.modulate = Color(0.72, 0.84, 0.75)
+    sign_label.position = Vector3(0.0, 5.1, 8.54)
+    sign_label.modulate = Color(0.68, 0.9, 0.96)
     building.add_child(sign_label)
+
+    # Interior laboratory furniture, server racks and illuminated specimen stations.
+    for side in [-1.0, 1.0]:
+        var x := side * 5.6
+        _add_box(building, "LabBench", Vector3(2.6, 0.28, 1.2), Vector3(x, 1.05, -2.7), dark_concrete)
+        _add_box(building, "LabCabinet", Vector3(1.9, 1.65, 0.85), Vector3(x, 0.95, -5.3), concrete)
+        _add_box(building, "LabMonitor", Vector3(1.1, 0.72, 0.12), Vector3(x, 2.0, -2.85), glass)
+        _add_box(building, "LabMonitorGlow", Vector3(0.72, 0.38, 0.05), Vector3(x, 2.02, -2.77), cyan)
+
+    _add_box(building, "CentralResearchTable", Vector3(2.5, 0.95, 3.1), Vector3(0.0, 0.65, -4.2), dark_concrete)
+    _add_box(building, "SpecimenContainmentPodA", Vector3(1.15, 3.4, 1.15), Vector3(-3.5, 1.9, 2.6), glass)
+    _add_box(building, "SpecimenContainmentPodB", Vector3(1.15, 3.4, 1.15), Vector3(3.5, 1.9, 2.6), glass)
+
+    var hazard_bar := _add_box(building, "EntranceHazardStripe", Vector3(5.6, 0.13, 0.12), Vector3(0.0, 0.52, 7.35), hazard)
+    hazard_bar.cast_shadow = false
+
+    if stage_number == 3:
+        # Mark the opening in the floor and build a visible ladder down to the
+        # lower research chamber. The terrain is cut to the same footprint.
+        var hatch_material := _make_material(Color(0.86, 0.47, 0.08), 0.72, 0.3, true)
+        _add_box(building, "HatchFrameNorth", Vector3(3.9, 0.18, 0.18), Vector3(0.0, 0.48, -1.82), hatch_material)
+        _add_box(building, "HatchFrameSouth", Vector3(3.9, 0.18, 0.18), Vector3(0.0, 0.48, 1.82), hatch_material)
+        _add_box(building, "HatchFrameWest", Vector3(0.18, 0.18, 3.5), Vector3(-1.82, 0.48, 0.0), hatch_material)
+        _add_box(building, "HatchFrameEast", Vector3(0.18, 0.18, 3.5), Vector3(1.82, 0.48, 0.0), hatch_material)
+        var hatch_label := Label3D.new()
+        hatch_label.text = "UNDERGROUND ACCESS  /  LADDER"
+        hatch_label.font_size = 20
+        hatch_label.pixel_size = 0.006
+        hatch_label.position = Vector3(0.0, 0.7, 2.35)
+        hatch_label.modulate = Color(1.0, 0.72, 0.32)
+        building.add_child(hatch_label)
+        _create_underground_lab(building, concrete, dark_concrete, glass, cyan, hazard)
+
     var light := OmniLight3D.new()
-    light.light_color = Color(0.38, 0.72, 0.65)
-    light.light_energy = 2.0
-    light.omni_range = 10.0
-    light.position = Vector3(0.0, 4.5, -1.2)
+    light.light_color = Color(0.32, 0.72, 1.0)
+    light.light_energy = 2.1
+    light.omni_range = 16.0
+    light.position = Vector3(0.0, 5.6, 0.0)
     building.add_child(light)
+
+
+func _create_underground_lab(building: Node3D, concrete: Material, dark_concrete: Material, glass: Material, cyan: Material, hazard: Material) -> void:
+    var lab := Node3D.new()
+    lab.name = "UndergroundLab"
+    lab.position = Vector3(0.0, -8.0, 0.0)
+    building.add_child(lab)
+
+    _add_box(lab, "UndergroundFloor", Vector3(18.0, 0.35, 18.0), Vector3(0.0, -0.82, 0.0), dark_concrete)
+    _add_box(lab, "UndergroundWestWall", Vector3(0.55, 8.5, 18.0), Vector3(-9.0, 3.45, 0.0), concrete)
+    _add_box(lab, "UndergroundEastWall", Vector3(0.55, 8.5, 18.0), Vector3(9.0, 3.45, 0.0), concrete)
+    _add_box(lab, "UndergroundRearWall", Vector3(18.0, 8.5, 0.55), Vector3(0.0, 3.45, -9.0), concrete)
+    _add_box(lab, "UndergroundFrontWall", Vector3(18.0, 8.5, 0.55), Vector3(0.0, 3.45, 9.0), concrete)
+
+    # The ladder is rendered from the open hatch to the basement floor.
+    _add_visual_box(building, "LadderRailLeft", Vector3(0.14, 8.25, 0.14), Vector3(-0.68, -4.0, 0.0), hazard)
+    _add_visual_box(building, "LadderRailRight", Vector3(0.14, 8.25, 0.14), Vector3(0.68, -4.0, 0.0), hazard)
+    for rung_index in range(13):
+        var rung_y := -0.28 - float(rung_index) * 0.62
+        _add_visual_box(building, "LadderRung_%02d" % rung_index, Vector3(1.22, 0.12, 0.14), Vector3(0.0, rung_y, 0.0), hazard)
+
+    # Server racks, specimen storage and a central research bench give the
+    # lower room its own readable layout instead of a bare underground box.
+    for side in [-1.0, 1.0]:
+        var x := side * 6.3
+        _add_box(lab, "UndergroundServerRack", Vector3(1.2, 3.4, 1.5), Vector3(x, 0.9, -5.8), dark_concrete)
+        _add_box(lab, "ServerStatusScreen", Vector3(0.86, 0.62, 0.08), Vector3(x, 1.3, -5.0), cyan)
+    _add_box(lab, "UndergroundResearchBench", Vector3(3.8, 1.1, 1.7), Vector3(0.0, 0.55, -4.8), dark_concrete)
+    _add_box(lab, "ContainmentTankA", Vector3(1.5, 3.8, 1.5), Vector3(-4.4, 1.0, 5.4), glass)
+    _add_box(lab, "ContainmentTankB", Vector3(1.5, 3.8, 1.5), Vector3(4.4, 1.0, 5.4), glass)
+    _add_box(lab, "HazardWarningPanel", Vector3(4.6, 0.72, 0.16), Vector3(0.0, 4.0, -8.68), hazard)
+
+    var room_light := OmniLight3D.new()
+    room_light.light_color = Color(0.12, 0.64, 1.0)
+    room_light.light_energy = 2.7
+    room_light.omni_range = 18.0
+    room_light.position = Vector3(0.0, 4.4, 0.0)
+    lab.add_child(room_light)
+
+    var top_area := Area3D.new()
+    top_area.name = "UndergroundHatchEntry"
+    top_area.collision_layer = 0
+    top_area.collision_mask = 1
+    top_area.position = Vector3(0.0, -1.0, 0.0)
+    var top_shape := CollisionShape3D.new()
+    var top_box := BoxShape3D.new()
+    top_box.size = Vector3(3.2, 2.0, 3.2)
+    top_shape.shape = top_box
+    top_area.add_child(top_shape)
+    building.add_child(top_area)
+    top_area.body_entered.connect(_on_lab_hatch_body_entered)
+
+    var bottom_area := Area3D.new()
+    bottom_area.name = "UndergroundLadderExit"
+    bottom_area.collision_layer = 0
+    bottom_area.collision_mask = 1
+    bottom_area.position = Vector3(0.0, -7.75, 0.0)
+    var bottom_shape := CollisionShape3D.new()
+    var bottom_box := BoxShape3D.new()
+    bottom_box.size = Vector3(2.8, 2.0, 2.8)
+    bottom_shape.shape = bottom_box
+    bottom_area.add_child(bottom_shape)
+    building.add_child(bottom_area)
+    bottom_area.body_entered.connect(_on_lab_ladder_exit_body_entered)
+
+
+func _add_visual_box(parent: Node3D, node_name: String, dimensions: Vector3, local_position: Vector3, material: Material) -> MeshInstance3D:
+    var instance := MeshInstance3D.new()
+    instance.name = node_name
+    var mesh := BoxMesh.new()
+    mesh.size = dimensions
+    instance.mesh = mesh
+    instance.position = local_position
+    instance.material_override = material
+    parent.add_child(instance)
+    return instance
+
+
+func _on_lab_hatch_body_entered(body: Node3D) -> void:
+    if not body.is_in_group("player"):
+        return
+    body.global_position = Vector3(-3.8, -8.45, -29.0)
+    body.set("velocity", Vector3.ZERO)
+    if is_instance_valid(hud) and hud.has_method("show_message"):
+        hud.show_message(GameSettings.localized("YOU DESCENDED TO THE LOWER LAB. FOLLOW THE LADDER TO RETURN.", "وارد آزمایشگاه زیرزمینی شدید؛ برای بازگشت به نردبان نزدیک شوید."))
+
+
+func _on_lab_ladder_exit_body_entered(body: Node3D) -> void:
+    if not body.is_in_group("player"):
+        return
+    body.global_position = Vector3(0.0, 0.15, -29.0)
+    body.set("velocity", Vector3.ZERO)
+    if is_instance_valid(hud) and hud.has_method("show_message"):
+        hud.show_message(GameSettings.localized("CLIMBED BACK TO THE MAIN LAB.", "از نردبان بالا آمدید و به آزمایشگاه اصلی برگشتید."))
+
+
+func _add_ground_section(parent: Node3D, node_name: String, size: Vector2, center: Vector2, factor: float, surface_material: Material) -> void:
+    var mesh_instance := MeshInstance3D.new()
+    mesh_instance.name = node_name
+    var plane := PlaneMesh.new()
+    plane.size = Vector2(size.x / factor, size.y / factor)
+    mesh_instance.mesh = plane
+    mesh_instance.position = Vector3(center.x, -0.1, center.y)
+    mesh_instance.scale = Vector3(factor, 1.0, factor)
+    mesh_instance.material_override = surface_material
+    parent.add_child(mesh_instance)
+
+    var body := StaticBody3D.new()
+    body.name = node_name + "Collider"
+    body.position = Vector3(center.x, -0.1, center.y)
+    var collision := CollisionShape3D.new()
+    var box := BoxShape3D.new()
+    box.size = Vector3(size.x, 0.2, size.y)
+    collision.shape = box
+    body.add_child(collision)
+    parent.add_child(body)
+
+
+func _cut_ground_opening() -> void:
+    var ground_mesh := get_node_or_null("Ground/MeshInstance3D") as MeshInstance3D
+    var ground_collision := get_node_or_null("Ground/CollisionShape3D") as CollisionShape3D
+    if not is_instance_valid(ground_mesh) or not is_instance_valid(ground_collision):
+        push_error("The laboratory hatch could not cut the terrain: ground mesh/collider missing.")
+        return
+    var factor := maxf(ground_mesh.scale.x, 0.01)
+    var half_extent := 60.0 * factor
+    var half_opening := 1.8
+    var opening_center_z := -29.0
+    var surface_material := ground_mesh.material_override
+    ground_mesh.visible = false
+    ground_collision.disabled = true
+
+    var sections := Node3D.new()
+    sections.name = "GroundAroundUndergroundHatch"
+    add_child(sections)
+    var side_width := half_extent - half_opening
+    _add_ground_section(sections, "GroundWestOfHatch", Vector2(side_width, half_extent * 2.0), Vector2(-(half_extent + half_opening) * 0.5, 0.0), factor, surface_material)
+    _add_ground_section(sections, "GroundEastOfHatch", Vector2(side_width, half_extent * 2.0), Vector2((half_extent + half_opening) * 0.5, 0.0), factor, surface_material)
+    var rear_depth := half_extent + opening_center_z - half_opening
+    var front_depth := half_extent - opening_center_z - half_opening
+    _add_ground_section(sections, "GroundNorthOfHatch", Vector2(half_opening * 2.0, rear_depth), Vector2(0.0, (-half_extent + opening_center_z - half_opening) * 0.5), factor, surface_material)
+    _add_ground_section(sections, "GroundSouthOfHatch", Vector2(half_opening * 2.0, front_depth), Vector2(0.0, (opening_center_z + half_opening + half_extent) * 0.5), factor, surface_material)
+
+func _on_lab_hatch_body_entered(body: Node3D) -> void:
+    if not body.is_in_group("player"):
+        return
+    body.global_position = Vector3(-3.8, -8.45, -29.0)
+    body.set("velocity", Vector3.ZERO)
+    if is_instance_valid(hud) and hud.has_method("show_message"):
+        hud.show_message(GameSettings.localized("YOU DESCENDED TO THE LOWER LAB. FOLLOW THE LADDER TO RETURN.", "وارد آزمایشگاه زیرزمینی شدید؛ برای بازگشت به نردبان نزدیک شوید."))
+
+
+func _on_lab_ladder_exit_body_entered(body: Node3D) -> void:
+    if not body.is_in_group("player"):
+        return
+    body.global_position = Vector3(0.0, 0.15, -29.0)
+    body.set("velocity", Vector3.ZERO)
+    if is_instance_valid(hud) and hud.has_method("show_message"):
+        hud.show_message(GameSettings.localized("CLIMBED BACK TO THE MAIN LAB.", "از نردبان بالا آمدید و به آزمایشگاه اصلی برگشتید."))
+
+
+func _add_ground_section(parent: Node3D, node_name: String, size: Vector2, center: Vector2, factor: float, surface_material: Material) -> void:
+    var mesh_instance := MeshInstance3D.new()
+    mesh_instance.name = node_name
+    var plane := PlaneMesh.new()
+    plane.size = Vector2(size.x / factor, size.y / factor)
+    mesh_instance.mesh = plane
+    mesh_instance.position = Vector3(center.x, -0.1, center.y)
+    mesh_instance.scale = Vector3(factor, 1.0, factor)
+    mesh_instance.material_override = surface_material
+    parent.add_child(mesh_instance)
+
+    var body := StaticBody3D.new()
+    body.name = node_name + "Collider"
+    body.position = Vector3(center.x, -0.1, center.y)
+    var collision := CollisionShape3D.new()
+    var box := BoxShape3D.new()
+    box.size = Vector3(size.x, 0.2, size.y)
+    collision.shape = box
+    body.add_child(collision)
+    parent.add_child(body)
+
+
+func _cut_ground_opening() -> void:
+    var ground_mesh := get_node_or_null("Ground/MeshInstance3D") as MeshInstance3D
+    var ground_collision := get_node_or_null("Ground/CollisionShape3D") as CollisionShape3D
+    if not is_instance_valid(ground_mesh) or not is_instance_valid(ground_collision):
+        push_error("The laboratory hatch could not cut the terrain: ground mesh/collider missing.")
+        return
+    var factor := maxf(ground_mesh.scale.x, 0.01)
+    var half_extent := 60.0 * factor
+    var half_opening := 1.8
+    var opening_center_z := -29.0
+    var surface_material := ground_mesh.material_override
+    ground_mesh.visible = false
+    ground_collision.disabled = true
+
+    var sections := Node3D.new()
+    sections.name = "GroundAroundUndergroundHatch"
+    add_child(sections)
+    var side_width := half_extent - half_opening
+    _add_ground_section(sections, "GroundWestOfHatch", Vector2(side_width, half_extent * 2.0), Vector2(-(half_extent + half_opening) * 0.5, 0.0), factor, surface_material)
+    _add_ground_section(sections, "GroundEastOfHatch", Vector2(side_width, half_extent * 2.0), Vector2((half_extent + half_opening) * 0.5, 0.0), factor, surface_material)
+    var rear_depth := half_extent + opening_center_z - half_opening
+    var front_depth := half_extent - opening_center_z - half_opening
+    _add_ground_section(sections, "GroundNorthOfHatch", Vector2(half_opening * 2.0, rear_depth), Vector2(0.0, (-half_extent + opening_center_z - half_opening) * 0.5), factor, surface_material)
+    _add_ground_section(sections, "GroundSouthOfHatch", Vector2(half_opening * 2.0, front_depth), Vector2(0.0, (opening_center_z + half_opening + half_extent) * 0.5), factor, surface_material)
 
 func _create_perimeter_fence() -> void:
     var fence_material := _make_material(Color(0.12, 0.16, 0.15), 0.82, 0.42)
