@@ -293,12 +293,12 @@ func _create_research_facility() -> void:
 
     # A complete, walk-in building: floor, four walls, roof and a clear doorway.
     if stage_number == 3:
-        _add_box(building, "LabFloorWest", Vector3(7.2, 0.36, 16.0), Vector3(-5.4, 0.18, 0.0), concrete)
-        _add_box(building, "LabFloorEast", Vector3(7.2, 0.36, 16.0), Vector3(5.4, 0.18, 0.0), concrete)
-        _add_box(building, "LabFloorRear", Vector3(3.6, 0.36, 6.2), Vector3(0.0, 0.18, -4.9), concrete)
-        _add_box(building, "LabFloorFront", Vector3(3.6, 0.36, 6.2), Vector3(0.0, 0.18, 4.9), concrete)
+        _add_box(building, "LabFloorWest", Vector3(7.2, 0.12, 16.0), Vector3(-5.4, -0.04, 0.0), concrete)
+        _add_box(building, "LabFloorEast", Vector3(7.2, 0.12, 16.0), Vector3(5.4, -0.04, 0.0), concrete)
+        _add_box(building, "LabFloorRear", Vector3(3.6, 0.12, 6.2), Vector3(0.0, -0.04, -4.9), concrete)
+        _add_box(building, "LabFloorFront", Vector3(3.6, 0.12, 6.2), Vector3(0.0, -0.04, 4.9), concrete)
     else:
-        _add_box(building, "LabFloor", Vector3(18.0, 0.36, 16.0), Vector3(0.0, 0.18, 0.0), concrete)
+        _add_box(building, "LabFloor", Vector3(18.0, 0.12, 16.0), Vector3(0.0, -0.04, 0.0), concrete)
 
     _add_box(building, "LabRearWall", Vector3(18.0, 6.2, 0.7), Vector3(0.0, 3.1, -8.0), concrete)
     _add_box(building, "LabWestWall", Vector3(0.7, 6.2, 16.0), Vector3(-9.0, 3.1, 0.0), concrete)
@@ -442,6 +442,13 @@ func _add_visual_box(parent: Node3D, node_name: String, dimensions: Vector3, loc
 func _on_lab_hatch_body_entered(body: Node3D) -> void:
     if not body.is_in_group("player"):
         return
+    # Defer the teleport until the physics query has finished processing.
+    call_deferred("_move_player_to_underground_lab", body)
+
+
+func _move_player_to_underground_lab(body: Node3D) -> void:
+    if not is_instance_valid(body):
+        return
     body.global_position = Vector3(-3.8, -8.45, -29.0)
     body.set("velocity", Vector3.ZERO)
     if is_instance_valid(hud) and hud.has_method("show_message"):
@@ -451,7 +458,15 @@ func _on_lab_hatch_body_entered(body: Node3D) -> void:
 func _on_lab_ladder_exit_body_entered(body: Node3D) -> void:
     if not body.is_in_group("player"):
         return
-    body.global_position = Vector3(0.0, 0.15, -29.0)
+    call_deferred("_move_player_to_main_lab", body)
+
+
+func _move_player_to_main_lab(body: Node3D) -> void:
+    if not is_instance_valid(body):
+        return
+    # Place the player just outside the hatch trigger to prevent an instant
+    # bounce back down into the basement.
+    body.global_position = Vector3(3.8, 0.15, -29.0)
     body.set("velocity", Vector3.ZERO)
     if is_instance_valid(hud) and hud.has_method("show_message"):
         hud.show_message(GameSettings.localized("CLIMBED BACK TO THE MAIN LAB.", "از نردبان بالا آمدید و به آزمایشگاه اصلی برگشتید."))
