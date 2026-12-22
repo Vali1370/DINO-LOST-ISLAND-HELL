@@ -13,6 +13,7 @@ var message_label: Label
 var player: Node
 var stage_label: Label
 var next_stage_button: Button
+var restart_button: Button
 var menu_button: Button
 var _victory_shown: bool = false
 var briefing_overlay: ColorRect
@@ -177,6 +178,17 @@ func _build_hud() -> void:
     next_stage_button.visible = false
     next_stage_button.pressed.connect(_on_next_stage_pressed)
     game_over_panel.add_child(next_stage_button)
+
+    restart_button = Button.new()
+    restart_button.name = "RestartMissionButton"
+    restart_button.text = GameSettings.localized("RESTART MISSION", "شروع دوبارهٔ مأموریت")
+    restart_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+    restart_button.position = Vector2(-125, 105)
+    restart_button.size = Vector2(250, 54)
+    restart_button.add_theme_font_size_override("font_size", 20)
+    restart_button.visible = false
+    restart_button.pressed.connect(_on_restart_pressed)
+    game_over_panel.add_child(restart_button)
 
     menu_button = Button.new()
     menu_button.text = GameSettings.text("menu")
@@ -370,9 +382,20 @@ func show_victory() -> void:
     game_over_label.add_theme_color_override("font_color", Color(0.65, 0.88, 0.55))
     next_stage_button.disabled = false
     next_stage_button.visible = true
+    restart_button.visible = false
     menu_button.visible = true
     crosshair.visible = false
     game_over_panel.move_to_front()
+
+func _on_restart_pressed() -> void:
+    if not is_instance_valid(restart_button) or restart_button.disabled:
+        return
+    restart_button.disabled = true
+    var error := get_tree().reload_current_scene()
+    if error != OK:
+        restart_button.disabled = false
+        push_error("Could not restart the current mission (error %d)." % error)
+
 
 func _on_next_stage_pressed() -> void:
     if not _victory_shown or not is_instance_valid(next_stage_button) or next_stage_button.disabled:
@@ -388,8 +411,22 @@ func _on_return_menu_pressed() -> void:
     StageProgress.return_to_menu()
 
 func _on_player_died() -> void:
+    if _victory_shown:
+        return
+    game_over_label.text = GameSettings.localized(
+        "YOU DIED\\n\\nThe island claimed another victim. Restart the mission to try again.",
+        "شما کشته شدید\\n\\nجزیره قربانی دیگری گرفت. مأموریت را دوباره آغاز کنید."
+    )
+    game_over_label.add_theme_color_override("font_color", Color(0.92, 0.16, 0.10))
+    next_stage_button.visible = false
+    restart_button.text = GameSettings.localized("RESTART MISSION", "شروع دوبارهٔ مأموریت")
+    restart_button.disabled = false
+    restart_button.visible = true
+    menu_button.visible = true
     game_over_panel.visible = true
     crosshair.visible = false
+    game_over_panel.move_to_front()
+    Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _on_aim_target_changed(targeted: bool) -> void:
     if not is_instance_valid(crosshair):
