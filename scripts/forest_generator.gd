@@ -158,6 +158,8 @@ func _create_forest() -> void:
         var point := Vector2(_rng.randf_range(-area_radius, area_radius), _rng.randf_range(-area_radius, area_radius))
         if absf(point.x) < 4.5 and point.y > -22.0 and point.y < 14.0:
             continue
+        if _is_landmark_clear_zone(point):
+            continue
         var understory_origin := Vector3(point.x, 0.0, point.y)
         if index < 24 and _spawn_imported_model(_imported_understory_paths[index % _imported_understory_paths.size()], understory_origin, 0.65, 1.15):
             continue
@@ -170,7 +172,11 @@ func _create_forest() -> void:
         mesh.height = mesh.radius * 1.25
         bush.mesh = mesh
         bush.material_override = bush_mat
-        bush.position = Vector3(_rng.randf_range(-area_radius, area_radius), mesh.radius * 0.36, _rng.randf_range(-area_radius, area_radius))
+        var bush_point := Vector2(_rng.randf_range(-area_radius, area_radius), _rng.randf_range(-area_radius, area_radius))
+        if _is_landmark_clear_zone(bush_point):
+            bush.queue_free()
+            continue
+        bush.position = Vector3(bush_point.x, mesh.radius * 0.36, bush_point.y)
         bush.scale = Vector3(_rng.randf_range(0.8, 1.6), _rng.randf_range(0.45, 0.8), _rng.randf_range(0.8, 1.5))
         add_child(bush)
 
@@ -181,7 +187,11 @@ func _create_forest() -> void:
         mesh.height = mesh.radius * _rng.randf_range(0.7, 1.25)
         rock.mesh = mesh
         rock.material_override = rock_mat
-        rock.position = Vector3(_rng.randf_range(-area_radius, area_radius), mesh.radius * 0.28, _rng.randf_range(-area_radius, area_radius))
+        var rock_point := Vector2(_rng.randf_range(-area_radius, area_radius), _rng.randf_range(-area_radius, area_radius))
+        if _is_landmark_clear_zone(rock_point):
+            rock.queue_free()
+            continue
+        rock.position = Vector3(rock_point.x, mesh.radius * 0.28, rock_point.y)
         rock.scale = Vector3(_rng.randf_range(0.8, 1.7), _rng.randf_range(0.35, 0.7), _rng.randf_range(0.8, 1.5))
         add_child(rock)
         var rock_body := StaticBody3D.new()
@@ -273,6 +283,8 @@ func _find_tree_position() -> Vector2:
         if point.length() < 9.0:
             continue
         if absf(point.x) < 5.5 and point.y > -23.0 and point.y < 15.0:
+            continue
+        if _is_landmark_clear_zone(point):
             continue
         var valid := true
         for other in _tree_positions:
@@ -395,6 +407,23 @@ func _make_fallen_log(bark: Material, moss: Material) -> void:
     add_child(moss_cap)
 
 
+func _is_landmark_clear_zone(point: Vector2) -> bool:
+    var stage_value := 1
+    if get_parent() != null:
+        var value: Variant = get_parent().get("stage_number")
+        if value != null:
+            stage_value = int(value)
+    if stage_value == 1:
+        # Keep the field-radio pickup and ranger relay approach unobstructed.
+        if point.distance_to(Vector2(14.0, -44.0)) < 8.5:
+            return true
+        if point.distance_to(Vector2(-23.0, -37.0)) < 12.5:
+            return true
+    if stage_value == 3 and point.distance_to(Vector2(0.0, -29.0)) < 13.0:
+        return true
+    return false
+
+
 # A continuous ocean surrounds every campaign sector, making the playable land
 # read as an island instead of an endless flat test plane.
 func _create_surrounding_ocean() -> void:
@@ -411,8 +440,8 @@ func _create_surrounding_ocean() -> void:
     water_shader.code = """
 shader_type spatial;
 render_mode cull_disabled;
-uniform vec3 deep_color : source_color = vec3(0.012, 0.105, 0.16);
-uniform vec3 shallow_color : source_color = vec3(0.035, 0.29, 0.31);
+uniform vec3 deep_color : source_color = vec3(0.008, 0.055, 0.16);
+uniform vec3 shallow_color : source_color = vec3(0.025, 0.20, 0.42);
 uniform float wave_strength = 0.10;
 void vertex() {
     float wave_a = sin(VERTEX.x * 0.12 + TIME * 0.65);
@@ -423,7 +452,7 @@ void fragment() {
     float fresnel = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.0);
     float bands = sin((UV.x + UV.y) * 80.0 + TIME * 0.35) * 0.025;
     vec3 water_color = mix(shallow_color, deep_color, 0.62 + bands);
-    ALBEDO = mix(water_color, vec3(0.24, 0.48, 0.49), fresnel * 0.22);
+    ALBEDO = mix(water_color, vec3(0.28, 0.52, 0.86), fresnel * 0.22);
     ROUGHNESS = 0.24;
     METALLIC = 0.12;
 }
@@ -432,6 +461,7 @@ void fragment() {
     water_material.shader = water_shader
     ocean.material_override = water_material
     add_child(ocean)
+    _create_ocean_death_zones()
 
     # Low rocky shoreline markers make the edge of the island readable.
     var shore_material := _material(Color(0.19, 0.21, 0.17), 0.96)
@@ -453,3 +483,41 @@ void fragment() {
                 3: rock.position = Vector3(edge, -0.02, along)
             rock.scale = Vector3(_rng.randf_range(0.8, 1.5), _rng.randf_range(0.55, 1.0), _rng.randf_range(0.8, 1.5))
             add_child(rock)
+
+func _create_ocean_death_zones() -> void:
+    var stage_index := 1
+    if get_parent() != null:
+        var stage_value: Variant = get_parent().get("stage_number")
+        if stage_value != null:
+            stage_index = clampi(int(stage_value), 1, 6)
+    var stage_scales := [1.35, 1.55, 1.45, 1.70, 1.65, 1.85]
+    var island_half_extent: float = 60.0 * stage_scales[stage_index - 1]
+    var zone_y := -1.75
+    var zone_height := 3.2
+    var zone_depth := 28.0
+
+    _add_ocean_death_zone("OceanDeathZoneNorth", Vector3(1000.0, zone_height, zone_depth), Vector3(0.0, zone_y, -(island_half_extent + zone_depth * 0.5 - 2.0)))
+    _add_ocean_death_zone("OceanDeathZoneSouth", Vector3(1000.0, zone_height, zone_depth), Vector3(0.0, zone_y, island_half_extent + zone_depth * 0.5 - 2.0))
+    _add_ocean_death_zone("OceanDeathZoneEast", Vector3(zone_depth, zone_height, 1000.0), Vector3(island_half_extent + zone_depth * 0.5 - 2.0, zone_y, 0.0))
+    _add_ocean_death_zone("OceanDeathZoneWest", Vector3(zone_depth, zone_height, 1000.0), Vector3(-(island_half_extent + zone_depth * 0.5 - 2.0), zone_y, 0.0))
+
+
+func _add_ocean_death_zone(zone_name: String, dimensions: Vector3, zone_position: Vector3) -> void:
+    var zone := Area3D.new()
+    zone.name = zone_name
+    zone.position = zone_position
+    zone.collision_layer = 0
+    zone.collision_mask = 1
+    var collision := CollisionShape3D.new()
+    var box := BoxShape3D.new()
+    box.size = dimensions
+    collision.shape = box
+    zone.add_child(collision)
+    zone.body_entered.connect(_on_ocean_body_entered)
+    add_child(zone)
+
+
+func _on_ocean_body_entered(body: Node3D) -> void:
+    if not body.is_in_group("player") or not body.has_method("take_damage"):
+        return
+    body.call("take_damage", 10000.0)
