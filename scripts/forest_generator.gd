@@ -501,8 +501,8 @@ func _create_ocean_death_zones() -> void:
             stage_index = clampi(int(stage_value), 1, 6)
     var stage_scales := [1.35, 1.55, 1.45, 1.70, 1.65, 1.85]
     var island_half_extent: float = 60.0 * stage_scales[stage_index - 1]
-    var zone_y := -1.75
-    var zone_height := 3.2
+    var zone_y := -2.6
+    var zone_height := 2.4
     var zone_depth := 28.0
 
     _add_ocean_death_zone("OceanDeathZoneNorth", Vector3(1000.0, zone_height, zone_depth), Vector3(0.0, zone_y, -(island_half_extent + zone_depth * 0.5 - 2.0)))
