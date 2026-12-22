@@ -503,6 +503,22 @@ func _run_tests() -> void:
     if player == null or raptor == null or controls == null:
         _fail("Player, Stage 03 Velociraptor or mobile controls are missing.")
         return
+
+    # Exercise both ladder directions through the same deferred teleport callbacks
+    # connected to the real Area3D triggers.
+    level.call("_on_lab_hatch_body_entered", player)
+    await process_frame
+    if player.global_position.distance_to(Vector3(-3.8, -8.45, -29.0)) > 0.6:
+        _fail("Using the laboratory hatch did not move the player into the underground lab.")
+        return
+    level.call("_on_lab_ladder_exit_body_entered", player)
+    await process_frame
+    if player.global_position.distance_to(Vector3(3.8, 0.15, -29.0)) > 0.6:
+        _fail("Using the underground ladder exit did not return the player to the main lab.")
+        return
+    player.global_position = Vector3.ZERO
+    player.velocity = Vector3.ZERO
+
     if cinematic_overlay == null or cinematic_overlay.material == null:
         _fail("Cinematic lens grade overlay is missing.")
         return
