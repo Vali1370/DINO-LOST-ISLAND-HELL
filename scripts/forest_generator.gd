@@ -174,7 +174,7 @@ func _create_forest() -> void:
         bush.material_override = bush_mat
         var bush_point := Vector2(_rng.randf_range(-area_radius, area_radius), _rng.randf_range(-area_radius, area_radius))
         if _is_landmark_clear_zone(bush_point):
-            bush.queue_free()
+            bush.free()
             continue
         bush.position = Vector3(bush_point.x, mesh.radius * 0.36, bush_point.y)
         bush.scale = Vector3(_rng.randf_range(0.8, 1.6), _rng.randf_range(0.45, 0.8), _rng.randf_range(0.8, 1.5))
@@ -189,7 +189,7 @@ func _create_forest() -> void:
         rock.material_override = rock_mat
         var rock_point := Vector2(_rng.randf_range(-area_radius, area_radius), _rng.randf_range(-area_radius, area_radius))
         if _is_landmark_clear_zone(rock_point):
-            rock.queue_free()
+            rock.free()
             continue
         rock.position = Vector3(rock_point.x, mesh.radius * 0.28, rock_point.y)
         rock.scale = Vector3(_rng.randf_range(0.8, 1.7), _rng.randf_range(0.35, 0.7), _rng.randf_range(0.8, 1.5))
@@ -383,7 +383,16 @@ func _make_fallen_log(bark: Material, moss: Material) -> void:
     mesh.height = _rng.randf_range(3.0, 5.5)
     log.mesh = mesh
     log.material_override = bark
-    log.position = Vector3(_rng.randf_range(-area_radius, area_radius), 0.32, _rng.randf_range(-area_radius, area_radius))
+    var log_point := Vector2.ZERO
+    for attempt in range(16):
+        var candidate := Vector2(_rng.randf_range(-area_radius, area_radius), _rng.randf_range(-area_radius, area_radius))
+        if not _is_landmark_clear_zone(candidate):
+            log_point = candidate
+            break
+    if log_point == Vector2.ZERO:
+        log.free()
+        return
+    log.position = Vector3(log_point.x, 0.32, log_point.y)
     log.rotation_degrees = Vector3(0, _rng.randf_range(0, 360), 82)
     add_child(log)
     var log_body := StaticBody3D.new()
