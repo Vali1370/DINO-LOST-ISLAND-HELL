@@ -181,7 +181,7 @@ func _build_hud() -> void:
 
     restart_button = Button.new()
     restart_button.name = "RestartMissionButton"
-    restart_button.text = GameSettings.localized("START AGAIN FROM THE BEGINNING", "شروع دوباره از ابتدا")
+    restart_button.text = GameSettings.localized("START FROM CHAPTER 01", "شروع از فصل اول")
     restart_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
     restart_button.position = Vector2(-125, 105)
     restart_button.size = Vector2(250, 54)
@@ -412,8 +412,8 @@ func _on_player_died() -> void:
     if _victory_shown:
         return
     game_over_label.text = GameSettings.localized(
-        "YOU DIED\n\nThe island claimed another victim. Restart the mission to try again.",
-        "شما کشته شدید\n\nجزیره قربانی دیگری گرفت. مأموریت را دوباره آغاز کنید."
+        "YOU DIED\n\nThe island claimed another victim. Start again from Chapter One.",
+        "شما کشته شدید\n\nجزیره قربانی دیگری گرفت. دوباره از فصل اول شروع کنید."
     )
     game_over_label.add_theme_color_override("font_color", Color(0.92, 0.16, 0.10))
     next_stage_button.visible = false
