@@ -449,6 +449,9 @@ func _run_tests() -> void:
     if float(first_stage_player.get("health")) > 0.0:
         _fail("Falling into the ocean does not kill the player.")
         return
+    if first_stage_player.is_physics_processing() or first_stage_player.is_processing_input() or first_stage_player.is_processing_unhandled_input():
+        _fail("Dead player still has active movement or input processing.")
+        return
     if retry_button == null or not retry_button.visible or retry_button.disabled:
         _fail("Player death does not display an enabled RESTART MISSION button.")
         return
