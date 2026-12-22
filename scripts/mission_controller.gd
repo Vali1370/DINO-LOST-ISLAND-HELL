@@ -489,72 +489,9 @@ func _cut_ground_opening() -> void:
     var half_extent := 60.0 * factor
     var half_opening := 1.8
     var opening_center_z := -29.0
-    var surface_material := ground_mesh.material_override
-    ground_mesh.visible = false
-    ground_collision.disabled = true
-
-    var sections := Node3D.new()
-    sections.name = "GroundAroundUndergroundHatch"
-    add_child(sections)
-    var side_width := half_extent - half_opening
-    _add_ground_section(sections, "GroundWestOfHatch", Vector2(side_width, half_extent * 2.0), Vector2(-(half_extent + half_opening) * 0.5, 0.0), factor, surface_material)
-    _add_ground_section(sections, "GroundEastOfHatch", Vector2(side_width, half_extent * 2.0), Vector2((half_extent + half_opening) * 0.5, 0.0), factor, surface_material)
-    var rear_depth := half_extent + opening_center_z - half_opening
-    var front_depth := half_extent - opening_center_z - half_opening
-    _add_ground_section(sections, "GroundNorthOfHatch", Vector2(half_opening * 2.0, rear_depth), Vector2(0.0, (-half_extent + opening_center_z - half_opening) * 0.5), factor, surface_material)
-    _add_ground_section(sections, "GroundSouthOfHatch", Vector2(half_opening * 2.0, front_depth), Vector2(0.0, (opening_center_z + half_opening + half_extent) * 0.5), factor, surface_material)
-
-func _on_lab_hatch_body_entered(body: Node3D) -> void:
-    if not body.is_in_group("player"):
-        return
-    body.global_position = Vector3(-3.8, -8.45, -29.0)
-    body.set("velocity", Vector3.ZERO)
-    if is_instance_valid(hud) and hud.has_method("show_message"):
-        hud.show_message(GameSettings.localized("YOU DESCENDED TO THE LOWER LAB. FOLLOW THE LADDER TO RETURN.", "وارد آزمایشگاه زیرزمینی شدید؛ برای بازگشت به نردبان نزدیک شوید."))
-
-
-func _on_lab_ladder_exit_body_entered(body: Node3D) -> void:
-    if not body.is_in_group("player"):
-        return
-    body.global_position = Vector3(0.0, 0.15, -29.0)
-    body.set("velocity", Vector3.ZERO)
-    if is_instance_valid(hud) and hud.has_method("show_message"):
-        hud.show_message(GameSettings.localized("CLIMBED BACK TO THE MAIN LAB.", "از نردبان بالا آمدید و به آزمایشگاه اصلی برگشتید."))
-
-
-func _add_ground_section(parent: Node3D, node_name: String, size: Vector2, center: Vector2, factor: float, surface_material: Material) -> void:
-    var mesh_instance := MeshInstance3D.new()
-    mesh_instance.name = node_name
-    var plane := PlaneMesh.new()
-    plane.size = Vector2(size.x / factor, size.y / factor)
-    mesh_instance.mesh = plane
-    mesh_instance.position = Vector3(center.x, -0.1, center.y)
-    mesh_instance.scale = Vector3(factor, 1.0, factor)
-    mesh_instance.material_override = surface_material
-    parent.add_child(mesh_instance)
-
-    var body := StaticBody3D.new()
-    body.name = node_name + "Collider"
-    body.position = Vector3(center.x, -0.1, center.y)
-    var collision := CollisionShape3D.new()
-    var box := BoxShape3D.new()
-    box.size = Vector3(size.x, 0.2, size.y)
-    collision.shape = box
-    body.add_child(collision)
-    parent.add_child(body)
-
-
-func _cut_ground_opening() -> void:
-    var ground_mesh := get_node_or_null("Ground/MeshInstance3D") as MeshInstance3D
-    var ground_collision := get_node_or_null("Ground/CollisionShape3D") as CollisionShape3D
-    if not is_instance_valid(ground_mesh) or not is_instance_valid(ground_collision):
-        push_error("The laboratory hatch could not cut the terrain: ground mesh/collider missing.")
-        return
-    var factor := maxf(ground_mesh.scale.x, 0.01)
-    var half_extent := 60.0 * factor
-    var half_opening := 1.8
-    var opening_center_z := -29.0
-    var surface_material := ground_mesh.material_override
+    var surface_material: Material = ground_mesh.material_override
+    if surface_material == null:
+        surface_material = ground_mesh.get_active_material(0)
     ground_mesh.visible = false
     ground_collision.disabled = true
 
