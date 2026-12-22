@@ -94,21 +94,21 @@ func _build_radio_relay_station() -> void:
     _solid_box(station, "RadioDoorLintel", Vector3(2.6, 0.8, 0.32), Vector3(0.0, 3.8, 3.0), trim)
     _solid_box(station, "RadioCabinRoof", Vector3(8.5, 0.42, 6.5), Vector3(0.0, 4.4, 0.0), trim)
 
-    _box("RadioFrontWindowWest", Vector3(1.7, 1.2, 0.08), Vector3(-2.7, 2.55, 3.18), glass)
-    _box("RadioFrontWindowEast", Vector3(1.7, 1.2, 0.08), Vector3(2.7, 2.55, 3.18), glass)
-    _box("RadioSideWindowWest", Vector3(0.08, 1.35, 2.1), Vector3(-3.82, 2.45, -0.5), glass)
-    _box("RadioSideWindowEast", Vector3(0.08, 1.35, 2.1), Vector3(3.82, 2.45, -0.5), glass)
+    _box_at(station, "RadioFrontWindowWest", Vector3(1.7, 1.2, 0.08), Vector3(-2.7, 2.55, 3.18), glass)
+    _box_at(station, "RadioFrontWindowEast", Vector3(1.7, 1.2, 0.08), Vector3(2.7, 2.55, 3.18), glass)
+    _box_at(station, "RadioSideWindowWest", Vector3(0.08, 1.35, 2.1), Vector3(-3.82, 2.45, -0.5), glass)
+    _box_at(station, "RadioSideWindowEast", Vector3(0.08, 1.35, 2.1), Vector3(3.82, 2.45, -0.5), glass)
 
     # Interior desks, radio racks and active signal displays.
-    _box("RadioDispatchDesk", Vector3(4.3, 0.3, 1.1), Vector3(0.0, 1.05, -1.65), trim)
+    _box_at(station, "RadioDispatchDesk", Vector3(4.3, 0.3, 1.1), Vector3(0.0, 1.05, -1.65), trim)
     for rack_index in range(2):
         var rack_x := -2.55 + float(rack_index) * 5.1
-        _box("RadioEquipmentRack", Vector3(1.15, 2.55, 0.92), Vector3(rack_x, 1.55, -2.25), trim)
-        _box("RadioRackDisplay", Vector3(0.82, 0.52, 0.08), Vector3(rack_x, 2.15, -1.76), screen)
+        _box_at(station, "RadioEquipmentRack", Vector3(1.15, 2.55, 0.92), Vector3(rack_x, 1.55, -2.25), trim)
+        _box_at(station, "RadioRackDisplay", Vector3(0.82, 0.52, 0.08), Vector3(rack_x, 2.15, -1.76), screen)
         for led_index in range(3):
-            _box("RadioRackLED", Vector3(0.12, 0.12, 0.08), Vector3(rack_x - 0.25 + float(led_index) * 0.25, 1.55, -1.75), amber if led_index == 0 else screen)
-    _box("RadioWallMap", Vector3(2.5, 1.7, 0.08), Vector3(0.0, 2.45, -2.78), glass)
-    _box("RadioWallMapGlow", Vector3(1.9, 1.15, 0.04), Vector3(0.0, 2.48, -2.72), screen)
+            _box_at(station, "RadioRackLED", Vector3(0.12, 0.12, 0.08), Vector3(rack_x - 0.25 + float(led_index) * 0.25, 1.55, -1.75), amber if led_index == 0 else screen)
+    _box_at(station, "RadioWallMap", Vector3(2.5, 1.7, 0.08), Vector3(0.0, 2.45, -2.78), glass)
+    _box_at(station, "RadioWallMapGlow", Vector3(1.9, 1.15, 0.04), Vector3(0.0, 2.48, -2.72), screen)
 
     var station_sign := Label3D.new()
     station_sign.text = "RANGER RADIO RELAY"
@@ -119,10 +119,10 @@ func _build_radio_relay_station() -> void:
     station.add_child(station_sign)
 
     # A rooftop mast and a tilted dish make the relay silhouette recognizable.
-    _cylinder("RadioMastBase", 0.13, 1.4, Vector3(2.5, 5.25, -1.8), trim)
-    _cylinder("RadioAntennaPole", 0.055, 4.2, Vector3(2.5, 7.8, -1.8), amber)
-    _cylinder("RadioDishBacking", 0.95, 0.16, Vector3(-2.55, 5.65, -1.9), glass)
-    _cylinder("RadioDishSupport", 0.08, 1.4, Vector3(-2.55, 5.0, -1.9), trim)
+    _cylinder_at(station, "RadioMastBase", 0.13, 1.4, Vector3(2.5, 5.25, -1.8), trim)
+    _cylinder_at(station, "RadioAntennaPole", 0.055, 4.2, Vector3(2.5, 7.8, -1.8), amber)
+    _cylinder_at(station, "RadioDishBacking", 0.95, 0.16, Vector3(-2.55, 5.65, -1.9), glass)
+    _cylinder_at(station, "RadioDishSupport", 0.08, 1.4, Vector3(-2.55, 5.0, -1.9), trim)
 
     var signal_light := OmniLight3D.new()
     signal_light.name = "RadioSignalLight"
@@ -155,6 +155,35 @@ func _solid_box(parent: Node3D, label: String, size: Vector3, pos: Vector3, mate
     body.add_child(collision)
     parent.add_child(body)
     return visual
+
+
+
+func _box_at(parent: Node3D, label: String, size: Vector3, pos: Vector3, material: Material, rotation: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+    var node := MeshInstance3D.new()
+    node.name = label
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    node.mesh = mesh
+    node.position = pos
+    node.rotation_degrees = rotation
+    node.material_override = material
+    parent.add_child(node)
+    return node
+
+
+func _cylinder_at(parent: Node3D, label: String, radius: float, height: float, pos: Vector3, material: Material) -> MeshInstance3D:
+    var node := MeshInstance3D.new()
+    node.name = label
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = radius
+    mesh.bottom_radius = radius
+    mesh.height = height
+    mesh.radial_segments = 12
+    node.mesh = mesh
+    node.position = pos
+    node.material_override = material
+    parent.add_child(node)
+    return node
 
 
 func _build_herbivore_valley() -> void:
