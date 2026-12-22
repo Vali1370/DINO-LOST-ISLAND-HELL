@@ -213,8 +213,10 @@ func _build_research_complex() -> void:
     _box("ResearchWingEast", Vector3(18, 11, 23), Vector3(23, 5.5, -42), concrete)
     _box("ResearchBridgeUpper", Vector3(31, 2.3, 7), Vector3(0, 10.5, -34), dark)
     _box("ResearchBridgeGlass", Vector3(24, 1.25, 0.25), Vector3(0, 10.5, -37.65), glass)
-    _box("CentralAirlockFrame", Vector3(12, 8, 2), Vector3(0, 4, -29), dark)
-    _box("AirlockDoor", Vector3(5.2, 6.4, 0.35), Vector3(0, 3.2, -30.15), glass)
+    # Keep the airlock frame beside the main facility. The central hatch at
+    # (0, -29) is now the visible entrance to the ladder and must stay clear.
+    _box("CentralAirlockFrame", Vector3(12, 8, 2), Vector3(39, 4, -29), dark)
+    _box("AirlockDoor", Vector3(5.2, 6.4, 0.35), Vector3(39, 3.2, -30.15), glass)
     _box("WestWindowBand", Vector3(0.2, 4.2, 15), Vector3(-13.85, 6.7, -42), glass)
     _box("EastWindowBand", Vector3(0.2, 4.2, 15), Vector3(13.85, 6.7, -42), glass)
     _box("RoofPlantRoom", Vector3(12, 3.8, 9), Vector3(-23, 12.9, -42), dark)
