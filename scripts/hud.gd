@@ -367,6 +367,20 @@ func _close_briefing() -> void:
         crosshair.visible = true
 
 
+func _raise_game_over_ui() -> void:
+    # MobileControls is rendered on CanvasLayer 10. Keep the end-of-mission
+    # panel above it so Android touch input reaches NEXT STAGE and MENU.
+    layer = 20
+    var controls := get_tree().get_first_node_in_group("mobile_controls")
+    if is_instance_valid(controls):
+        controls.visible = false
+        controls.set_process(false)
+        controls.set_process_input(false)
+        controls.set_process_unhandled_input(false)
+    if is_instance_valid(game_over_panel):
+        game_over_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+        game_over_panel.move_to_front()
+
 func show_victory() -> void:
     if _victory_shown:
         return
@@ -385,7 +399,7 @@ func show_victory() -> void:
     restart_button.visible = false
     menu_button.visible = true
     crosshair.visible = false
-    game_over_panel.move_to_front()
+    _raise_game_over_ui()
 
 func _on_restart_pressed() -> void:
     if not is_instance_valid(restart_button) or restart_button.disabled:
@@ -406,6 +420,9 @@ func _on_next_stage_pressed() -> void:
     StageProgress.start_stage(next_stage)
 
 func _on_return_menu_pressed() -> void:
+    if not is_instance_valid(menu_button) or menu_button.disabled:
+        return
+    menu_button.disabled = true
     StageProgress.return_to_menu()
 
 func _on_player_died() -> void:
@@ -423,7 +440,7 @@ func _on_player_died() -> void:
     menu_button.visible = true
     game_over_panel.visible = true
     crosshair.visible = false
-    game_over_panel.move_to_front()
+    _raise_game_over_ui()
     Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _on_aim_target_changed(targeted: bool) -> void:
