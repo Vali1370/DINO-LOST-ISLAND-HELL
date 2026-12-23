@@ -535,6 +535,29 @@ func _create_underground_lab(building: Node3D, concrete: Material, dark_concrete
     _add_box(lab, "ContainmentTankB", Vector3(1.5, 3.8, 1.5), Vector3(4.4, 1.0, 5.4), glass)
     _add_box(lab, "HazardWarningPanel", Vector3(4.6, 0.72, 0.16), Vector3(0.0, 4.0, -8.68), hazard)
 
+    # Give the underground chamber a stronger research-facility identity:
+    # framed specimen pods, wall consoles, overhead utilities and a medical station.
+    var pod_frame := _make_material(Color(0.28, 0.36, 0.39), 0.82, 0.28)
+    var medical_white := _make_material(Color(0.62, 0.70, 0.72), 0.28, 0.52)
+    var screen_blue := _make_material(Color(0.025, 0.34, 0.52), 0.35, 0.22, true)
+    for side in [-1.0, 1.0]:
+        var pod_x: float = float(side) * 4.4
+        var pod_suffix := "A" if side < 0.0 else "B"
+        _add_visual_box(lab, "UndergroundContainmentFrame%sTop" % pod_suffix, Vector3(1.9, 0.16, 1.9), Vector3(pod_x, 3.05, 5.4), pod_frame)
+        _add_visual_box(lab, "UndergroundContainmentFrame%sBase" % pod_suffix, Vector3(1.9, 0.18, 1.9), Vector3(pod_x, -0.9, 5.4), pod_frame)
+        _add_visual_box(lab, "UndergroundContainmentStatus%s" % pod_suffix, Vector3(0.78, 0.48, 0.09), Vector3(pod_x, 2.0, 4.58), screen_blue)
+        _add_visual_box(lab, "UndergroundWallMonitor%s" % pod_suffix, Vector3(1.65, 1.05, 0.12), Vector3(float(side) * 8.58, 2.5, -0.6), screen_blue)
+        _add_visual_box(lab, "UndergroundWallConsole%s" % pod_suffix, Vector3(1.65, 0.82, 0.62), Vector3(float(side) * 8.45, 1.15, -0.6), dark_concrete)
+        _add_visual_box(lab, "UndergroundUtilityPipe%s" % pod_suffix, Vector3(0.18, 0.18, 13.5), Vector3(float(side) * 8.25, 5.65, -0.2), pod_frame)
+
+    _add_visual_box(lab, "UndergroundMedicalTable", Vector3(2.5, 0.22, 1.15), Vector3(0.0, 0.42, -1.7), medical_white)
+    _add_visual_box(lab, "UndergroundMedicalBase", Vector3(1.5, 0.72, 0.72), Vector3(0.0, -0.02, -1.7), dark_concrete)
+    _add_visual_box(lab, "UndergroundCeilingBeamA", Vector3(16.8, 0.24, 0.32), Vector3(0.0, 7.1, -3.0), pod_frame)
+    _add_visual_box(lab, "UndergroundCeilingBeamB", Vector3(16.8, 0.24, 0.32), Vector3(0.0, 7.1, 3.0), pod_frame)
+    _add_visual_box(lab, "UndergroundCeilingLightWest", Vector3(0.22, 0.12, 6.2), Vector3(-2.8, 7.18, 0.0), cyan)
+    _add_visual_box(lab, "UndergroundCeilingLightEast", Vector3(0.22, 0.12, 6.2), Vector3(2.8, 7.18, 0.0), cyan)
+    _add_visual_box(lab, "UndergroundFloorHazardLine", Vector3(0.12, 0.025, 12.0), Vector3(-7.8, -0.63, 0.0), hazard)
+
     var room_light := OmniLight3D.new()
     room_light.light_color = Color(0.12, 0.64, 1.0)
     room_light.light_energy = 2.7
