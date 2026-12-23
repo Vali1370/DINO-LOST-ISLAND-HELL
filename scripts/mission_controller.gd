@@ -575,7 +575,7 @@ func _on_lab_hatch_body_entered(body: Node3D) -> void:
 func _move_player_to_underground_lab(body: Node3D) -> void:
     if not is_instance_valid(body):
         return
-    body.global_position = Vector3(0.0, -8.45, -27.72)
+    body.global_position = Vector3(2.2, -8.45, -27.72)
     _spawn_underground_ambush()
     body.set("velocity", Vector3.ZERO)
     if is_instance_valid(hud) and hud.has_method("show_message"):
