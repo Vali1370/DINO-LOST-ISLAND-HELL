@@ -197,16 +197,29 @@ jobs:
       - name: Prepare software-rendered gameplay test display
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0
+          sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers vulkan-tools
 
-      - name: Run Android gameplay smoke tests
+      - name: Run Android gameplay smoke tests on OpenGL compatibility
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
           set -o pipefail
-          xvfb-run -a godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 --script res://tests/android_smoke_test.gd 2>&1 | tee /tmp/godot-smoke.log
-          if grep -E "SCRIPT ERROR:|Parse Error:|ANDROID SMOKE TEST FAILED|ERROR: Parameter \"m\" is null" /tmp/godot-smoke.log; then
-            echo "Gameplay smoke tests reported an error."
+          xvfb-run -a godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 --script res://tests/android_smoke_test.gd 2>&1 | tee /tmp/godot-smoke-gl.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|ANDROID SMOKE TEST FAILED|ERROR: Parameter \"m\" is null" /tmp/godot-smoke-gl.log; then
+            echo "OpenGL compatibility gameplay smoke tests reported an error."
+            exit 1
+          fi
+
+      - name: Validate Vulkan Mobile renderer and gameplay smoke tests
+        env:
+          VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.x86_64.json
+        run: |
+          set -o pipefail
+          test -s "$VK_ICD_FILENAMES"
+          vulkaninfo --summary
+          xvfb-run -a godot --path . --rendering-method mobile --rendering-driver vulkan --script res://tests/android_smoke_test.gd 2>&1 | tee /tmp/godot-smoke-vulkan.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|ANDROID SMOKE TEST FAILED|ERROR: Parameter \"m\" is null|Vulkan API.*not supported" /tmp/godot-smoke-vulkan.log; then
+            echo "Vulkan Mobile gameplay smoke tests reported an error."
             exit 1
           fi
 
