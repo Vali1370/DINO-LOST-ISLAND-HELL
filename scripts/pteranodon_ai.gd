@@ -64,6 +64,11 @@ func _process(delta: float) -> void:
                 _target.call("take_damage", swoop_damage)
         if _swoop_timer <= 0.0:
             _swoop_cooldown = 22.0
+            if is_instance_valid(_animation_player):
+                if _animation_player.has_animation("Glide"):
+                    _animation_player.play("Glide")
+                elif _animation_player.has_animation("Flap"):
+                    _animation_player.play("Flap")
     else:
         global_position = global_position.lerp(desired, clampf(delta * 1.15, 0.0, 1.0))
         if is_instance_valid(_target) and _swoop_cooldown <= 0.0 and global_position.distance_to(_target.global_position) < 32.0:
