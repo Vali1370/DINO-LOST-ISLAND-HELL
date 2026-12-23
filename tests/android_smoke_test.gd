@@ -452,6 +452,10 @@ func _run_tests() -> void:
     if radio_station.get_node_or_null("RadioDispatchDesk") == null or radio_station.get_node_or_null("RadioEquipmentRack") == null:
         _fail("Stage 01 ranger radio station is missing its interior equipment.")
         return
+    for radio_detail in ["RadioBackupGenerator", "RadioRoofSolarPanel_00", "RadioDeskMainDisplay", "RadioExternalCableTray", "RadioGeneratorWarningLamp"]:
+        if radio_station.get_node_or_null(radio_detail) == null:
+            _fail("Stage 01 ranger radio station detail is missing: " + radio_detail)
+            return
 
     var first_stage_forest := first_stage.get_node_or_null("Forest")
     if first_stage_forest == null:
