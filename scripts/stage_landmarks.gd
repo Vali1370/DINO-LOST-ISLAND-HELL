@@ -132,6 +132,34 @@ func _build_radio_relay_station() -> void:
     signal_light.position = Vector3(0.0, 3.2, 1.2)
     station.add_child(signal_light)
 
+    # Additional field hardware makes the relay read as a functioning,
+    # weather-beaten communications outpost without blocking its entrance.
+    var weathered_metal := _material("radio_weathered_metal", Color(0.25, 0.29, 0.28), 0.82, 0.48)
+    var panel_blue := _material("radio_solar_blue", Color(0.035, 0.16, 0.25), 0.62, 0.24, true)
+    var status_red := _material("radio_status_red", Color(0.92, 0.075, 0.035), 0.3, 0.28, true)
+    _solid_box(station, "RadioBackupGenerator", Vector3(1.8, 1.45, 1.25), Vector3(5.15, 0.9, -1.25), weathered_metal)
+    _box_at(station, "RadioGeneratorControlPanel", Vector3(0.9, 0.62, 0.08), Vector3(5.15, 1.05, -0.58), screen)
+    _box_at(station, "RadioGeneratorWarningLamp", Vector3(0.18, 0.18, 0.18), Vector3(5.15, 1.48, -0.58), status_red)
+    for panel_index in range(3):
+        var panel_x := -2.6 + float(panel_index) * 2.6
+        _box_at(station, "RadioRoofSolarPanel_%02d" % panel_index, Vector3(2.1, 0.12, 1.45), Vector3(panel_x, 4.72, -0.1), panel_blue, Vector3(-12.0, 0.0, 0.0))
+        _box_at(station, "RadioSolarPanelFrame_%02d" % panel_index, Vector3(2.2, 0.08, 1.55), Vector3(panel_x, 4.64, -0.1), trim, Vector3(-12.0, 0.0, 0.0))
+    for vent_x in [-3.0, 3.0]:
+        _box_at(station, "RadioRoofVent", Vector3(0.85, 0.38, 0.72), Vector3(vent_x, 4.82, 1.55), weathered_metal)
+    _box_at(station, "RadioExternalCableTray", Vector3(0.18, 0.18, 4.8), Vector3(4.18, 2.95, -0.1), trim)
+    _box_at(station, "RadioDoorThreshold", Vector3(2.45, 0.12, 0.42), Vector3(0.0, 0.54, 3.18), amber)
+    _box_at(station, "RadioDeskKeyboard", Vector3(1.35, 0.08, 0.42), Vector3(0.0, 1.25, -0.95), weathered_metal)
+    _box_at(station, "RadioDeskMainDisplay", Vector3(1.45, 0.82, 0.12), Vector3(0.0, 1.85, -1.95), screen)
+    _box_at(station, "RadioDeskSideDisplay", Vector3(0.72, 0.58, 0.1), Vector3(-1.45, 1.72, -1.92), glass)
+    for lamp_x in [-3.45, 3.45]:
+        var exterior_lamp := OmniLight3D.new()
+        exterior_lamp.name = "RadioExteriorFloodlight"
+        exterior_lamp.light_color = Color(1.0, 0.46, 0.16)
+        exterior_lamp.light_energy = 0.72
+        exterior_lamp.omni_range = 5.0
+        exterior_lamp.position = Vector3(lamp_x, 3.9, 3.15)
+        station.add_child(exterior_lamp)
+
 
 func _solid_box(parent: Node3D, label: String, size: Vector3, pos: Vector3, material: Material, rotation: Vector3 = Vector3.ZERO) -> MeshInstance3D:
     var visual := MeshInstance3D.new()
