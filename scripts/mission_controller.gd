@@ -372,16 +372,16 @@ func _create_research_facility() -> void:
     # Two hinged security leaves keep the laboratory closed until the player approaches.
     var left_door := Node3D.new()
     left_door.name = "LabEntranceDoorLeft"
-    left_door.position = Vector3(-1.78, 0.0, 8.0)
+    left_door.position = Vector3(-3.5, 0.0, 8.0)
     building.add_child(left_door)
-    _add_box(left_door, "LeftDoorLeaf", Vector3(1.78, 3.9, 0.24), Vector3(0.89, 1.95, 0.0), dark_concrete)
-    _add_box(left_door, "LeftDoorWindow", Vector3(1.42, 1.65, 0.06), Vector3(0.89, 2.35, -0.15), glass)
+    _add_box(left_door, "LeftDoorLeaf", Vector3(3.5, 3.9, 0.24), Vector3(1.75, 1.95, 0.0), dark_concrete)
+    _add_box(left_door, "LeftDoorWindow", Vector3(2.85, 1.65, 0.06), Vector3(1.75, 2.35, -0.15), glass)
     var right_door := Node3D.new()
     right_door.name = "LabEntranceDoorRight"
-    right_door.position = Vector3(1.78, 0.0, 8.0)
+    right_door.position = Vector3(3.5, 0.0, 8.0)
     building.add_child(right_door)
-    _add_box(right_door, "RightDoorLeaf", Vector3(1.78, 3.9, 0.24), Vector3(-0.89, 1.95, 0.0), dark_concrete)
-    _add_box(right_door, "RightDoorWindow", Vector3(1.42, 1.65, 0.06), Vector3(-0.89, 2.35, -0.15), glass)
+    _add_box(right_door, "RightDoorLeaf", Vector3(3.5, 3.9, 0.24), Vector3(-1.75, 1.95, 0.0), dark_concrete)
+    _add_box(right_door, "RightDoorWindow", Vector3(2.85, 1.65, 0.06), Vector3(-1.75, 2.35, -0.15), glass)
     var door_trigger := Area3D.new()
     door_trigger.name = "LabEntranceDoorTrigger"
     door_trigger.collision_layer = 0
