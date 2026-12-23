@@ -414,6 +414,35 @@ func _create_research_facility() -> void:
         _add_visual_box(building, "RoofVentGrille", Vector3(1.35, 0.12, 1.15), Vector3(vent_x, 7.36, -4.9), panel_gray)
     _add_visual_box(building, "FrontHazardStripeLeft", Vector3(2.8, 0.12, 0.08), Vector3(-3.1, 0.62, 8.45), hazard)
     _add_visual_box(building, "FrontHazardStripeRight", Vector3(2.8, 0.12, 0.08), Vector3(3.1, 0.62, 8.45), hazard)
+
+    # Additional layered service architecture gives the exterior a heavier,
+    # purpose-built research-facility silhouette without expensive new meshes.
+    var service_gray := _make_material(Color(0.19, 0.24, 0.26), 0.78, 0.42)
+    var light_strip := _make_material(Color(0.04, 0.52, 0.78), 0.22, 0.3, true)
+    var warning_red := _make_material(Color(0.78, 0.08, 0.035), 0.35, 0.42, true)
+    for panel_index in range(5):
+        var panel_x := -7.0 + float(panel_index) * 3.5
+        _add_visual_box(building, "FrontServicePanel_%02d" % panel_index, Vector3(2.65, 0.16, 0.10), Vector3(panel_x, 1.45, 8.46), service_gray)
+        _add_visual_box(building, "FrontPanelStatusLight_%02d" % panel_index, Vector3(0.32, 0.10, 0.06), Vector3(panel_x, 1.78, 8.48), light_strip if panel_index % 2 == 0 else warning_red)
+    for side in [-1.0, 1.0]:
+        var side_x: float = float(side) * 9.48
+        for pipe_index in range(3):
+            var pipe_z := -5.8 + float(pipe_index) * 4.7
+            _add_visual_box(building, "SideArmoredPanel", Vector3(0.12, 1.65, 3.7), Vector3(side_x, 3.0, pipe_z), service_gray)
+        _add_visual_box(building, "SideHazardBand", Vector3(0.08, 0.22, 5.2), Vector3(side_x, 0.9, 0.0), hazard)
+    # Roof duct trunks connect the three HVAC units into one visible system.
+    _add_visual_box(building, "RoofMainVentDuct", Vector3(10.4, 0.38, 0.58), Vector3(0.0, 7.55, -4.9), service_gray)
+    for vent_x in [-4.0, 0.0, 4.0]:
+        _add_visual_box(building, "RoofVentNeck", Vector3(0.42, 0.58, 0.42), Vector3(vent_x, 7.86, -4.9), steel_trim)
+    for lamp_x in [-7.4, 7.4]:
+        _add_visual_box(building, "EntranceFloodlightHousing", Vector3(0.72, 0.32, 0.42), Vector3(lamp_x, 5.0, 8.92), steel_trim)
+        var floodlight := OmniLight3D.new()
+        floodlight.name = "EntranceFloodlight"
+        floodlight.light_color = Color(0.16, 0.68, 0.92)
+        floodlight.light_energy = 0.85
+        floodlight.omni_range = 5.5
+        floodlight.position = Vector3(lamp_x, 4.65, 9.0)
+        building.add_child(floodlight)
     var entry_light := OmniLight3D.new()
     entry_light.name = "EntranceSecurityLight"
     entry_light.light_color = Color(0.08, 0.72, 0.95)
