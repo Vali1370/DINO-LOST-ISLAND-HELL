@@ -10,7 +10,11 @@ func _ready() -> void:
     call_deferred("_start_island_score")
 
 func _start_island_score() -> void:
-    if not music_enabled or is_instance_valid(_music_player):
+    if not music_enabled:
+        return
+    if is_instance_valid(_music_player):
+        if not _music_player.playing:
+            _music_player.play()
         return
     _music_player = AudioStreamPlayer.new()
     _music_player.name = "IslandAtmosphere"
@@ -58,14 +62,20 @@ func _build_ambient_score() -> AudioStreamWAV:
     var count := int(sample_rate * duration)
     var bytes := PackedByteArray()
     bytes.resize(count * 2)
+    var melody := [146.83, 174.61, 196.0, 220.0, 261.63, 220.0, 174.61]
     for i in range(count):
         var t := float(i) / float(sample_rate)
         var swell := 0.62 + 0.22 * sin(TAU * t / duration) + 0.1 * sin(TAU * t / 5.7)
         var drone := sin(TAU * 43.0 * t) * 0.34 + sin(TAU * 57.4 * t + 0.7) * 0.19
         var distant_tone := sin(TAU * (82.0 + 2.5 * sin(t * 0.31)) * t) * 0.08
         var wind := (sin(t * 17.1 + sin(t * 2.3) * 3.2) + sin(t * 29.7) * 0.35) * 0.07
+        var chord := sin(TAU * 110.0 * t) * 0.075 + sin(TAU * 130.81 * t + 0.5) * 0.045 + sin(TAU * 164.81 * t) * 0.035
+        var melody_time := fposmod(t, 2.0)
+        var melody_index := mini(int(floor(t / 2.0)), melody.size() - 1)
+        var melody_envelope := sin(PI * melody_time / 2.0) * exp(-melody_time * 1.15)
+        var melody_note := sin(TAU * melody[melody_index] * melody_time) * melody_envelope * 0.055
         var pulse := 0.82 + 0.18 * sin(TAU * t * 0.22)
-        var sample := clampf((drone + distant_tone + wind) * swell * pulse * 0.42, -0.85, 0.85)
+        var sample := clampf((drone + distant_tone + wind + chord + melody_note) * swell * pulse * 0.42, -0.85, 0.85)
         bytes.encode_s16(i * 2, int(sample * 32767.0))
     var wav := AudioStreamWAV.new()
     wav.format = AudioStreamWAV.FORMAT_16_BITS
