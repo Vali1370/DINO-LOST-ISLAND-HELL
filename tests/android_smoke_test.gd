@@ -519,6 +519,13 @@ func _run_tests() -> void:
     if player.global_position.distance_to(Vector3(-3.8, -8.45, -29.0)) > 0.6:
         _fail("Using the laboratory hatch did not move the player into the underground lab.")
         return
+    var underground_artifact := level.get_node_or_null("MissionArtifact") as Area3D
+    if underground_artifact == null or underground_artifact.global_position.distance_to(Vector3(0.0, -7.0, -25.0)) > 0.2:
+        _fail("Stage 03 mission artifact is not placed inside the underground laboratory.")
+        return
+    if level.get_node_or_null("Underground_Raptor_A") == null or level.get_node_or_null("Underground_Deinonychus_B") == null:
+        _fail("Descending into the underground lab did not trigger the dinosaur ambush.")
+        return
     level.call("_on_lab_ladder_exit_body_entered", player)
     await process_frame
     if player.global_position.distance_to(Vector3(3.8, 0.15, -29.0)) > 0.6:
