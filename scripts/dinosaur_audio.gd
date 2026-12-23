@@ -2,20 +2,45 @@ extends Node
 
 var _streams: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
+var _music_player: AudioStreamPlayer
+var music_enabled: bool = true
 
 func _ready() -> void:
     _rng.randomize()
+    call_deferred("_start_island_score")
+
+func _start_island_score() -> void:
+    if not music_enabled or is_instance_valid(_music_player):
+        return
+    _music_player = AudioStreamPlayer.new()
+    _music_player.name = "IslandAtmosphere"
+    _music_player.stream = _build_ambient_score()
+    _music_player.volume_db = -15.0
+    add_child(_music_player)
+    _music_player.play()
+
+func set_music_enabled(enabled: bool) -> void:
+    music_enabled = enabled
+    if not enabled:
+        if is_instance_valid(_music_player):
+            _music_player.stop()
+    else:
+        _start_island_score()
+
+func set_music_volume(value: float) -> void:
+    if is_instance_valid(_music_player):
+        _music_player.volume_db = clampf(value, -35.0, 0.0)
 
 func play_dinosaur_sound(kind: String, world_position: Vector3) -> void:
     var stream := _get_stream(kind)
     if stream == null:
         return
     var player := AudioStreamPlayer3D.new()
-    player.name = "Dinosaur_" + kind
+    player.name = "Creature_" + kind
     player.stream = stream
-    player.volume_db = -4.0 if kind == "roar" else -8.0
+    player.volume_db = -3.0 if kind.begins_with("roar") or kind == "pteranodon_call" else -9.0
     player.unit_size = 12.0
-    player.max_distance = 55.0
+    player.max_distance = 68.0
     player.position = world_position
     var playback_parent: Node = get_tree().current_scene
     if not is_instance_valid(playback_parent):
@@ -27,15 +52,54 @@ func play_dinosaur_sound(kind: String, world_position: Vector3) -> void:
     player.finished.connect(player.queue_free)
     player.play()
 
+func _build_ambient_score() -> AudioStreamWAV:
+    var sample_rate := 22050
+    var duration := 14.0
+    var count := int(sample_rate * duration)
+    var bytes := PackedByteArray()
+    bytes.resize(count * 2)
+    for i in range(count):
+        var t := float(i) / float(sample_rate)
+        var swell := 0.62 + 0.22 * sin(TAU * t / duration) + 0.1 * sin(TAU * t / 5.7)
+        var drone := sin(TAU * 43.0 * t) * 0.34 + sin(TAU * 57.4 * t + 0.7) * 0.19
+        var distant_tone := sin(TAU * (82.0 + 2.5 * sin(t * 0.31)) * t) * 0.08
+        var wind := (sin(t * 17.1 + sin(t * 2.3) * 3.2) + sin(t * 29.7) * 0.35) * 0.07
+        var pulse := 0.82 + 0.18 * sin(TAU * t * 0.22)
+        var sample := clampf((drone + distant_tone + wind) * swell * pulse * 0.42, -0.85, 0.85)
+        bytes.encode_s16(i * 2, int(sample * 32767.0))
+    var wav := AudioStreamWAV.new()
+    wav.format = AudioStreamWAV.FORMAT_16_BITS
+    wav.mix_rate = sample_rate
+    wav.stereo = false
+    wav.data = bytes
+    wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+    wav.loop_begin = 0
+    wav.loop_end = count
+    return wav
+
 func _get_stream(kind: String) -> AudioStreamWAV:
     if _streams.has(kind):
         return _streams[kind] as AudioStreamWAV
     var base_frequency := 72.0
-    var duration := 0.75
+    var duration := 0.65
+    var sweep_amount := 0.24
     match kind:
-        "roar":
-            base_frequency = 58.0
-            duration = 1.15
+        "roar", "roar_trex":
+            base_frequency = 46.0 if kind == "roar_trex" else 58.0
+            duration = 1.65
+            sweep_amount = 0.42
+        "roar_raptor":
+            base_frequency = 118.0
+            duration = 0.82
+            sweep_amount = 0.58
+        "roar_herbivore":
+            base_frequency = 67.0
+            duration = 1.25
+            sweep_amount = 0.2
+        "pteranodon_call":
+            base_frequency = 510.0
+            duration = 0.72
+            sweep_amount = 0.62
         "attack":
             base_frequency = 92.0
             duration = 0.48
@@ -46,21 +110,27 @@ func _get_stream(kind: String) -> AudioStreamWAV:
             base_frequency = 48.0
             duration = 1.35
         "footstep":
-            base_frequency = 64.0
-            duration = 0.16
+            base_frequency = 42.0
+            duration = 0.13
     var sample_rate := 22050
     var sample_count := int(sample_rate * duration)
     var bytes := PackedByteArray()
     bytes.resize(sample_count * 2)
     var phase := 0.0
+    var phase_two := 0.0
     for i in range(sample_count):
         var t := float(i) / float(sample_rate)
-        var envelope := pow(maxf(0.0, 1.0 - t / duration), 1.45)
-        var sweep := base_frequency * (1.0 + 0.28 * sin(t * (8.0 if kind == "roar" else 13.0)))
-        phase += TAU * sweep / float(sample_rate)
-        var harmonic := sin(phase) * 0.58 + sin(phase * 1.51 + 0.7) * 0.22 + sin(phase * 2.17) * 0.12
-        var growl_noise := sin(t * 173.0 + sin(t * 31.0) * 3.0) * 0.08
-        var sample := clampf((harmonic + growl_noise) * envelope * 0.72, -1.0, 1.0)
+        var progress := t / duration
+        var envelope := pow(maxf(0.0, 1.0 - progress), 1.1)
+        var modulation := 1.0 + sweep_amount * sin(TAU * (1.2 if kind == "pteranodon_call" else 3.1) * t)
+        var frequency := base_frequency * modulation
+        phase += TAU * frequency / float(sample_rate)
+        phase_two += TAU * frequency * (1.47 if kind == "pteranodon_call" else 2.08) / float(sample_rate)
+        var fundamental := sin(phase)
+        var harmonic := sin(phase_two + 0.4) * (0.28 if kind == "pteranodon_call" else 0.42)
+        var rasp := sin(t * 191.0 + sin(t * 37.0) * 4.0) * (0.2 if kind.begins_with("roar") else 0.1)
+        var transient := sin(TAU * 31.0 * t) * exp(-progress * 12.0) * 0.12
+        var sample := clampf((fundamental * 0.52 + harmonic + rasp + transient) * envelope * 0.76, -1.0, 1.0)
         bytes.encode_s16(i * 2, int(sample * 32767.0))
     var wav := AudioStreamWAV.new()
     wav.format = AudioStreamWAV.FORMAT_16_BITS

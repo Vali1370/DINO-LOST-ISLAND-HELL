@@ -152,15 +152,31 @@ func _run_tests() -> void:
     if audio_manager == null:
         _fail("Dinosaur audio manager autoload is missing.")
         return
+    await create_timer(0.15).timeout
+    var island_music_player := audio_manager.get_node_or_null("IslandAtmosphere") as AudioStreamPlayer
+    if island_music_player == null or not island_music_player.playing:
+        _fail("Island background music did not start playing.")
+        return
     var roar_stream: AudioStreamWAV = audio_manager.call("_get_stream", "roar")
     if roar_stream == null or roar_stream.data.is_empty():
         _fail("Procedural dinosaur roar sound could not be generated.")
         return
     var hurt_stream: AudioStreamWAV = audio_manager.call("_get_stream", "hurt")
     var death_stream: AudioStreamWAV = audio_manager.call("_get_stream", "death")
+    var trex_stream: AudioStreamWAV = audio_manager.call("_get_stream", "roar_trex")
+    var raptor_stream: AudioStreamWAV = audio_manager.call("_get_stream", "roar_raptor")
+    var ptero_call: AudioStreamWAV = audio_manager.call("_get_stream", "pteranodon_call")
+    var island_score: AudioStreamWAV = audio_manager.call("_build_ambient_score")
     if hurt_stream == null or death_stream == null or hurt_stream.data.is_empty() or death_stream.data.is_empty():
         _fail("Dinosaur hurt/death sound effects are missing.")
         return
+    if trex_stream == null or raptor_stream == null or ptero_call == null or trex_stream.data.is_empty() or raptor_stream.data.is_empty() or ptero_call.data.is_empty():
+        _fail("Species-specific dinosaur and Pteranodon calls are missing.")
+        return
+    if island_score == null or island_score.data.is_empty() or island_score.loop_mode != AudioStreamWAV.LOOP_FORWARD:
+        _fail("Looping island background music is missing or not configured to loop.")
+        return
+    print("AUDIO SYSTEM OK: looping island score, T-Rex/raptor calls, Pteranodon cry, hurt/death and footsteps")
     var player_scene := load("res://scenes/Player.tscn") as PackedScene
     if player_scene == null:
         _fail("Player scene could not be loaded for weapon-system validation.")
@@ -230,6 +246,7 @@ func _run_tests() -> void:
         "res://assets/dinosaurs/showcase/brachiosaurus.glb",
         "res://assets/dinosaurs/showcase/ankylosaurus.glb",
         "res://assets/dinosaurs/showcase/parasaurolophus.glb",
+        "res://assets/dinosaurs/showcase/pteranodon.glb",
         "res://assets/dinosaurs/expanded/iguanodon.glb",
         "res://assets/dinosaurs/expanded/diplodocus.glb",
         "res://assets/dinosaurs/expanded/spinosaurus.glb",
@@ -266,6 +283,26 @@ func _run_tests() -> void:
         if not ResourceLoader.exists(asset_path):
             _fail("Required visual asset is missing: " + asset_path)
             return
+
+    var pteranodon_scene := load("res://scenes/PteranodonFlyby.tscn") as PackedScene
+    if pteranodon_scene == null:
+        _fail("Pteranodon flying-creature scene could not be loaded.")
+        return
+    var pteranodon_test := pteranodon_scene.instantiate() as Node3D
+    root.add_child(pteranodon_test)
+    await process_frame
+    var pteranodon_model := pteranodon_test.get_node_or_null("ImportedPteranodon") as Node3D
+    var pteranodon_animations := pteranodon_model.find_children("*", "AnimationPlayer", true, false) if pteranodon_model != null else []
+    if pteranodon_model == null or pteranodon_animations.is_empty():
+        _fail("Pteranodon model did not import with its flight animation player.")
+        return
+    var pteranodon_animator := pteranodon_animations[0] as AnimationPlayer
+    if not pteranodon_animator.has_animation("Flap") or not pteranodon_animator.has_animation("Glide"):
+        _fail("Pteranodon is missing its flapping or gliding flight clips.")
+        return
+    pteranodon_test.queue_free()
+    await process_frame
+    print("PTERANODON ASSET OK: imported GLB with Flap and Glide animation clips")
 
     # Grab3D dinosaurs are published as static meshes, not skeletal enemies.
     # Prove every downloaded GLB imports and contains real renderable geometry
@@ -486,6 +523,15 @@ func _run_tests() -> void:
     if facility == null or underground_lab == null or ground_hatch == null:
         _fail("Stage 03 underground laboratory or terrain hatch is missing.")
         return
+    var lab_left_door := facility.get_node_or_null("LabEntranceDoorLeft") as Node3D
+    var lab_right_door := facility.get_node_or_null("LabEntranceDoorRight") as Node3D
+    var lab_door_trigger := facility.get_node_or_null("LabEntranceDoorTrigger") as Area3D
+    if lab_left_door == null or lab_right_door == null or lab_door_trigger == null:
+        _fail("Stage 03 laboratory is missing its closed, interactive double security door.")
+        return
+    if absf(lab_left_door.rotation.y) > 0.01 or absf(lab_right_door.rotation.y) > 0.01:
+        _fail("Stage 03 laboratory security doors should start closed.")
+        return
     if central_airlock == null or central_airlock.position.x < 30.0:
         _fail("The central airlock still obstructs the visible ladder hatch.")
         return
@@ -501,8 +547,14 @@ func _run_tests() -> void:
         if facility.get_node_or_null(required_lab_node) == null and underground_lab.get_node_or_null(required_lab_node) == null:
             _fail("Stage 03 lab structure is incomplete: " + required_lab_node)
             return
-    if facility.get_node_or_null("LadderRailLeft") == null or facility.get_node_or_null("LadderRung_00") == null:
-        _fail("Stage 03 ladder model is missing its rails or rungs.")
+    var ladder_left := facility.get_node_or_null("LadderRailLeft") as MeshInstance3D
+    var ladder_right := facility.get_node_or_null("LadderRailRight") as MeshInstance3D
+    var ladder_rung := facility.get_node_or_null("LadderRung_14") as MeshInstance3D
+    if ladder_left == null or ladder_right == null or ladder_rung == null:
+        _fail("Stage 03 ladder model is missing its full-length rails or lower rungs.")
+        return
+    if ladder_left.position.z < 0.8 or ladder_right.position.z < 0.8:
+        _fail("Stage 03 ladder is floating in the centre of the hatch instead of being mounted to its edge.")
         return
     var player := level.get_node_or_null("Player") as CharacterBody3D
     var raptor := level.get_node_or_null("Stage3_velociraptor") as CharacterBody3D
@@ -514,9 +566,14 @@ func _run_tests() -> void:
 
     # Exercise both ladder directions through the same deferred teleport callbacks
     # connected to the real Area3D triggers.
+    level.call("_on_lab_door_trigger", player, lab_left_door, lab_right_door)
+    await create_timer(0.95).timeout
+    if absf(lab_left_door.rotation.y) < 1.0 or absf(lab_right_door.rotation.y) < 1.0:
+        _fail("Approaching the laboratory did not open its two security door leaves.")
+        return
     level.call("_on_lab_hatch_body_entered", player)
     await process_frame
-    if player.global_position.distance_to(Vector3(-3.8, -8.45, -29.0)) > 0.6:
+    if player.global_position.distance_to(Vector3(2.2, -8.45, -27.72)) > 0.6:
         _fail("Using the laboratory hatch did not move the player into the underground lab.")
         return
     var underground_artifact := level.get_node_or_null("MissionArtifact") as Area3D

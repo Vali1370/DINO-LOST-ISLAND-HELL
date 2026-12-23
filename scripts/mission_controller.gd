@@ -92,6 +92,21 @@ func _spawn_stage_dinosaurs() -> void:
         enemy.set("detection_range", 30.0)
         enemy.set("attack_damage", 10.0 + float(stage_number) * 1.5)
         add_child(enemy)
+    if stage_number in [2, 4, 5, 6]:
+        _spawn_pteranodon_flyby()
+
+
+func _spawn_pteranodon_flyby() -> void:
+    var flying_scene := load("res://scenes/PteranodonFlyby.tscn") as PackedScene
+    if flying_scene == null:
+        push_error("Pteranodon flyby scene could not be loaded.")
+        return
+    var flyer := flying_scene.instantiate() as Node3D
+    flyer.name = "PteranodonFlyby"
+    flyer.set("flight_center", Vector3(0.0, 0.0, -30.0))
+    flyer.set("flight_radius", 28.0)
+    flyer.set("flight_altitude", 14.0 if stage_number == 2 else 16.0)
+    add_child(flyer)
 
 
 func _create_stage_landmarks() -> void:
@@ -351,11 +366,59 @@ func _create_research_facility() -> void:
     _add_box(building, "LabEntranceLintel", Vector3(7.2, 0.9, 0.8), Vector3(0.0, 5.85, 8.0), dark_concrete)
     _add_box(building, "LabRoof", Vector3(18.6, 0.5, 16.6), Vector3(0.0, 6.45, 0.0), dark_concrete)
 
-    # Sliding glass panels leave a wide central passage open.
-    _add_box(building, "EntranceGlassLeft", Vector3(0.16, 3.0, 0.42), Vector3(-1.85, 1.95, 8.0), glass)
-    _add_box(building, "EntranceGlassRight", Vector3(0.16, 3.0, 0.42), Vector3(1.85, 1.95, 8.0), glass)
+    # Two hinged security leaves keep the laboratory closed until the player approaches.
+    var left_door := Node3D.new()
+    left_door.name = "LabEntranceDoorLeft"
+    left_door.position = Vector3(-1.78, 0.0, 8.0)
+    building.add_child(left_door)
+    _add_box(left_door, "LeftDoorLeaf", Vector3(1.78, 3.9, 0.24), Vector3(0.89, 1.95, 0.0), dark_concrete)
+    _add_box(left_door, "LeftDoorWindow", Vector3(1.42, 1.65, 0.06), Vector3(0.89, 2.35, -0.15), glass)
+    var right_door := Node3D.new()
+    right_door.name = "LabEntranceDoorRight"
+    right_door.position = Vector3(1.78, 0.0, 8.0)
+    building.add_child(right_door)
+    _add_box(right_door, "RightDoorLeaf", Vector3(1.78, 3.9, 0.24), Vector3(-0.89, 1.95, 0.0), dark_concrete)
+    _add_box(right_door, "RightDoorWindow", Vector3(1.42, 1.65, 0.06), Vector3(-0.89, 2.35, -0.15), glass)
+    var door_trigger := Area3D.new()
+    door_trigger.name = "LabEntranceDoorTrigger"
+    door_trigger.collision_layer = 0
+    door_trigger.collision_mask = 1
+    door_trigger.position = Vector3(0.0, 1.3, 10.3)
+    var door_trigger_shape := CollisionShape3D.new()
+    var door_trigger_box := BoxShape3D.new()
+    door_trigger_box.size = Vector3(7.0, 3.0, 4.0)
+    door_trigger_shape.shape = door_trigger_box
+    door_trigger.add_child(door_trigger_shape)
+    building.add_child(door_trigger)
+    door_trigger.body_entered.connect(_on_lab_door_trigger.bind(left_door, right_door))
     _add_box(building, "WestWindow", Vector3(0.14, 2.35, 4.5), Vector3(-8.62, 4.1, -1.2), glass)
     _add_box(building, "EastWindow", Vector3(0.14, 2.35, 4.5), Vector3(8.62, 4.1, -1.2), glass)
+    # Layered industrial facade: reinforced ribs, service conduits, vents and warning fixtures.
+    var steel_trim := _make_material(Color(0.12, 0.17, 0.19), 0.82, 0.38)
+    var panel_gray := _make_material(Color(0.34, 0.39, 0.4), 0.48, 0.66)
+    for x in [-8.45, -4.2, 4.2, 8.45]:
+        _add_visual_box(building, "FacadeReinforcedPillar", Vector3(0.24, 6.1, 0.28), Vector3(x, 3.1, 8.42), steel_trim)
+        _add_visual_box(building, "FacadePanelInset", Vector3(3.55, 2.15, 0.08), Vector3(x * 0.76, 3.65, 8.39), panel_gray)
+    for side in [-1.0, 1.0]:
+        var side_x: float = float(side) * 9.42
+        _add_visual_box(building, "ExternalServiceConduit", Vector3(0.16, 5.4, 0.16), Vector3(side_x, 3.0, -1.5), steel_trim)
+        _add_visual_box(building, "ExternalConduitJunction", Vector3(0.42, 0.34, 0.34), Vector3(side_x, 1.1, -1.5), hazard)
+        for vent_index in range(3):
+            _add_visual_box(building, "SideWallVentLouver", Vector3(0.12, 0.13, 1.35), Vector3(side * 8.64, 3.2 + float(vent_index) * 0.32, -5.2), steel_trim)
+    for vent_index in range(3):
+        var vent_x := -4.0 + float(vent_index) * 4.0
+        _add_visual_box(building, "RoofAirHandlingUnit", Vector3(2.2, 0.72, 1.8), Vector3(vent_x, 6.95, -4.9), steel_trim)
+        _add_visual_box(building, "RoofVentGrille", Vector3(1.35, 0.12, 1.15), Vector3(vent_x, 7.36, -4.9), panel_gray)
+    _add_visual_box(building, "FrontHazardStripeLeft", Vector3(2.8, 0.12, 0.08), Vector3(-3.1, 0.62, 8.45), hazard)
+    _add_visual_box(building, "FrontHazardStripeRight", Vector3(2.8, 0.12, 0.08), Vector3(3.1, 0.62, 8.45), hazard)
+    var entry_light := OmniLight3D.new()
+    entry_light.name = "EntranceSecurityLight"
+    entry_light.light_color = Color(0.08, 0.72, 0.95)
+    entry_light.light_energy = 1.35
+    entry_light.omni_range = 8.0
+    entry_light.position = Vector3(0.0, 4.8, 9.1)
+    building.add_child(entry_light)
+
     _add_box(building, "FacilitySign", Vector3(8.0, 0.72, 0.16), Vector3(0.0, 5.1, 8.42), dark_concrete)
 
     var sign_label := Label3D.new()
@@ -418,12 +481,16 @@ func _create_underground_lab(building: Node3D, concrete: Material, dark_concrete
     _add_box(lab, "UndergroundRearWall", Vector3(18.0, 8.5, 0.55), Vector3(0.0, 3.45, -9.0), concrete)
     _add_box(lab, "UndergroundFrontWall", Vector3(18.0, 8.5, 0.55), Vector3(0.0, 3.45, 9.0), concrete)
 
-    # The ladder is rendered from the open hatch to the basement floor.
-    _add_visual_box(building, "LadderRailLeft", Vector3(0.14, 8.25, 0.14), Vector3(-0.68, -4.0, 0.0), hazard)
-    _add_visual_box(building, "LadderRailRight", Vector3(0.14, 8.25, 0.14), Vector3(0.68, -4.0, 0.0), hazard)
-    for rung_index in range(13):
-        var rung_y := -0.28 - float(rung_index) * 0.62
-        _add_visual_box(building, "LadderRung_%02d" % rung_index, Vector3(1.22, 0.12, 0.14), Vector3(0.0, rung_y, 0.0), hazard)
+    # Full-width ladder is fixed against the near edge of the hatch, not floating in its centre.
+    var ladder_z := 1.28
+    _add_visual_box(building, "LadderRailLeft", Vector3(0.16, 8.25, 0.18), Vector3(-0.72, -3.95, ladder_z), hazard)
+    _add_visual_box(building, "LadderRailRight", Vector3(0.16, 8.25, 0.18), Vector3(0.72, -3.95, ladder_z), hazard)
+    _add_visual_box(building, "LadderTopHandrailLeft", Vector3(0.16, 1.25, 0.18), Vector3(-0.72, 0.62, ladder_z), hazard)
+    _add_visual_box(building, "LadderTopHandrailRight", Vector3(0.16, 1.25, 0.18), Vector3(0.72, 0.62, ladder_z), hazard)
+    for rung_index in range(15):
+        var rung_y := -0.12 - float(rung_index) * 0.55
+        _add_visual_box(building, "LadderRung_%02d" % rung_index, Vector3(1.3, 0.13, 0.18), Vector3(0.0, rung_y, ladder_z), hazard)
+    _add_visual_box(building, "LadderBottomLanding", Vector3(2.0, 0.18, 1.1), Vector3(0.0, -8.05, ladder_z - 0.42), dark_concrete)
 
     # Server racks, specimen storage and a central research bench give the
     # lower room its own readable layout instead of a bare underground box.
@@ -460,7 +527,7 @@ func _create_underground_lab(building: Node3D, concrete: Material, dark_concrete
     bottom_area.name = "UndergroundLadderExit"
     bottom_area.collision_layer = 0
     bottom_area.collision_mask = 1
-    bottom_area.position = Vector3(0.0, -7.75, 0.0)
+    bottom_area.position = Vector3(0.0, -7.75, 1.28)
     var bottom_shape := CollisionShape3D.new()
     var bottom_box := BoxShape3D.new()
     bottom_box.size = Vector3(2.8, 2.0, 2.8)
@@ -482,6 +549,22 @@ func _add_visual_box(parent: Node3D, node_name: String, dimensions: Vector3, loc
     return instance
 
 
+func _on_lab_door_trigger(body: Node3D, left_door: Node3D, right_door: Node3D) -> void:
+    if not body.is_in_group("player"):
+        return
+    if left_door.has_meta("opened"):
+        return
+    left_door.set_meta("opened", true)
+    var left_tween := left_door.create_tween()
+    left_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+    left_tween.tween_property(left_door, "rotation:y", deg_to_rad(-86.0), 0.85)
+    var right_tween := right_door.create_tween()
+    right_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+    right_tween.tween_property(right_door, "rotation:y", deg_to_rad(86.0), 0.85)
+    if is_instance_valid(hud) and hud.has_method("show_message"):
+        hud.show_message(GameSettings.localized("SECURITY DOOR OPENING", "درِ امنیتی آزمایشگاه باز می‌شود"))
+
+
 func _on_lab_hatch_body_entered(body: Node3D) -> void:
     if not body.is_in_group("player"):
         return
@@ -492,7 +575,7 @@ func _on_lab_hatch_body_entered(body: Node3D) -> void:
 func _move_player_to_underground_lab(body: Node3D) -> void:
     if not is_instance_valid(body):
         return
-    body.global_position = Vector3(-3.8, -8.45, -29.0)
+    body.global_position = Vector3(2.2, -8.45, -27.72)
     _spawn_underground_ambush()
     body.set("velocity", Vector3.ZERO)
     if is_instance_valid(hud) and hud.has_method("show_message"):
