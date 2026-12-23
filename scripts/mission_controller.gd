@@ -393,6 +393,32 @@ func _create_research_facility() -> void:
     door_trigger.body_entered.connect(_on_lab_door_trigger.bind(left_door, right_door))
     _add_box(building, "WestWindow", Vector3(0.14, 2.35, 4.5), Vector3(-8.62, 4.1, -1.2), glass)
     _add_box(building, "EastWindow", Vector3(0.14, 2.35, 4.5), Vector3(8.62, 4.1, -1.2), glass)
+    # Layered industrial facade: reinforced ribs, service conduits, vents and warning fixtures.
+    var steel_trim := _make_material(Color(0.12, 0.17, 0.19), 0.82, 0.38)
+    var panel_gray := _make_material(Color(0.34, 0.39, 0.4), 0.48, 0.66)
+    for x in [-8.45, -4.2, 4.2, 8.45]:
+        _add_visual_box(building, "FacadeReinforcedPillar", Vector3(0.24, 6.1, 0.28), Vector3(x, 3.1, 8.42), steel_trim)
+        _add_visual_box(building, "FacadePanelInset", Vector3(3.55, 2.15, 0.08), Vector3(x * 0.76, 3.65, 8.39), panel_gray)
+    for side in [-1.0, 1.0]:
+        var side_x: float = float(side) * 9.42
+        _add_visual_box(building, "ExternalServiceConduit", Vector3(0.16, 5.4, 0.16), Vector3(side_x, 3.0, -1.5), steel_trim)
+        _add_visual_box(building, "ExternalConduitJunction", Vector3(0.42, 0.34, 0.34), Vector3(side_x, 1.1, -1.5), hazard)
+        for vent_index in range(3):
+            _add_visual_box(building, "SideWallVentLouver", Vector3(0.12, 0.13, 1.35), Vector3(side * 8.64, 3.2 + float(vent_index) * 0.32, -5.2), steel_trim)
+    for vent_index in range(3):
+        var vent_x := -4.0 + float(vent_index) * 4.0
+        _add_visual_box(building, "RoofAirHandlingUnit", Vector3(2.2, 0.72, 1.8), Vector3(vent_x, 6.95, -4.9), steel_trim)
+        _add_visual_box(building, "RoofVentGrille", Vector3(1.35, 0.12, 1.15), Vector3(vent_x, 7.36, -4.9), panel_gray)
+    _add_visual_box(building, "FrontHazardStripeLeft", Vector3(2.8, 0.12, 0.08), Vector3(-3.1, 0.62, 8.45), hazard)
+    _add_visual_box(building, "FrontHazardStripeRight", Vector3(2.8, 0.12, 0.08), Vector3(3.1, 0.62, 8.45), hazard)
+    var entry_light := OmniLight3D.new()
+    entry_light.name = "EntranceSecurityLight"
+    entry_light.light_color = Color(0.08, 0.72, 0.95)
+    entry_light.light_energy = 1.35
+    entry_light.omni_range = 8.0
+    entry_light.position = Vector3(0.0, 4.8, 9.1)
+    building.add_child(entry_light)
+
     _add_box(building, "FacilitySign", Vector3(8.0, 0.72, 0.16), Vector3(0.0, 5.1, 8.42), dark_concrete)
 
     var sign_label := Label3D.new()
