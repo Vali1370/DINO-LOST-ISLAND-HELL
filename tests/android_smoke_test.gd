@@ -529,6 +529,13 @@ func _run_tests() -> void:
     if lab_left_door == null or lab_right_door == null or lab_door_trigger == null:
         _fail("Stage 03 laboratory is missing its closed, interactive double security door.")
         return
+    for facade_node in ["FrontServicePanel_00", "FrontPanelStatusLight_00", "RoofMainVentDuct", "EntranceFloodlightHousing"]:
+        if facility.get_node_or_null(facade_node) == null:
+            _fail("Stage 03 laboratory exterior detail is missing: " + facade_node)
+            return
+    if facility.get_node_or_null("EntranceFloodlight") == null:
+        _fail("Stage 03 laboratory entrance floodlights are missing.")
+        return
     if absf(lab_left_door.rotation.y) > 0.01 or absf(lab_right_door.rotation.y) > 0.01:
         _fail("Stage 03 laboratory security doors should start closed.")
         return
