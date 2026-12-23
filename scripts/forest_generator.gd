@@ -449,9 +449,10 @@ func _create_surrounding_ocean() -> void:
     water_shader.code = """
 shader_type spatial;
 render_mode cull_disabled;
-uniform vec3 deep_color : source_color = vec3(0.008, 0.055, 0.16);
-uniform vec3 shallow_color : source_color = vec3(0.025, 0.20, 0.42);
-uniform float wave_strength = 0.10;
+uniform vec3 deep_color : source_color = vec3(0.006, 0.035, 0.20);
+uniform vec3 shallow_color : source_color = vec3(0.015, 0.24, 0.62);
+uniform vec3 reflection_color : source_color = vec3(0.24, 0.55, 0.92);
+uniform float wave_strength = 0.14;
 void vertex() {
     float wave_a = sin(VERTEX.x * 0.12 + TIME * 0.65);
     float wave_b = cos(VERTEX.z * 0.16 + TIME * 0.48);
@@ -459,9 +460,9 @@ void vertex() {
 }
 void fragment() {
     float fresnel = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.0);
-    float bands = sin((UV.x + UV.y) * 80.0 + TIME * 0.35) * 0.025;
+    float bands = sin((UV.x + UV.y) * 80.0 + TIME * 0.35) * 0.018;
     vec3 water_color = mix(shallow_color, deep_color, 0.62 + bands);
-    ALBEDO = mix(water_color, vec3(0.28, 0.52, 0.86), fresnel * 0.22);
+    ALBEDO = mix(water_color, reflection_color, fresnel * 0.30);
     ROUGHNESS = 0.24;
     METALLIC = 0.12;
 }
