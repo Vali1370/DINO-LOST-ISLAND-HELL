@@ -462,7 +462,7 @@ func _run_tests() -> void:
         _fail("Surrounding blue ocean material is missing.")
         return
     var water_shader := (ocean.material_override as ShaderMaterial).shader
-    if water_shader == null or not water_shader.code.contains("vec3(0.025, 0.20, 0.42)"):
+    if water_shader == null or not water_shader.code.contains("vec3(0.015, 0.24, 0.62)"):
         _fail("Surrounding ocean has not been changed to a blue water palette.")
         return
     for zone_name in ["OceanDeathZoneNorth", "OceanDeathZoneSouth", "OceanDeathZoneEast", "OceanDeathZoneWest"]:
