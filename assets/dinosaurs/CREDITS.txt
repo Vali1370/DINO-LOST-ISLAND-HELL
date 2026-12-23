@@ -5,3 +5,4 @@ Dinosaur asset attribution
 The Android build workflow downloads the animated GLB asset into assets/dinosaurs/ before Godot imports and exports the project. The model includes Idle, Walk, Run and Roar animation clips.
 
 Visual direction: the game uses an original survival-horror presentation inspired by late-1990s cinematic dinosaur games; no Dino Crisis game assets, textures, logos, or proprietary models are included.
+"Pteranodon" by vinish.dev (https://vinish.dev/free-3d-models/dinosaurs), licensed under Creative Commons Attribution 4.0 (CC BY 4.0). Animated flight clips: Glide, Flap and Bank.
