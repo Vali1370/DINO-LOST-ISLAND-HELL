@@ -486,14 +486,14 @@ func _create_underground_lab(building: Node3D, concrete: Material, dark_concrete
 
     # Full-width ladder is fixed against the near edge of the hatch, not floating in its centre.
     var ladder_z := 1.28
-    _add_visual_box(building, "LadderRailLeft", Vector3(0.16, 8.25, 0.18), Vector3(-0.72, -3.95, ladder_z), hazard)
-    _add_visual_box(building, "LadderRailRight", Vector3(0.16, 8.25, 0.18), Vector3(0.72, -3.95, ladder_z), hazard)
+    _add_visual_box(building, "LadderRailLeft", Vector3(0.16, 8.9, 0.18), Vector3(-0.72, -4.2, ladder_z), hazard)
+    _add_visual_box(building, "LadderRailRight", Vector3(0.16, 8.9, 0.18), Vector3(0.72, -4.2, ladder_z), hazard)
     _add_visual_box(building, "LadderTopHandrailLeft", Vector3(0.16, 1.25, 0.18), Vector3(-0.72, 0.62, ladder_z), hazard)
     _add_visual_box(building, "LadderTopHandrailRight", Vector3(0.16, 1.25, 0.18), Vector3(0.72, 0.62, ladder_z), hazard)
-    for rung_index in range(15):
+    for rung_index in range(16):
         var rung_y := -0.12 - float(rung_index) * 0.55
         _add_visual_box(building, "LadderRung_%02d" % rung_index, Vector3(1.3, 0.13, 0.18), Vector3(0.0, rung_y, ladder_z), hazard)
-    _add_visual_box(building, "LadderBottomLanding", Vector3(2.0, 0.18, 1.1), Vector3(0.0, -8.05, ladder_z - 0.42), dark_concrete)
+    _add_visual_box(building, "LadderBottomLanding", Vector3(2.0, 0.18, 1.1), Vector3(0.0, -8.5, ladder_z - 0.42), dark_concrete)
 
     # Server racks, specimen storage and a central research bench give the
     # lower room its own readable layout instead of a bare underground box.
