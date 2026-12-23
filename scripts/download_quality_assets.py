@@ -108,7 +108,7 @@ def download_flagship_dinosaurs(output_dir: Path, temp: Path) -> None:
     download_dinosaur_pack(
         "dinosaurs",
         ["tyrannosaurus-rex", "triceratops", "stegosaurus", "brachiosaurus",
-         "ankylosaurus", "parasaurolophus"],
+         "ankylosaurus", "parasaurolophus", "pteranodon"],
         output_dir, temp)
     print("QUALITY TIER: life-size showcase dinosaurs with detailed anatomy and embedded locomotion/roar clips.")
 
