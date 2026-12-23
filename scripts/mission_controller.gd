@@ -3,6 +3,7 @@ extends Node3D
 var has_keycard: bool = false
 @export_range(1, 6) var stage_number: int = 1
 var hud: Node
+var _underground_ambush_spawned: bool = false
 
 func _ready() -> void:
     # Keep the campaign singleton synchronized even when a level is launched directly.
@@ -148,7 +149,7 @@ func _create_keycard() -> void:
     pickup.name = "MissionArtifact"
     var artifact_positions := [
         Vector3(14.0, 0.96, -44.0), Vector3(27.0, 0.9, -35.0),
-        Vector3(0.0, 0.9, -20.0), Vector3(27.0, 0.9, -25.0),
+        Vector3(0.0, -7.0, -25.0), Vector3(27.0, 0.9, -25.0),
         Vector3(34.0, 0.9, -11.0), Vector3(-18.0, 0.9, -46.0)
     ]
     pickup.position = artifact_positions[clampi(stage_number - 1, 0, 5)]
@@ -492,10 +493,38 @@ func _move_player_to_underground_lab(body: Node3D) -> void:
     if not is_instance_valid(body):
         return
     body.global_position = Vector3(-3.8, -8.45, -29.0)
+    _spawn_underground_ambush()
     body.set("velocity", Vector3.ZERO)
     if is_instance_valid(hud) and hud.has_method("show_message"):
         hud.show_message(GameSettings.localized("YOU DESCENDED TO THE LOWER LAB. FOLLOW THE LADDER TO RETURN.", "وارد آزمایشگاه زیرزمینی شدید؛ برای بازگشت به نردبان نزدیک شوید."))
 
+
+
+func _spawn_underground_ambush() -> void:
+    if stage_number != 3 or _underground_ambush_spawned:
+        return
+    _underground_ambush_spawned = true
+    var enemy_scene := load("res://scenes/DinosaurEnemy.tscn") as PackedScene
+    if enemy_scene == null:
+        push_error("Underground ambush could not load DinosaurEnemy.tscn.")
+        return
+    var ambush_roster: Array[Dictionary] = [
+        {"name": "Underground_Raptor_A", "path": "res://assets/dinosaurs/velociraptor.glb", "pos": Vector3(-6.0, -8.65, -35.0), "height": 1.8, "speed": 4.25},
+        {"name": "Underground_Deinonychus_B", "path": "res://assets/dinosaurs/expanded/deinonychus.glb", "pos": Vector3(6.0, -8.65, -35.0), "height": 1.5, "speed": 4.0}
+    ]
+    for entry in ambush_roster:
+        var enemy := enemy_scene.instantiate() as CharacterBody3D
+        enemy.name = String(entry["name"])
+        enemy.position = entry["pos"]
+        enemy.set("model_path", String(entry["path"]))
+        enemy.set("model_scale", 1.0)
+        enemy.set("target_height_meters", float(entry["height"]))
+        enemy.set("move_speed", float(entry["speed"]))
+        enemy.set("detection_range", 34.0)
+        enemy.set("attack_damage", 18.0)
+        add_child(enemy)
+    if is_instance_valid(hud) and hud.has_method("show_message"):
+        hud.show_message(GameSettings.localized("MOVEMENT DETECTED BELOW! RAPTORS IN THE LAB!", "حرکت مشکوک در زیرزمین! رپتورها وارد آزمایشگاه شدند!"))
 
 func _on_lab_ladder_exit_body_entered(body: Node3D) -> void:
     if not body.is_in_group("player"):
