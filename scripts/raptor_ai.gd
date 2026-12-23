@@ -28,6 +28,8 @@ var _hit_overlay: StandardMaterial3D
 var _using_imported_model := false
 var _model_animation_player: AnimationPlayer
 var _flash_meshes: Array[MeshInstance3D] = []
+var _ambient_call_timer: float = 5.0
+var _footstep_timer: float = 0.0
 
 func _ready() -> void:
     add_to_group("dinosaurs")
@@ -51,6 +53,7 @@ func _ready() -> void:
     _hit_overlay.emission_enabled = true
     _hit_overlay.emission = Color(1.0, 0.32, 0.12)
     _hit_overlay.emission_energy_multiplier = 1.8
+    _ambient_call_timer = randf_range(3.0, 8.0)
     var players := get_tree().get_nodes_in_group("player")
     if not players.is_empty():
         target = players[0] as Node3D
@@ -70,10 +73,15 @@ func _physics_process(delta: float) -> void:
         if not players.is_empty():
             target = players[0] as Node3D
     var moving := false
+    _ambient_call_timer -= delta
+    _footstep_timer = maxf(_footstep_timer - delta, 0.0)
     if is_instance_valid(target):
         var offset := target.global_position - global_position
         var distance := offset.length()
         if distance <= detection_range:
+            if _ambient_call_timer <= 0.0 and distance <= 38.0:
+                DinosaurAudio.play_dinosaur_sound(_species_call_kind(), global_position)
+                _ambient_call_timer = randf_range(8.0, 15.0)
             var flat_direction := Vector3(offset.x, 0.0, offset.z).normalized()
             if distance > attack_range:
                 velocity.x = flat_direction.x * move_speed
@@ -93,6 +101,9 @@ func _physics_process(delta: float) -> void:
     else:
         velocity.x = move_toward(velocity.x, 0.0, move_speed)
         velocity.z = move_toward(velocity.z, 0.0, move_speed)
+    if moving and _footstep_timer <= 0.0 and is_instance_valid(target) and global_position.distance_to(target.global_position) < 18.0:
+        DinosaurAudio.play_dinosaur_sound("footstep", global_position)
+        _footstep_timer = 0.72
     _animate_dinosaur(delta, moving)
     move_and_slide()
 
@@ -270,9 +281,18 @@ func _animate_dinosaur(delta: float, moving: bool) -> void:
     if is_instance_valid(_jaw):
         _jaw.rotation.x = -0.12 - (0.3 if _is_attacking else 0.0) + sin(_visual_time * 2.0) * 0.025
 
+func _species_call_kind() -> String:
+    var species := model_path.get_file().get_basename().to_lower()
+    if species.contains("tyrannosaurus") or species.contains("t-rex") or species.contains("giganotosaurus") or species.contains("spinosaurus"):
+        return "roar_trex"
+    if species.contains("triceratops") or species.contains("stegosaurus") or species.contains("brachiosaurus") or species.contains("ankylosaurus") or species.contains("parasaurolophus") or species.contains("diplodocus"):
+        return "roar_herbivore"
+    return "roar_raptor"
+
+
 func _attack_player() -> void:
     _is_attacking = true
-    DinosaurAudio.play_dinosaur_sound("roar", global_position)
+    DinosaurAudio.play_dinosaur_sound(_species_call_kind(), global_position)
     if _using_imported_model:
         _play_model_animation("Roar")
     if is_instance_valid(target):
