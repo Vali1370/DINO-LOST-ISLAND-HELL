@@ -756,6 +756,13 @@ func _run_tests() -> void:
         _fail("Stage 01 did not synchronize the campaign's current-stage state.")
         return
     stage_hud.call("show_victory")
+    if int(stage_hud.get("layer")) != 20:
+        _fail("Victory UI is not above the Android mobile-control CanvasLayer.")
+        return
+    var victory_controls := get_first_node_in_group("mobile_controls")
+    if is_instance_valid(victory_controls) and victory_controls.visible:
+        _fail("Mobile controls still cover the victory and menu buttons.")
+        return
     var next_button := stage_hud.get("next_stage_button") as Button
     if next_button == null or not next_button.visible or next_button.disabled:
         _fail("Victory screen did not expose an enabled NEXT STAGE button.")
