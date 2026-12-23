@@ -2,8 +2,8 @@ extends Node
 
 const SAVE_PATH := "user://dino_settings.cfg"
 var language: String = "en"
-var graphics_quality: int = 1 # User-selected quality ceiling: 0 low, 1 medium, 2 high
-var runtime_graphics_quality: int = 1 # Automatically adapts below the selected ceiling
+var graphics_quality: int = 2 # Default to high quality; adaptive scaling protects mobile performance.
+var runtime_graphics_quality: int = 2 # Automatically adapts below the selected ceiling
 var master_volume: float = 0.8
 var _low_fps_seconds: float = 0.0
 var _high_fps_seconds: float = 0.0
@@ -37,7 +37,7 @@ const TEXT := {
 func _ready() -> void:
     _config.load(SAVE_PATH)
     language = String(_config.get_value("game", "language", "en"))
-    graphics_quality = clampi(int(_config.get_value("game", "graphics_quality", 1)), 0, 2)
+    graphics_quality = clampi(int(_config.get_value("game", "graphics_quality", 2)), 0, 2)
     runtime_graphics_quality = graphics_quality
     master_volume = clampf(float(_config.get_value("audio", "master_volume", 0.8)), 0.0, 1.0)
     _apply_volume()
@@ -57,7 +57,7 @@ func set_language(value: String) -> void:
 
 func set_graphics_quality(value: int) -> void:
     graphics_quality = clampi(value, 0, 2)
-    runtime_graphics_quality = mini(runtime_graphics_quality, graphics_quality)
+    runtime_graphics_quality = graphics_quality
     apply_graphics()
     _save()
 
