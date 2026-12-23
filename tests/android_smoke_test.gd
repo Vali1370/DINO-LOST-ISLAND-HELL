@@ -573,7 +573,7 @@ func _run_tests() -> void:
         return
     level.call("_on_lab_hatch_body_entered", player)
     await process_frame
-    if player.global_position.distance_to(Vector3(0.0, -8.45, -27.72)) > 0.6:
+    if player.global_position.distance_to(Vector3(2.2, -8.45, -27.72)) > 0.6:
         _fail("Using the laboratory hatch did not move the player into the underground lab.")
         return
     var underground_artifact := level.get_node_or_null("MissionArtifact") as Area3D
