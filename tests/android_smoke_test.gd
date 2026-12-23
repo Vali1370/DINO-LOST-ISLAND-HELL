@@ -532,6 +532,9 @@ func _run_tests() -> void:
     if absf(lab_left_door.rotation.y) > 0.01 or absf(lab_right_door.rotation.y) > 0.01:
         _fail("Stage 03 laboratory security doors should start closed.")
         return
+    if absf(lab_left_door.position.x + 3.5) > 0.05 or absf(lab_right_door.position.x - 3.5) > 0.05:
+        _fail("Stage 03 security doors do not cover the full laboratory entrance.")
+        return
     if central_airlock == null or central_airlock.position.x < 30.0:
         _fail("The central airlock still obstructs the visible ladder hatch.")
         return
