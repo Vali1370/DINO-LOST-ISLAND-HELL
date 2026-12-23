@@ -152,6 +152,11 @@ func _run_tests() -> void:
     if audio_manager == null:
         _fail("Dinosaur audio manager autoload is missing.")
         return
+    await create_timer(0.15).timeout
+    var island_music_player := audio_manager.get_node_or_null("IslandAtmosphere") as AudioStreamPlayer
+    if island_music_player == null or not island_music_player.playing:
+        _fail("Island background music did not start playing.")
+        return
     var roar_stream: AudioStreamWAV = audio_manager.call("_get_stream", "roar")
     if roar_stream == null or roar_stream.data.is_empty():
         _fail("Procedural dinosaur roar sound could not be generated.")
@@ -561,6 +566,11 @@ func _run_tests() -> void:
 
     # Exercise both ladder directions through the same deferred teleport callbacks
     # connected to the real Area3D triggers.
+    level.call("_on_lab_door_trigger", player, lab_left_door, lab_right_door)
+    await create_timer(0.95).timeout
+    if absf(lab_left_door.rotation.y) < 1.0 or absf(lab_right_door.rotation.y) < 1.0:
+        _fail("Approaching the laboratory did not open its two security door leaves.")
+        return
     level.call("_on_lab_hatch_body_entered", player)
     await process_frame
     if player.global_position.distance_to(Vector3(0.0, -8.45, -27.72)) > 0.6:
