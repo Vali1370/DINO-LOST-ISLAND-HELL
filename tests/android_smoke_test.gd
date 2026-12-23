@@ -549,8 +549,9 @@ func _run_tests() -> void:
             return
     var ladder_left := facility.get_node_or_null("LadderRailLeft") as MeshInstance3D
     var ladder_right := facility.get_node_or_null("LadderRailRight") as MeshInstance3D
-    var ladder_rung := facility.get_node_or_null("LadderRung_14") as MeshInstance3D
-    if ladder_left == null or ladder_right == null or ladder_rung == null:
+    var ladder_rung := facility.get_node_or_null("LadderRung_15") as MeshInstance3D
+    var ladder_landing := facility.get_node_or_null("LadderBottomLanding") as MeshInstance3D
+    if ladder_left == null or ladder_right == null or ladder_rung == null or ladder_landing == null:
         _fail("Stage 03 ladder model is missing its full-length rails or lower rungs.")
         return
     if ladder_left.position.z < 0.8 or ladder_right.position.z < 0.8:
