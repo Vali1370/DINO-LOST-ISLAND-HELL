@@ -281,7 +281,21 @@ func _create_keycard() -> void:
         signal_halo.mesh = halo_mesh
         signal_halo.position.y = 0.08
         signal_halo.material_override = signal_material
+        signal_halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         pickup.add_child(signal_halo)
+
+        var outer_halo := MeshInstance3D.new()
+        outer_halo.name = "RadioSignalOuterHalo"
+        var outer_halo_mesh := CylinderMesh.new()
+        outer_halo_mesh.top_radius = 1.62
+        outer_halo_mesh.bottom_radius = 1.62
+        outer_halo_mesh.height = 0.035
+        outer_halo_mesh.radial_segments = 40
+        outer_halo.mesh = outer_halo_mesh
+        outer_halo.position.y = 0.045
+        outer_halo.material_override = _make_material(Color(0.025, 0.32, 0.72, 0.72), 0.18, 0.2, true)
+        outer_halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        pickup.add_child(outer_halo)
 
         var signal_label := Label3D.new()
         signal_label.name = "RadioSignalLabel"
@@ -291,6 +305,18 @@ func _create_keycard() -> void:
         signal_label.position = Vector3(0.0, 5.95, 0.0)
         signal_label.modulate = Color(0.42, 0.88, 1.0)
         pickup.add_child(signal_label)
+
+        # Animated beacon pulse remains visible above foliage and gives the
+        # player a clear visual landmark without adding physics or navigation cost.
+        var beacon_pulse := pickup.create_tween().set_loops()
+        beacon_pulse.tween_property(beacon, "light_energy", 2.4, 0.65).set_trans(Tween.TRANS_SINE)
+        beacon_pulse.tween_property(beacon, "light_energy", 0.9, 0.65).set_trans(Tween.TRANS_SINE)
+        var mast_pulse := signal_beacon.create_tween().set_loops()
+        mast_pulse.tween_property(signal_beacon, "scale", Vector3(1.16, 1.0, 1.16), 0.8).set_trans(Tween.TRANS_SINE)
+        mast_pulse.tween_property(signal_beacon, "scale", Vector3.ONE, 0.8).set_trans(Tween.TRANS_SINE)
+        var halo_pulse := outer_halo.create_tween().set_loops()
+        halo_pulse.tween_property(outer_halo, "scale", Vector3(1.16, 1.0, 1.16), 1.0).set_trans(Tween.TRANS_SINE)
+        halo_pulse.tween_property(outer_halo, "scale", Vector3(0.88, 1.0, 0.88), 1.0).set_trans(Tween.TRANS_SINE)
 
         var supply_crate_material := _make_material(Color(0.13, 0.17, 0.16), 0.48, 0.82)
         _add_box(self, "FieldRadioSupplyCrate", Vector3(1.8, 0.75, 1.3), Vector3(14.0, 0.375, -44.0), supply_crate_material)
