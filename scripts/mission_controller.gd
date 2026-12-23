@@ -101,12 +101,15 @@ func _spawn_pteranodon_flyby() -> void:
     if flying_scene == null:
         push_error("Pteranodon flyby scene could not be loaded.")
         return
-    var flyer := flying_scene.instantiate() as Node3D
-    flyer.name = "PteranodonFlyby"
-    flyer.set("flight_center", Vector3(0.0, 0.0, -30.0))
-    flyer.set("flight_radius", 28.0)
-    flyer.set("flight_altitude", 14.0 if stage_number == 2 else 16.0)
-    add_child(flyer)
+    # A small flock crosses the valley on offset patrol paths.
+    for flyer_index in range(2):
+        var flyer := flying_scene.instantiate() as Node3D
+        flyer.name = "PteranodonFlyby_%02d" % flyer_index
+        var side_offset := -8.0 if flyer_index == 0 else 8.0
+        flyer.set("flight_center", Vector3(side_offset, 0.0, -30.0))
+        flyer.set("flight_radius", 24.0 + float(flyer_index) * 4.0)
+        flyer.set("flight_altitude", 14.0 + float(flyer_index) * 2.0 if stage_number == 2 else 16.0 + float(flyer_index) * 2.0)
+        add_child(flyer)
 
 
 func _create_stage_landmarks() -> void:
