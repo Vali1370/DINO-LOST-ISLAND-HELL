@@ -552,7 +552,10 @@ func _run_tests() -> void:
     for required_lab_node in [
         "LabFloorWest", "LabFloorEast", "LabRearWall", "LabRoof",
         "CentralResearchTable", "SpecimenContainmentPodA",
-        "UndergroundHatchEntry", "UndergroundLadderExit"
+        "UndergroundHatchEntry", "UndergroundLadderExit",
+        "UndergroundMedicalTable", "UndergroundContainmentFrameATop",
+        "UndergroundWallMonitorA", "UndergroundCeilingLightWest",
+        "UndergroundUtilityPipeB", "UndergroundFloorHazardLine"
     ]:
         if facility.get_node_or_null(required_lab_node) == null and underground_lab.get_node_or_null(required_lab_node) == null:
             _fail("Stage 03 lab structure is incomplete: " + required_lab_node)
