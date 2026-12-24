@@ -3,6 +3,8 @@
 from __future__ import annotations
 import json
 import struct
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -59,8 +61,26 @@ def main() -> None:
     for display_name, filename in MODELS.items():
         url = f"https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/{SOURCE_COMMIT}/public/glb/dinosaurs_pack/{filename}"
         request = urllib.request.Request(url, headers={"User-Agent": "DINO-LOST-ISLAND-HELL/1.0"})
-        with urllib.request.urlopen(request, timeout=180) as response:
-            payload = response.read()
+        payload = None
+        for attempt in range(1, 7):
+            try:
+                with urllib.request.urlopen(request, timeout=180) as response:
+                    payload = response.read()
+                break
+            except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as error:
+                if attempt == 6:
+                    raise RuntimeError(
+                        f"{display_name}: download failed after 6 attempts: {error}"
+                    ) from error
+                delay = min(15 * (2 ** (attempt - 1)), 120)
+                print(
+                    f"RETRY: {display_name} download attempt {attempt}/6 failed "
+                    f"({error}); waiting {delay}s",
+                    flush=True,
+                )
+                time.sleep(delay)
+        if not payload:
+            raise RuntimeError(f"{display_name}: downloaded an empty file")
         stats = inspect_glb(payload, display_name)
         target = OUT / filename
         target.write_bytes(payload)
