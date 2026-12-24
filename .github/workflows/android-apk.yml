@@ -285,10 +285,10 @@ jobs:
           echo "No artificial minimum APK size is enforced: compact builds are accepted when all visual and gameplay checks pass."
           echo "ABI coverage: arm64-v8a + armeabi-v7a."
           echo "release_ready=true" >> "$GITHUB_OUTPUT"
-          echo "Release APK passed the 250 MB minimum package threshold."
+          echo "Release APK passed the 400 MB safety ceiling."
 
       - name: Upload APK
-        if: steps.export_android.outputs.release_ready == 'true'
+        if: steps.apk_size.outputs.release_ready == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: DINO-LOST-ISLAND-Android-APK
@@ -297,7 +297,7 @@ jobs:
           retention-days: 14
 
       - name: Publish standalone APK as a GitHub Release
-        if: steps.export_android.outputs.release_ready == 'true'
+        if: steps.apk_size.outputs.release_ready == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
