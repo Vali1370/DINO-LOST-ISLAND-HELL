@@ -235,6 +235,45 @@ jobs:
             exit 1
           fi
           test -s build/DINO-LOST-ISLAND.apk
+
+      - name: Re-sign APK with modern Android signature schemes and validate package
+        if: github.event_name == 'push' || inputs.build_apk == true
+        run: |
+          set -euo pipefail
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
+          APK="build/DINO-LOST-ISLAND.apk"
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks "$HOME/.android/debug.keystore" \
+            --ks-key-alias androiddebugkey \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out build/DINO-LOST-ISLAND-signed.apk \
+            "$APK"
+          mv build/DINO-LOST-ISLAND-signed.apk "$APK"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee /tmp/apk-signature.log
+          grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" /tmp/apk-signature.log
+          grep -q "Verified using v3 scheme (APK Signature Scheme v3): true" /tmp/apk-signature.log
+          "$BUILD_TOOLS/aapt" dump badging "$APK" | tee /tmp/apk-badging.log
+          grep -q "package: name='com.vali.dinolostisland'" /tmp/apk-badging.log
+          grep -q "sdkVersion:" /tmp/apk-badging.log
+          echo "APK archive, package manifest, and modern v2/v3 signatures validated."
+
+      - name: Verify APK archive integrity
+        if: github.event_name == 'push' || inputs.build_apk == true
+        run: |
+          set -euo pipefail
+          unzip -tq build/DINO-LOST-ISLAND.apk
+          test -s build/DINO-LOST-ISLAND.apk
+          echo "APK ZIP structure is valid."
+
+      - name: Calculate verified APK size
+        if: github.event_name == 'push' || inputs.build_apk == true
+        id: apk_size
+        run: |
+          set -euo pipefail
           APK_BYTES=$(stat -c%s build/DINO-LOST-ISLAND.apk)
           APK_MIB=$(awk "BEGIN { printf \"%.2f\", $APK_BYTES / 1048576 }")
           echo "Verified APK size: ${APK_BYTES} bytes (${APK_MIB} MiB)"
