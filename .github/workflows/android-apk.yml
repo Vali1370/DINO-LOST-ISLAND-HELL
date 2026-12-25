@@ -256,10 +256,16 @@ jobs:
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee /tmp/apk-signature.log
           grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" /tmp/apk-signature.log
           grep -q "Verified using v3 scheme (APK Signature Scheme v3): true" /tmp/apk-signature.log
-          "$BUILD_TOOLS/aapt" dump badging "$APK" | tee /tmp/apk-badging.log
-          grep -q "package: name='com.vali.dinolostisland'" /tmp/apk-badging.log
-          grep -q "sdkVersion:" /tmp/apk-badging.log
-          echo "APK archive, package manifest, and modern v2/v3 signatures validated."
+          APK_ANALYZER="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          test -x "$APK_ANALYZER"
+          PACKAGE_ID=$("$APK_ANALYZER" manifest application-id "$APK")
+          MIN_SDK=$("$APK_ANALYZER" manifest min-sdk "$APK")
+          TARGET_SDK=$("$APK_ANALYZER" manifest target-sdk "$APK")
+          printf 'APK package: %s\\nMinimum SDK: %s\\nTarget SDK: %s\\n' "$PACKAGE_ID" "$MIN_SDK" "$TARGET_SDK"
+          test "$PACKAGE_ID" = "com.vali.dinolostisland"
+          test "$MIN_SDK" -le 34
+          test "$TARGET_SDK" -ge 28
+          echo "APK archive, parsed package manifest, and modern v2/v3 signatures validated."
 
       - name: Verify APK archive integrity
         if: github.event_name == 'push' || inputs.build_apk == true
