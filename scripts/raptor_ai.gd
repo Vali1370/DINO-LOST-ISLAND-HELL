@@ -167,7 +167,7 @@ func _normalize_model_height(model_root: Node3D) -> void:
     # intended world height; the gameplay capsule remains at target_height_meters.
     # The 1.11 calibration was measured for the animated Quaternius Velociraptor only.
     # Applying it to every species inflated herbivores (for example, Stage 2 Triceratops).
-    var visual_correction := 1.11 if model_path.get_file().to_lower() == "velociraptor.glb" else 1.0
+    var visual_correction := 1.21 if model_path.get_file().to_lower() == "velociraptor.glb" else 1.0
     model_root.scale = Vector3.ONE * (desired_height / bounds.size.y) * visual_correction
     var grounded_bounds := AABB()
     var has_grounded_bounds := false
