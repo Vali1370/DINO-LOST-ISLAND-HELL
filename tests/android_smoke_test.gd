@@ -489,7 +489,14 @@ func _run_tests() -> void:
             _fail("Adaptive graphics quality changed scene sky, fog, glow or exposure.")
             return
     root.get_viewport().mesh_lod_threshold = initial_lod
-    print("SKY STABILITY OK: all three adaptive quality tiers preserve the scene-authored sky and atmosphere.")
+    if stable_environment.tonemap_auto_exposure_enabled:
+        _fail("Automatic exposure is enabled and may darken the sky after gameplay begins.")
+        return
+    await create_timer(3.0).timeout
+    if stable_environment.sky != initial_sky_resource or stable_environment.background_mode != Environment.BG_SKY or stable_environment.tonemap_auto_exposure_enabled:
+        _fail("Campaign sky or exposure changed after the startup interval.")
+        return
+    print("SKY STABILITY OK: procedural daylight sky, exposure lock and all adaptive quality tiers remain stable.")
     var radio_module := first_stage_artifact.get_node_or_null("ArtifactVisual/FieldRadioModule") as MeshInstance3D
     var radio_labels := first_stage_artifact.find_children("*", "Label3D", true, false)
     var radio_crate := first_stage.get_node_or_null("FieldRadioSupplyCrate") as MeshInstance3D
