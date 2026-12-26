@@ -5,6 +5,8 @@ var language: String = "en"
 var graphics_quality: int = 2 # Default to high quality; adaptive scaling protects mobile performance.
 var runtime_graphics_quality: int = 2 # Automatically adapts below the selected ceiling
 var master_volume: float = 0.8
+var ui_scale: float = 1.0
+var camera_fov: float = 70.0
 var _low_fps_seconds: float = 0.0
 var _high_fps_seconds: float = 0.0
 var _config := ConfigFile.new()
@@ -40,9 +42,12 @@ func _ready() -> void:
     graphics_quality = clampi(int(_config.get_value("game", "graphics_quality", 2)), 0, 2)
     runtime_graphics_quality = graphics_quality
     master_volume = clampf(float(_config.get_value("audio", "master_volume", 0.8)), 0.0, 1.0)
+    ui_scale = clampf(float(_config.get_value("display", "ui_scale", 1.0)), 0.8, 1.35)
+    camera_fov = clampf(float(_config.get_value("display", "camera_fov", 70.0)), 55.0, 90.0)
     _apply_volume()
     get_tree().node_added.connect(_on_node_added)
     call_deferred("apply_graphics")
+    call_deferred("apply_camera_fov")
 
 func localized(english: String, persian: String) -> String:
     return persian if language == "fa" else english
@@ -86,6 +91,27 @@ func _process(delta: float) -> void:
         _low_fps_seconds = 0.0
         _high_fps_seconds = 0.0
 
+func set_ui_scale(value: float) -> void:
+    ui_scale = clampf(value, 0.8, 1.35)
+    for node in get_tree().get_nodes_in_group("hud"):
+        if node.has_method("apply_ui_scale"):
+            node.call("apply_ui_scale")
+    for node in get_tree().get_nodes_in_group("main_menu"):
+        if node.has_method("apply_ui_scale"):
+            node.call("apply_ui_scale")
+    _save()
+
+func set_camera_fov(value: float) -> void:
+    camera_fov = clampf(value, 55.0, 90.0)
+    apply_camera_fov()
+    _save()
+
+func apply_camera_fov() -> void:
+    for player in get_tree().get_nodes_in_group("player"):
+        var camera := player.get_node_or_null("Head/Camera3D") as Camera3D
+        if camera != null:
+            camera.fov = camera_fov
+
 func set_master_volume(value: float) -> void:
     master_volume = clampf(value, 0.0, 1.0)
     _apply_volume()
@@ -116,7 +142,8 @@ func apply_graphics() -> void:
         if world.environment != null:
             world.environment.glow_enabled = high_effects
             world.environment.fog_enabled = quality >= 1
-            world.environment.tonemap_exposure = 1.05 if quality == 0 else (1.12 if quality == 1 else 1.18)
+            # Keep scene-authored exposure stable. Adaptive quality may toggle
+            # expensive effects, but must never darken or brighten the sky later.
     for forest in get_tree().get_nodes_in_group("forest_generator"):
         if is_instance_valid(forest):
             forest.set("tree_count", maxi(30, int(92.0 * [0.55, 0.8, 1.0][quality])))
@@ -126,4 +153,6 @@ func _save() -> void:
     _config.set_value("game", "language", language)
     _config.set_value("game", "graphics_quality", graphics_quality)
     _config.set_value("audio", "master_volume", master_volume)
+    _config.set_value("display", "ui_scale", ui_scale)
+    _config.set_value("display", "camera_fov", camera_fov)
     _config.save(SAVE_PATH)
