@@ -17,7 +17,7 @@ func _build() -> void:
     bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     add_child(bg)
     _menu_panel = PanelContainer.new()
-    _menu_panel.set_anchors_preset(Control.PRESET_CENTER)
+    _menu_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
     add_child(_menu_panel)
     var layout := VBoxContainer.new()
     layout.add_theme_constant_override("separation", 14)
