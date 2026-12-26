@@ -115,6 +115,10 @@ func _create_mountain_range() -> void:
     # Four broken, irregular cliff ridges make the expanded landmass read as
     # a real island instead of a square test plane. Modules tile edge-to-edge.
     for index in range(segment_count):
+        # Keep two wide beach corridors per shoreline so the ocean remains
+        # reachable; the rest of the coast is protected by tall natural cliffs.
+        if index == segment_count / 2 - 1 or index == segment_count / 2:
+            continue
         var along := first_center + float(index) * segment_width
         _spawn_landscape_model(cliff_path, Vector3(along, 0.0, -extent * 0.79), cliff_scale, PI + _rng.randf_range(-0.025, 0.025), cliff_collision)
         _spawn_landscape_model(cliff_path, Vector3(along, 0.0, extent * 0.79), cliff_scale, _rng.randf_range(-0.025, 0.025), cliff_collision)
