@@ -9,6 +9,7 @@ extends CharacterBody3D
 
 var _driver: CharacterBody3D
 var _driver_original_parent: Node
+var _driver_collision: CollisionShape3D
 var _model_root: Node3D
 var _enter_area: Area3D
 var _speed: float = 0.0
@@ -54,6 +55,9 @@ func _enter_vehicle(body: Node3D) -> void:
     if _driver == null:
         return
     _driver_original_parent = _driver.get_parent()
+    _driver_collision = _driver.get_node_or_null("CollisionShape3D") as CollisionShape3D
+    if is_instance_valid(_driver_collision):
+        _driver_collision.set_deferred("disabled", true)
     _driver.reparent(self)
     _driver.position = Vector3(0.0, 0.82, 0.0)
     _driver.rotation = Vector3.ZERO
@@ -77,8 +81,11 @@ func _exit_vehicle(body: Node3D) -> void:
     _driver.global_position = exit_position
     _driver.global_rotation = global_rotation
     _driver.visible = true
+    if is_instance_valid(_driver_collision):
+        _driver_collision.set_deferred("disabled", false)
     _driver.set_physics_process(true)
     _driver.set("velocity", Vector3.ZERO)
+    _driver_collision = null
     if _driver.has_method("clear_interaction_prompt"):
         _driver.call("clear_interaction_prompt", Callable(self, "_exit_vehicle"))
     _driver = null
