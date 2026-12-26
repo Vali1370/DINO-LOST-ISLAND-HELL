@@ -308,7 +308,7 @@ func _run_tests() -> void:
     if not pteranodon_test.is_in_group("dinosaurs"):
         _fail("Pteranodon is not registered as a shootable dinosaur target.")
         return
-    var pteranodon_hit_body := pteranodon_test.get_node_or_null("PteranodonHitBody") as StaticBody3D
+    var pteranodon_hit_body := pteranodon_test.find_child("PteranodonHitBody", true, false) as StaticBody3D
     var pteranodon_hit_shape := pteranodon_hit_body.get_node_or_null("CollisionShape3D") as CollisionShape3D if pteranodon_hit_body != null else null
     if pteranodon_hit_shape == null or pteranodon_hit_shape.shape == null:
         _fail("Pteranodon is missing its physics hitbox.")
