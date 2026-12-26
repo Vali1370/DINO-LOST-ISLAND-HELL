@@ -641,8 +641,22 @@ func _create_research_wings(building: Node3D, concrete: Material, dark_concrete:
         _add_box(building, side_name + "WingRearWall", Vector3(20.0, 6.2, 0.55), Vector3(center_x, 3.1, -8.0), concrete)
         _add_box(building, side_name + "WingRoof", Vector3(20.6, 0.46, 16.6), Vector3(center_x, 6.42, 0.0), dark_concrete)
 
-        # The imported interior kits provide their own room partitions and
-        # furniture. Keep the corridor unobstructed so the wings join the atrium.
+        # Two real, collidable partitions divide each side wing into three
+        # walk-in rooms while retaining a four-metre doorway in every wall.
+        for partition_index in range(2):
+            var partition_z := -3.35 if partition_index == 0 else 3.35
+            _add_box(building, side_name + "RoomPartition_%02d_Left" % partition_index,
+                Vector3(8.0, 5.4, 0.38), Vector3(center_x - 6.0, 2.7, partition_z), concrete)
+            _add_box(building, side_name + "RoomPartition_%02d_Right" % partition_index,
+                Vector3(8.0, 5.4, 0.38), Vector3(center_x + 6.0, 2.7, partition_z), concrete)
+            _add_box(building, side_name + "RoomDoorLintel_%02d" % partition_index,
+                Vector3(4.0, 0.52, 0.44), Vector3(center_x, 5.16, partition_z), dark_concrete)
+            for door_side in [-1.0, 1.0]:
+                _add_visual_box(building, side_name + "RoomDoorFrame_%02d" % partition_index,
+                    Vector3(0.16, 5.3, 0.52), Vector3(center_x + door_side * 2.0, 2.65, partition_z), steel)
+
+        # The imported interior kits provide equipment and furniture inside
+        # the newly separated, physically walkable research rooms.
         if side < 0.0:
             _add_imported_lab_model(building, "res://assets/environment/lab/lab_cleanroom.glb", "ModularCleanroomCC0", Vector3(center_x, 0.02, 0.0), 0.90)
         else:
@@ -678,6 +692,17 @@ func _create_research_wings(building: Node3D, concrete: Material, dark_concrete:
     _add_box(building, "NorthWingWestWall", Vector3(0.55, 6.2, 20.0), Vector3(-9.0, 3.1, -18.0), concrete)
     _add_box(building, "NorthWingEastWall", Vector3(0.55, 6.2, 20.0), Vector3(9.0, 3.1, -18.0), concrete)
     _add_box(building, "NorthWingRoof", Vector3(18.6, 0.46, 20.6), Vector3(0.0, 6.42, -18.0), dark_concrete)
+    # A wide central doorway connects the north wing to the main atrium.
+    _add_box(building, "NorthWingPartitionWest", Vector3(7.2, 5.4, 0.38), Vector3(-5.4, 2.7, -18.0), concrete)
+    _add_box(building, "NorthWingPartitionEast", Vector3(7.2, 5.4, 0.38), Vector3(5.4, 2.7, -18.0), concrete)
+    _add_box(building, "NorthWingDoorLintel", Vector3(3.6, 0.52, 0.44), Vector3(0.0, 5.16, -18.0), dark_concrete)
+    # Two internal dividers create independent imaging and command rooms.
+    for divider_side in [-1.0, 1.0]:
+        var divider_x := divider_side * 4.5
+        _add_box(building, "NorthWingRoomDivider_%s_A" % ("West" if divider_side < 0.0 else "East"),
+            Vector3(0.38, 5.4, 3.5), Vector3(divider_x, 2.7, -25.6), concrete)
+        _add_box(building, "NorthWingRoomDivider_%s_B" % ("West" if divider_side < 0.0 else "East"),
+            Vector3(0.38, 5.4, 3.5), Vector3(divider_x, 2.7, -20.4), concrete)
     # Imported sci-fi lab room combines realistic equipment, specimen tank,
     # robotic workcell and consoles as a real glTF asset, not primitive boxes.
     _add_imported_lab_model(building, "res://assets/environment/lab/scifi_lab_room.glb", "SciFiLaboratoryRoomCC0", Vector3(0.0, 0.04, -18.0), 4.45)
@@ -693,15 +718,18 @@ func _create_research_wings(building: Node3D, concrete: Material, dark_concrete:
         wing_light.position = Vector3(wing_x, 5.8, wing_z)
         building.add_child(wing_light)
 
-    # Seven rooms across the upper level, plus the pre-existing underground
-    # chamber, shaft, security doors and specimen equipment.
+    # Clearly marked departments make the upper research campus readable.
     var room_labels := [
-        ["MEDICAL / CLEANROOM", Vector3(-23.0, 4.3, 4.0)],
-        ["SECURITY / ARMORY", Vector3(-19.0, 4.3, -5.3)],
-        ["SCIENCE LAB / CONTAINMENT", Vector3(20.0, 4.3, 4.5)],
-        ["POWER / SERVER", Vector3(25.0, 4.3, -5.0)],
-        ["ADVANCED IMAGING", Vector3(-4.4, 4.3, -22.0)],
-        ["OPERATIONS CENTER", Vector3(4.2, 4.3, -22.0)]
+        ["MEDICAL / CLEANROOM", Vector3(-23.0, 4.3, 5.4)],
+        ["BIOHAZARD DECONTAMINATION", Vector3(-23.0, 4.3, -5.4)],
+        ["SECURITY / ARMORY", Vector3(-15.0, 4.3, -5.4)],
+        ["SPECIMEN PREPARATION", Vector3(23.0, 4.3, 5.4)],
+        ["POWER / SERVER", Vector3(23.0, 4.3, -5.4)],
+        ["CRYOGENIC STORAGE", Vector3(0.0, 4.3, -25.2)],
+        ["ADVANCED IMAGING", Vector3(-6.3, 4.3, -21.0)],
+        ["OPERATIONS CENTER", Vector3(6.3, 4.3, -21.0)],
+        ["GENETICS / ANALYSIS", Vector3(0.0, 4.3, -13.0)],
+        ["SAMPLE ARCHIVE", Vector3(0.0, 4.3, -4.8)]
     ]
     for entry in room_labels:
         var room_sign := Label3D.new()
