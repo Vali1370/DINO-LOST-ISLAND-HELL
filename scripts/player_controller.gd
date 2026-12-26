@@ -671,7 +671,7 @@ func _update_camera_occlusion() -> void:
         if visual == null:
             continue
         var lower_name := visual.name.to_lower()
-        if lower_name.contains("wall") or lower_name.contains("roof") or lower_name.contains("door") or lower_name.contains("window") or lower_name.contains("lintel"):
+        if lower_name.contains("wall") or lower_name.contains("roof") or lower_name.contains("door") or lower_name.contains("window") or lower_name.contains("lintel") or lower_name.contains("divider") or lower_name.contains("partition"):
             visual.visible = false
             _camera_occluded_meshes.append(visual)
 
