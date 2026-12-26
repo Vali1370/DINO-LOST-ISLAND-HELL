@@ -42,14 +42,14 @@ func _layout_menu() -> void:
         return
     var viewport_size := get_viewport_rect().size
     var scale_factor := GameSettings.ui_scale * clampf(viewport_size.x / 430.0, 0.82, 1.18)
-    var panel_size := Vector2(minf(560.0, viewport_size.x * 0.92), minf(670.0, viewport_size.y * 0.90))
+    var panel_size := Vector2(minf(600.0, viewport_size.x * 0.94), minf(720.0, viewport_size.y * 0.92))
     _menu_panel.size = panel_size
     _menu_panel.position = (viewport_size - panel_size) * 0.5
-    _title_label.add_theme_font_size_override("font_size", roundi(clampf(34.0 * scale_factor, 25.0, 40.0)))
-    _subtitle_label.add_theme_font_size_override("font_size", roundi(clampf(20.0 * scale_factor, 16.0, 26.0)))
+    _title_label.add_theme_font_size_override("font_size", roundi(clampf(40.0 * scale_factor, 28.0, 48.0)))
+    _subtitle_label.add_theme_font_size_override("font_size", roundi(clampf(23.0 * scale_factor, 17.0, 30.0)))
     for button in _menu_buttons:
-        button.custom_minimum_size = Vector2(0.0, clampf(62.0 * GameSettings.ui_scale, 52.0, 78.0))
-        button.add_theme_font_size_override("font_size", roundi(clampf(23.0 * scale_factor, 18.0, 31.0)))
+        button.custom_minimum_size = Vector2(0.0, clampf(70.0 * GameSettings.ui_scale, 56.0, 92.0))
+        button.add_theme_font_size_override("font_size", roundi(clampf(27.0 * scale_factor, 20.0, 36.0)))
     if is_instance_valid(_settings_overlay):
         _settings_overlay.size = Vector2(minf(560.0, viewport_size.x * 0.92), minf(700.0, viewport_size.y * 0.92))
         _settings_overlay.position = (viewport_size - _settings_overlay.size) * 0.5
@@ -60,8 +60,8 @@ func apply_ui_scale() -> void:
 func _add_button(parent: VBoxContainer, key: String, action: Callable) -> void:
     var button := Button.new()
     button.text = GameSettings.text(key)
-    button.custom_minimum_size = Vector2(0, 58)
-    button.add_theme_font_size_override("font_size", 23)
+    button.custom_minimum_size = Vector2(0, 68)
+    button.add_theme_font_size_override("font_size", 27)
     button.pressed.connect(action)
     parent.add_child(button)
     _menu_buttons.append(button)
@@ -122,7 +122,7 @@ func _show_settings() -> void:
     column.add_child(ui_scale_label)
     var ui_scale_slider := HSlider.new()
     ui_scale_slider.min_value = 0.8
-    ui_scale_slider.max_value = 1.35
+    ui_scale_slider.max_value = 1.5
     ui_scale_slider.step = 0.05
     ui_scale_slider.value = GameSettings.ui_scale
     ui_scale_slider.value_changed.connect(func(value: float): GameSettings.set_ui_scale(value))
