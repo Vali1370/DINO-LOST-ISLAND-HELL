@@ -212,7 +212,7 @@ func _build_hud() -> void:
 func apply_ui_scale() -> void:
     if not is_instance_valid(_hud_content):
         return
-    var viewport_size := get_viewport_rect().size
+    var viewport_size: Vector2 = get_viewport().get_visible_rect().size
     _hud_content.pivot_offset = viewport_size * 0.5
     _hud_content.scale = Vector2.ONE * GameSettings.ui_scale
 
