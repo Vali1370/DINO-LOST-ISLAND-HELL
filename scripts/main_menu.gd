@@ -1,6 +1,14 @@
 extends Control
 
+var _menu_panel: PanelContainer
+var _title_label: Label
+var _subtitle_label: Label
+var _menu_buttons: Array[Button] = []
+var _settings_overlay: PanelContainer
+
 func _ready() -> void:
+    add_to_group("main_menu")
+    get_viewport().size_changed.connect(_layout_menu)
     _build()
 
 func _build() -> void:
@@ -8,47 +16,67 @@ func _build() -> void:
     bg.color = Color(0.012, 0.022, 0.018, 1)
     bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     add_child(bg)
-    var panel := PanelContainer.new()
-    panel.set_anchors_preset(Control.PRESET_CENTER)
-    panel.position = Vector2(-270, -290)
-    panel.size = Vector2(540, 580)
-    add_child(panel)
+    _menu_panel = PanelContainer.new()
+    _menu_panel.set_anchors_preset(Control.PRESET_CENTER)
+    add_child(_menu_panel)
     var layout := VBoxContainer.new()
     layout.add_theme_constant_override("separation", 14)
-    panel.add_child(layout)
-    var title := Label.new()
-    title.text = GameSettings.text("title")
-    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    title.add_theme_font_size_override("font_size", 28)
-    layout.add_child(title)
-    var subtitle := Label.new()
-    subtitle.text = GameSettings.text("subtitle")
-    subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    layout.add_child(subtitle)
+    _menu_panel.add_child(layout)
+    _title_label = Label.new()
+    _title_label.text = GameSettings.text("title")
+    _title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    layout.add_child(_title_label)
+    _subtitle_label = Label.new()
+    _subtitle_label.text = GameSettings.text("subtitle")
+    _subtitle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    layout.add_child(_subtitle_label)
     _add_button(layout, "start", func(): StageProgress.start_stage(1))
     _add_button(layout, "continue", func(): StageProgress.start_stage(StageProgress.highest_unlocked_stage))
     _add_button(layout, "stages", func(): get_tree().change_scene_to_file("res://scenes/StageSelect.tscn"))
     _add_button(layout, "settings", _show_settings)
     _add_button(layout, "exit", func(): get_tree().quit())
+    _layout_menu()
+
+func _layout_menu() -> void:
+    if not is_instance_valid(_menu_panel):
+        return
+    var viewport_size := get_viewport_rect().size
+    var scale_factor := GameSettings.ui_scale * clampf(viewport_size.x / 430.0, 0.82, 1.18)
+    var panel_size := Vector2(minf(560.0, viewport_size.x * 0.92), minf(670.0, viewport_size.y * 0.90))
+    _menu_panel.size = panel_size
+    _menu_panel.position = (viewport_size - panel_size) * 0.5
+    _title_label.add_theme_font_size_override("font_size", roundi(clampf(30.0 * scale_factor, 23.0, 37.0)))
+    _subtitle_label.add_theme_font_size_override("font_size", roundi(clampf(18.0 * scale_factor, 15.0, 24.0)))
+    for button in _menu_buttons:
+        button.custom_minimum_size = Vector2(0.0, clampf(62.0 * GameSettings.ui_scale, 52.0, 78.0))
+        button.add_theme_font_size_override("font_size", roundi(clampf(21.0 * scale_factor, 17.0, 29.0)))
+    if is_instance_valid(_settings_overlay):
+        _settings_overlay.size = Vector2(minf(560.0, viewport_size.x * 0.92), minf(700.0, viewport_size.y * 0.92))
+        _settings_overlay.position = (viewport_size - _settings_overlay.size) * 0.5
+
+func apply_ui_scale() -> void:
+    _layout_menu()
 
 func _add_button(parent: VBoxContainer, key: String, action: Callable) -> void:
     var button := Button.new()
     button.text = GameSettings.text(key)
     button.custom_minimum_size = Vector2(0, 58)
-    button.add_theme_font_size_override("font_size", 19)
+    button.add_theme_font_size_override("font_size", 21)
     button.pressed.connect(action)
     parent.add_child(button)
+    _menu_buttons.append(button)
 
 func _show_settings() -> void:
-    var overlay := PanelContainer.new()
-    overlay.name = "SettingsOverlay"
-    overlay.set_anchors_preset(Control.PRESET_CENTER)
-    overlay.position = Vector2(-255, -235)
-    overlay.size = Vector2(510, 470)
-    add_child(overlay)
+    if is_instance_valid(_settings_overlay):
+        _settings_overlay.queue_free()
+    _settings_overlay = PanelContainer.new()
+    _settings_overlay.name = "SettingsOverlay"
+    _settings_overlay.set_anchors_preset(Control.PRESET_TOP_LEFT)
+    add_child(_settings_overlay)
+    _layout_menu()
     var column := VBoxContainer.new()
     column.add_theme_constant_override("separation", 16)
-    overlay.add_child(column)
+    _settings_overlay.add_child(column)
     var heading := Label.new()
     heading.text = GameSettings.text("settings_title")
     heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -89,8 +117,33 @@ func _show_settings() -> void:
     volume.value_changed.connect(func(value: float): GameSettings.set_master_volume(value))
     column.add_child(volume)
 
+    var ui_scale_label := Label.new()
+    ui_scale_label.text = GameSettings.localized("UI SIZE", "اندازه رابط کاربری")
+    column.add_child(ui_scale_label)
+    var ui_scale_slider := HSlider.new()
+    ui_scale_slider.min_value = 0.8
+    ui_scale_slider.max_value = 1.35
+    ui_scale_slider.step = 0.05
+    ui_scale_slider.value = GameSettings.ui_scale
+    ui_scale_slider.value_changed.connect(func(value: float): GameSettings.set_ui_scale(value))
+    column.add_child(ui_scale_slider)
+
+    var fov_label := Label.new()
+    fov_label.text = GameSettings.localized("CAMERA FIELD OF VIEW", "میدان دید دوربین")
+    column.add_child(fov_label)
+    var fov_slider := HSlider.new()
+    fov_slider.min_value = 55.0
+    fov_slider.max_value = 90.0
+    fov_slider.step = 1.0
+    fov_slider.value = GameSettings.camera_fov
+    fov_slider.value_changed.connect(func(value: float): GameSettings.set_camera_fov(value))
+    column.add_child(fov_slider)
+
     var back := Button.new()
     back.text = GameSettings.text("back")
     back.custom_minimum_size.y = 52
-    back.pressed.connect(overlay.queue_free)
+    back.pressed.connect(func():
+        _settings_overlay.queue_free()
+        _settings_overlay = null
+    )
     column.add_child(back)
