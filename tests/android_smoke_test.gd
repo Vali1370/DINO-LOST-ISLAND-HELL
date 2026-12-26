@@ -459,8 +459,8 @@ func _run_tests() -> void:
     if first_stage_artifact.get_node_or_null("RadioSignalBeacon") == null or first_stage_artifact.get_node_or_null("RadioSignalHalo") == null or first_stage_artifact.get_node_or_null("RadioSignalOuterHalo") == null or first_stage_artifact.get_node_or_null("RadioSignalLabel") == null:
         _fail("Stage 01 radio pickup is missing its tall beacon, pulsing ground halos or signal label.")
         return
-    if absf(first_stage_artifact.position.x - 14.0) > 0.1 or absf(first_stage_artifact.position.z + 44.0) > 0.1:
-        _fail("Stage 01 field radio module is still positioned inside the wrecked transport.")
+    if first_stage_artifact.position.distance_to(Vector3(-23.0, 1.0, -37.0)) > 0.2:
+        _fail("Stage 01 field radio module is not positioned at the ranger radio relay station.")
         return
 
     var radio_station := first_stage.get_node_or_null("StageLandmarks/RadioRelayStation") as Node3D
@@ -852,9 +852,9 @@ func _run_tests() -> void:
         _fail("Chapter 1 incorrectly spawned the Chapter 3 research laboratory.")
         return
     var stage_one_landmarks := stage_one.get_node_or_null("StageLandmarks")
-    var radio_station := stage_one_landmarks.get_node_or_null("RadioRelayStation") if stage_one_landmarks != null else null
+    var stage_one_radio_station := stage_one_landmarks.get_node_or_null("RadioRelayStation") if stage_one_landmarks != null else null
     var radio_objective := stage_one.get_node_or_null("MissionArtifact") as Area3D
-    if radio_station == null or radio_objective == null or radio_objective.global_position.distance_to(Vector3(-23.0, 1.0, -37.0)) > 0.2:
+    if stage_one_radio_station == null or radio_objective == null or radio_objective.global_position.distance_to(Vector3(-23.0, 1.0, -37.0)) > 0.2:
         _fail("Chapter 1 radio objective is not placed inside the radio relay station.")
         return
     var stage_hud := stage_one.get_node_or_null("HUD")
