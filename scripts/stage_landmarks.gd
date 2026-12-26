@@ -160,6 +160,45 @@ func _build_radio_relay_station() -> void:
         exterior_lamp.position = Vector3(lamp_x, 3.9, 3.15)
         station.add_child(exterior_lamp)
 
+    # Upgrade the relay cabin with real CC0 modular sci-fi hardware while
+    # preserving its existing collision shell and walkable interior.
+    var kit_root := "res://assets/third_party/quaternius/modular_scifi/Modular SciFi MegaKit[Standard]/FBX (Unity)/"
+    _add_quaternius_station_module(station, kit_root + "Platforms/Door_Frame_SquareTall.fbx",
+        "QuaterniusRadioDoorFrame", Vector3(0.0, 0.48, 3.05), 0.75)
+    _add_quaternius_station_module(station, kit_root + "Props/Prop_Computer.fbx",
+        "QuaterniusRadioConsole", Vector3(0.0, 1.25, -1.05), 0.58)
+    _add_quaternius_station_module(station, kit_root + "Props/Prop_AccessPoint.fbx",
+        "QuaterniusRadioAccessPoint", Vector3(2.8, 2.05, -2.1), 0.58)
+    _add_quaternius_station_module(station, kit_root + "Props/Prop_Light_Wide.fbx",
+        "QuaterniusRadioCeilingLight", Vector3(0.0, 4.02, 0.0), 0.72)
+    _add_quaternius_station_module(station, kit_root + "Columns/Column_Pipes.fbx",
+        "QuaterniusRadioServiceColumn", Vector3(3.35, 0.48, -2.0), 0.72)
+    _add_quaternius_station_module(station, kit_root + "Props/Prop_Fan_Small.fbx",
+        "QuaterniusRadioRoofFan", Vector3(2.8, 4.78, -1.8), 0.72)
+
+
+func _add_quaternius_station_module(parent: Node3D, resource_path: String, node_name: String, local_position: Vector3, uniform_scale: float) -> Node3D:
+    if not ResourceLoader.exists(resource_path):
+        push_warning("Quaternius radio-station asset is missing: " + resource_path)
+        return null
+    var packed := load(resource_path) as PackedScene
+    if packed == null:
+        push_warning("Godot could not import Quaternius radio-station asset: " + resource_path)
+        return null
+    var instance := packed.instantiate() as Node3D
+    if instance == null:
+        push_warning("Quaternius radio-station asset root is not Node3D: " + resource_path)
+        return null
+    instance.name = node_name
+    instance.position = local_position
+    instance.scale = Vector3.ONE * uniform_scale
+    parent.add_child(instance)
+    if instance.find_children("*", "MeshInstance3D", true, false).is_empty():
+        push_warning("Quaternius radio-station module has no imported mesh: " + resource_path)
+    else:
+        print("QUATERNIUS RADIO MODULE IMPORTED: %s" % node_name)
+    return instance
+
 
 func _solid_box(parent: Node3D, label: String, size: Vector3, pos: Vector3, material: Material, rotation: Vector3 = Vector3.ZERO) -> MeshInstance3D:
     var visual := MeshInstance3D.new()
