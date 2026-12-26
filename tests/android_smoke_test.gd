@@ -517,9 +517,18 @@ func _run_tests() -> void:
     if radio_station.get_node_or_null("RadioDispatchDesk") == null or radio_station.get_node_or_null("RadioEquipmentRack") == null:
         _fail("Stage 01 ranger radio station is missing its interior equipment.")
         return
-    for radio_detail in ["RadioBackupGenerator", "RadioRoofSolarPanel_00", "RadioDeskMainDisplay", "RadioExternalCableTray", "RadioGeneratorWarningLamp"]:
-        if radio_station.get_node_or_null(radio_detail) == null:
+    for radio_detail in [
+        "RadioBackupGenerator", "RadioRoofSolarPanel_00", "RadioDeskMainDisplay",
+        "RadioExternalCableTray", "RadioGeneratorWarningLamp",
+        "QuaterniusRadioDoorFrame", "QuaterniusRadioConsole", "QuaterniusRadioAccessPoint",
+        "QuaterniusRadioCeilingLight", "QuaterniusRadioServiceColumn", "QuaterniusRadioRoofFan"
+    ]:
+        var radio_detail_node := radio_station.get_node_or_null(radio_detail) as Node3D
+        if radio_detail_node == null:
             _fail("Stage 01 ranger radio station detail is missing: " + radio_detail)
+            return
+        if radio_detail.begins_with("Quaternius") and radio_detail_node.find_children("*", "MeshInstance3D", true, false).is_empty():
+            _fail("A Quaternius radio-station module has no imported geometry: " + radio_detail)
             return
 
     var first_stage_forest := first_stage.get_node_or_null("Forest")
