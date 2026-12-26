@@ -4,6 +4,9 @@ var has_keycard: bool = false
 @export_range(1, 6) var stage_number: int = 1
 var hud: Node
 var _underground_ambush_spawned: bool = false
+var _research_building: Node3D
+var _lab_hatch_cover: MeshInstance3D
+var _lab_hatch_collision: CollisionShape3D
 
 func _ready() -> void:
     # Keep the campaign singleton synchronized even when a level is launched directly.
@@ -376,6 +379,7 @@ func _create_research_facility() -> void:
     building.name = "AbandonedResearchFacility"
     building.position = Vector3(0.0, 0.0, -29.0)
     add_child(building)
+    _research_building = building
 
     var concrete := _make_material(Color(0.24, 0.28, 0.29), 0.18, 0.86)
     var dark_concrete := _make_material(Color(0.055, 0.075, 0.085), 0.32, 0.72)
@@ -515,6 +519,28 @@ func _create_research_facility() -> void:
         _add_box(building, "HatchFrameSouth", Vector3(3.9, 0.18, 0.18), Vector3(0.0, 0.48, 1.82), hatch_material)
         _add_box(building, "HatchFrameWest", Vector3(0.18, 0.18, 3.5), Vector3(-1.82, 0.48, 0.0), hatch_material)
         _add_box(building, "HatchFrameEast", Vector3(0.18, 0.18, 3.5), Vector3(1.82, 0.48, 0.0), hatch_material)
+        # A solid hatch prevents accidental falls; the player opens it by
+        # interacting with the ladder prompt, then traverses the actual shaft.
+        _lab_hatch_cover = MeshInstance3D.new()
+        _lab_hatch_cover.name = "LadderHatchCover"
+        var hatch_cover_mesh := BoxMesh.new()
+        hatch_cover_mesh.size = Vector3(3.42, 0.16, 3.42)
+        _lab_hatch_cover.mesh = hatch_cover_mesh
+        _lab_hatch_cover.position = Vector3(0.0, 0.32, 0.0)
+        _lab_hatch_cover.material_override = dark_concrete
+        building.add_child(_lab_hatch_cover)
+        var hatch_body := StaticBody3D.new()
+        hatch_body.name = "LadderHatchCoverBody"
+        hatch_body.collision_layer = 1
+        var hatch_shape := CollisionShape3D.new()
+        hatch_shape.name = "LadderHatchCoverCollision"
+        var hatch_box := BoxShape3D.new()
+        hatch_box.size = Vector3(3.35, 0.18, 3.35)
+        hatch_shape.shape = hatch_box
+        hatch_shape.position = Vector3(0.0, 0.32, 0.0)
+        hatch_body.add_child(hatch_shape)
+        building.add_child(hatch_body)
+        _lab_hatch_collision = hatch_shape
         var hatch_label := Label3D.new()
         hatch_label.text = "UNDERGROUND ACCESS  /  LADDER"
         hatch_label.font_size = 20
@@ -608,6 +634,7 @@ func _create_underground_lab(building: Node3D, concrete: Material, dark_concrete
     top_area.add_child(top_shape)
     building.add_child(top_area)
     top_area.body_entered.connect(_on_lab_hatch_body_entered)
+    top_area.body_exited.connect(_on_lab_hatch_body_exited)
 
     var bottom_area := Area3D.new()
     bottom_area.name = "UndergroundLadderExit"
@@ -621,6 +648,7 @@ func _create_underground_lab(building: Node3D, concrete: Material, dark_concrete
     bottom_area.add_child(bottom_shape)
     building.add_child(bottom_area)
     bottom_area.body_entered.connect(_on_lab_ladder_exit_body_entered)
+    bottom_area.body_exited.connect(_on_lab_ladder_exit_body_exited)
 
 
 func _add_visual_box(parent: Node3D, node_name: String, dimensions: Vector3, local_position: Vector3, material: Material) -> MeshInstance3D:
@@ -652,21 +680,35 @@ func _on_lab_door_trigger(body: Node3D, left_door: Node3D, right_door: Node3D) -
 
 
 func _on_lab_hatch_body_entered(body: Node3D) -> void:
-    if not body.is_in_group("player"):
+    if not body.is_in_group("player") or not body.has_method("set_interaction_prompt"):
         return
-    # Defer the teleport until the physics query has finished processing.
-    call_deferred("_move_player_to_underground_lab", body)
+    body.call("set_interaction_prompt",
+        GameSettings.localized("DESCEND LADDER", "پایین رفتن از نردبان"),
+        Callable(self, "_descend_lab_ladder"))
 
 
-func _move_player_to_underground_lab(body: Node3D) -> void:
-    if not is_instance_valid(body):
+func _on_lab_hatch_body_exited(body: Node3D) -> void:
+    if body.is_in_group("player") and body.has_method("clear_interaction_prompt"):
+        body.call("clear_interaction_prompt", Callable(self, "_descend_lab_ladder"))
+
+
+func _descend_lab_ladder(body: Node3D) -> void:
+    if not is_instance_valid(body) or not is_instance_valid(_research_building):
         return
-    body.global_position = Vector3(2.2, -8.45, -27.72)
+    if is_instance_valid(_lab_hatch_cover):
+        _lab_hatch_cover.visible = false
+    if is_instance_valid(_lab_hatch_collision):
+        _lab_hatch_collision.set_deferred("disabled", true)
+    var destination := _research_building.to_global(Vector3(0.0, -8.52, 1.28))
+    body.call("begin_ladder_traversal", destination, 2.45, Callable(self, "_on_ladder_descent_complete"))
+
+
+func _on_ladder_descent_complete() -> void:
     _spawn_underground_ambush()
-    body.set("velocity", Vector3.ZERO)
     if is_instance_valid(hud) and hud.has_method("show_message"):
-        hud.show_message(GameSettings.localized("YOU DESCENDED TO THE LOWER LAB. FOLLOW THE LADDER TO RETURN.", "وارد آزمایشگاه زیرزمینی شدید؛ برای بازگشت به نردبان نزدیک شوید."))
-
+        hud.show_message(GameSettings.localized(
+            "YOU REACHED THE LOWER LAB. RETURN TO THE LADDER AND INTERACT TO CLIMB.",
+            "به آزمایشگاه زیرزمینی رسیدید؛ برای بازگشت کنار نردبان بایستید و تعامل را بزنید."))
 
 
 func _spawn_underground_ambush() -> void:
@@ -696,20 +738,33 @@ func _spawn_underground_ambush() -> void:
         hud.show_message(GameSettings.localized("MOVEMENT DETECTED BELOW! RAPTORS IN THE LAB!", "حرکت مشکوک در زیرزمین! رپتورها وارد آزمایشگاه شدند!"))
 
 func _on_lab_ladder_exit_body_entered(body: Node3D) -> void:
-    if not body.is_in_group("player"):
+    if not body.is_in_group("player") or not body.has_method("set_interaction_prompt"):
         return
-    call_deferred("_move_player_to_main_lab", body)
+    body.call("set_interaction_prompt",
+        GameSettings.localized("CLIMB UP", "بالا رفتن از نردبان"),
+        Callable(self, "_climb_lab_ladder"))
 
 
-func _move_player_to_main_lab(body: Node3D) -> void:
-    if not is_instance_valid(body):
+func _on_lab_ladder_exit_body_exited(body: Node3D) -> void:
+    if body.is_in_group("player") and body.has_method("clear_interaction_prompt"):
+        body.call("clear_interaction_prompt", Callable(self, "_climb_lab_ladder"))
+
+
+func _climb_lab_ladder(body: Node3D) -> void:
+    if not is_instance_valid(body) or not is_instance_valid(_research_building):
         return
-    # Place the player just outside the hatch trigger to prevent an instant
-    # bounce back down into the basement.
-    body.global_position = Vector3(3.8, 0.15, -29.0)
-    body.set("velocity", Vector3.ZERO)
+    var exit_position := _research_building.to_global(Vector3(2.25, 0.0, 1.28))
+    body.call("begin_ladder_traversal", exit_position, 2.45, Callable(self, "_on_ladder_climb_complete"))
+
+
+func _on_ladder_climb_complete() -> void:
+    # The character finishes on solid floor beside the hatch before it closes.
+    if is_instance_valid(_lab_hatch_cover):
+        _lab_hatch_cover.visible = true
+    if is_instance_valid(_lab_hatch_collision):
+        _lab_hatch_collision.set_deferred("disabled", false)
     if is_instance_valid(hud) and hud.has_method("show_message"):
-        hud.show_message(GameSettings.localized("CLIMBED BACK TO THE MAIN LAB.", "از نردبان بالا آمدید و به آزمایشگاه اصلی برگشتید."))
+        hud.show_message(GameSettings.localized("YOU CLIMBED BACK INTO THE MAIN LAB.", "با نردبان به آزمایشگاه اصلی بازگشتید."))
 
 
 func _add_ground_section(parent: Node3D, node_name: String, size: Vector2, center: Vector2, factor: float, surface_material: Material) -> void:
