@@ -275,6 +275,9 @@ func _run_tests() -> void:
         "res://assets/environment/rocks/desert_mesa.glb",
         "res://assets/environment/rocks/granite_boulder.glb",
         "res://assets/vehicles/light_utility_4x4.glb",
+        "res://assets/environment/lab/lab_cleanroom.glb",
+        "res://assets/environment/lab/science_lab_interior.glb",
+        "res://assets/environment/lab/scifi_lab_room.glb",
         "res://assets/third_party/grab3d/static/spinosaurus.glb",
         "res://assets/third_party/grab3d/static/brachiosaurus.glb",
         "res://assets/third_party/grab3d/static/stegosaurus.glb",
@@ -971,9 +974,14 @@ func _run_tests() -> void:
     if lab_player == null or research_facility == null:
         _fail("Chapter 3 modern research facility or player did not spawn.")
         return
-    for room_name in ["WestWingFloor", "EastWingFloor", "NorthWingFloor", "MedicalExaminationBed", "ArmoryLocker_00", "ContainmentPod_00", "ServerRack_00", "ImagingScannerArch", "OperationsConferenceTable"]:
+    for room_name in ["WestWingFloor", "EastWingFloor", "NorthWingFloor", "ArmoryLocker_00", "SecurityDesk", "ModularCleanroomCC0", "ScienceLabInteriorCC0", "SciFiLaboratoryRoomCC0"]:
         if research_facility.get_node_or_null(room_name) == null:
             _fail("Modern lab room feature is missing: " + room_name)
+            return
+    for model_name in ["ModularCleanroomCC0", "ScienceLabInteriorCC0", "SciFiLaboratoryRoomCC0"]:
+        var imported_lab := research_facility.get_node_or_null(model_name)
+        if imported_lab == null or imported_lab.find_children("*", "MeshInstance3D", true, false).is_empty():
+            _fail("Imported high-quality lab interior model is empty: " + model_name)
             return
     lab_player.global_position = Vector3(0.0, 0.4, -29.0)
     lab_stage.call("_on_lab_hatch_body_entered", lab_player)
