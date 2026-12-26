@@ -75,6 +75,12 @@ jobs:
       - name: Download high-detail cliffs, rocks and a driveable 4x4
         run: python3 scripts/download_world_assets.py
 
+      - name: Dequantize the cleanroom GLB for Godot 4.3 compatibility
+        run: |
+          npm install --global @gltf-transform/cli
+          gltf-transform dequantize assets/environment/lab/lab_cleanroom.glb /tmp/lab_cleanroom_compatible.glb
+          mv /tmp/lab_cleanroom_compatible.glb assets/environment/lab/lab_cleanroom.glb
+
       - name: Download and audit Grab3D CC0 models
         run: python3 scripts/download_grab3d_assets.py
 
