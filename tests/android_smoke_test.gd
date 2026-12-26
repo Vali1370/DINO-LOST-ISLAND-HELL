@@ -884,13 +884,19 @@ func _run_tests() -> void:
         if imported_ally == null or imported_ally.find_children("*", "MeshInstance3D", true, false).is_empty():
             _fail("A support squadmate failed to import its character model.")
             return
+    var player_body_collision := stage_one_player.get_node_or_null("CollisionShape3D") as CollisionShape3D
+    if player_body_collision == null:
+        _fail("The player has no capsule collider to manage while seated in the vehicle.")
+        return
     stage_one_vehicle.call("_enter_vehicle", stage_one_player)
-    if stage_one_player.get_parent() != stage_one_vehicle or stage_one_player.visible:
-        _fail("The player did not enter the 4x4 vehicle correctly.")
+    await physics_frame
+    if stage_one_player.get_parent() != stage_one_vehicle or stage_one_player.visible or not player_body_collision.disabled:
+        _fail("The player did not enter the 4x4 vehicle correctly or its body collider remained active.")
         return
     stage_one_vehicle.call("_exit_vehicle", stage_one_player)
-    if stage_one_player.get_parent() != stage_one or not stage_one_player.visible or not stage_one_player.is_physics_processing():
-        _fail("The player did not exit the 4x4 vehicle and restore on-foot control.")
+    await physics_frame
+    if stage_one_player.get_parent() != stage_one or not stage_one_player.visible or not stage_one_player.is_physics_processing() or player_body_collision.disabled:
+        _fail("The player did not exit the 4x4 vehicle and restore on-foot control/collision.")
         return
     print("VEHICLE AND SQUAD OK: imported 4x4 plus two companion models and enter/exit flow.")
     var stage_hud := stage_one.get_node_or_null("HUD")
