@@ -166,7 +166,7 @@ func _create_keycard() -> void:
     var pickup := Area3D.new()
     pickup.name = "MissionArtifact"
     var artifact_positions := [
-        Vector3(14.0, 0.96, -44.0), Vector3(27.0, 0.9, -35.0),
+        Vector3(-23.0, 1.0, -37.0), Vector3(27.0, 0.9, -35.0),
         Vector3(0.0, -7.0, -25.0), Vector3(27.0, 0.9, -25.0),
         Vector3(34.0, 0.9, -11.0), Vector3(-18.0, 0.9, -46.0)
     ]
