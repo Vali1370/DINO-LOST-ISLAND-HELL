@@ -462,6 +462,27 @@ func _run_tests() -> void:
     if first_stage_artifact == null or first_stage_ground == null or absf(first_stage_ground.scale.x - 3.00) > 0.01:
         _fail("Stage 01 story item or expanded playable area is missing.")
         return
+
+    # Adaptive quality must not change the sky colour, fog, glow or exposure
+    # several seconds after the mission starts.
+    var first_world := first_stage.get_node_or_null("WorldEnvironment") as WorldEnvironment
+    if first_world == null or first_world.environment == null:
+        _fail("Stage 01 WorldEnvironment is missing.")
+        return
+    var stable_environment := first_world.environment
+    var initial_sky_color: Color = stable_environment.background_color
+    var initial_exposure: float = stable_environment.tonemap_exposure
+    var initial_fog: bool = stable_environment.fog_enabled
+    var initial_glow: bool = stable_environment.glow_enabled
+    var initial_fog_color: Color = stable_environment.fog_light_color
+    var initial_lod: float = get_viewport().mesh_lod_threshold
+    for quality in range(3):
+        settings.call("_apply_graphics_to_scene", first_stage, quality)
+        if stable_environment.background_color != initial_sky_color or absf(stable_environment.tonemap_exposure - initial_exposure) > 0.001 or stable_environment.fog_enabled != initial_fog or stable_environment.glow_enabled != initial_glow or stable_environment.fog_light_color != initial_fog_color:
+            _fail("Adaptive graphics quality changed scene sky, fog, glow or exposure.")
+            return
+    get_viewport().mesh_lod_threshold = initial_lod
+    print("SKY STABILITY OK: all three adaptive quality tiers preserve the scene-authored sky and atmosphere.")
     var radio_module := first_stage_artifact.get_node_or_null("ArtifactVisual/FieldRadioModule") as MeshInstance3D
     var radio_labels := first_stage_artifact.find_children("*", "Label3D", true, false)
     var radio_crate := first_stage.get_node_or_null("FieldRadioSupplyCrate") as MeshInstance3D
