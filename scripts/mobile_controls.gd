@@ -70,9 +70,12 @@ func _button_style(color: Color) -> StyleBoxFlat:
 
 func _layout_buttons() -> void:
     var viewport_size := get_viewport_rect().size
-    var button_width := 82.0 if viewport_size.x < 480.0 else 88.0
-    var button_height := 60.0 if viewport_size.x < 480.0 else 66.0
-    var gap := 9.0
+    var ui_scale := GameSettings.ui_scale if is_instance_valid(GameSettings) else 1.0
+    var device_scale := clampf(viewport_size.x / 430.0, 0.82, 1.18)
+    var scale_factor := ui_scale * device_scale
+    var button_width := (82.0 if viewport_size.x < 480.0 else 88.0) * scale_factor
+    var button_height := (60.0 if viewport_size.x < 480.0 else 66.0) * scale_factor
+    var gap := 9.0 * scale_factor
     var right_x := viewport_size.x - button_width - 12.0
     var left_x := right_x - button_width - gap
     var top_y := viewport_size.y - button_height * 2.0 - 20.0
@@ -82,9 +85,15 @@ func _layout_buttons() -> void:
     _place_button(reload_button, right_x, top_y, button_width, button_height)
     _place_button(switch_button, right_x, maxf(10.0, top_y - button_height * 0.82), button_width, button_height * 0.72)
     _place_button(interact_button, viewport_size.x * 0.5 - button_width * 0.5, maxf(10.0, top_y - button_height * 0.82), button_width, button_height * 0.72)
-    joystick_center = Vector2(112.0 if viewport_size.x >= 480.0 else 88.0, viewport_size.y - 112.0)
-    joystick_radius = 68.0 if viewport_size.x >= 480.0 else 56.0
+    interact_button.add_theme_font_size_override("font_size", roundi(clampf(16.0 * scale_factor, 13.0, 22.0)))
+    for button in [run_button, jump_button, fire_button, reload_button, switch_button]:
+        button.add_theme_font_size_override("font_size", roundi(clampf(16.0 * scale_factor, 13.0, 22.0)))
+    joystick_center = Vector2((112.0 if viewport_size.x >= 480.0 else 88.0) * scale_factor, viewport_size.y - 112.0 * scale_factor)
+    joystick_radius = (68.0 if viewport_size.x >= 480.0 else 56.0) * scale_factor
     queue_redraw()
+
+func apply_ui_scale() -> void:
+    _layout_buttons()
 
 func _place_button(button: Button, left: float, top: float, button_width: float, button_height: float) -> void:
     if is_instance_valid(button):
