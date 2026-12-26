@@ -8,6 +8,7 @@ extends Node3D
 var _rng := RandomNumberGenerator.new()
 var _tree_positions: Array[Vector2] = []
 var _asset_cache: Dictionary = {}
+var _landscape_instance_counts: Dictionary = {}
 var _imported_tree_paths := [
     "res://assets/third_party/trees/trees/fan-palm.glb",
     "res://assets/third_party/trees/trees/oak-tree.glb",
@@ -107,7 +108,7 @@ func _create_mountain_range() -> void:
     var cliff_path := "res://assets/environment/rocks/cliff_wall.glb"
     var cliff_scale := 3.25
     var segment_width := 6.0 * cliff_scale
-    var segment_count := 10
+    var segment_count := maxi(10, ceili(extent * 1.58 / segment_width))
     var first_center := -float(segment_count - 1) * segment_width * 0.5
     var cliff_collision := Vector3(6.0, 3.43, 1.91) * cliff_scale
 
@@ -164,6 +165,10 @@ func _spawn_landscape_model(resource_path: String, origin: Vector3, uniform_scal
         instance.queue_free()
         return false
     var model := instance as Node3D
+    var asset_base_name := resource_path.get_file().get_basename().to_pascal_case()
+    var instance_number := int(_landscape_instance_counts.get(resource_path, 0))
+    _landscape_instance_counts[resource_path] = instance_number + 1
+    model.name = "%s_%03d" % [asset_base_name, instance_number]
     var mesh_nodes := model.find_children("*", "MeshInstance3D", true, false)
     var valid_meshes := 0
     for node in mesh_nodes:
