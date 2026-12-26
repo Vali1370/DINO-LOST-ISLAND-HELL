@@ -8,6 +8,7 @@ var _animation_player: AnimationPlayer
 var _idle_animation: StringName
 var _walk_animation: StringName
 var _run_animation: StringName
+var _climb_animation: StringName
 var _model_root: Node3D
 
 func _ready() -> void:
@@ -32,6 +33,7 @@ func _ready() -> void:
     _idle_animation = _find_animation(["Idle", "Idle_01"])
     _walk_animation = _find_animation(["Walk", "Walking"])
     _run_animation = _find_animation(["Run", "Running"])
+    _climb_animation = _find_animation(["Climb", "Climbing", "Ladder"])
     if _idle_animation == StringName() or _walk_animation == StringName() or _run_animation == StringName():
         push_error("Player character is missing one or more Idle/Walk/Run animations.")
         return
@@ -42,6 +44,9 @@ func _process(_delta: float) -> void:
         return
     var player := get_parent() as CharacterBody3D
     if player == null:
+        return
+    if bool(player.get("_ladder_traversing")):
+        _play_animation(_climb_animation if _climb_animation != StringName() else _walk_animation)
         return
     var horizontal_speed := Vector2(player.velocity.x, player.velocity.z).length()
     if horizontal_speed > 6.2:
