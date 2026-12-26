@@ -42,6 +42,7 @@ var auto_aim_timer: float = 0.0
 var aim_locked: bool = false
 var is_reloading: bool = false
 var weapon_hand_socket: Node3D
+var _weapon_sound_cache: Dictionary = {}
 
 func _ready() -> void:
     add_to_group("player")
@@ -458,6 +459,7 @@ func _spawn_rocket_blast(position_world: Vector3, radius: float) -> void:
     tween.tween_callback(blast.queue_free)
 
 func _play_weapon_feedback() -> void:
+    _play_weapon_shot_sound()
     muzzle_flash.visible = true
     var flash_light := muzzle_flash.get_node_or_null("FlashLight") as OmniLight3D
     if is_instance_valid(flash_light):
@@ -473,6 +475,75 @@ func _play_weapon_feedback() -> void:
         if is_instance_valid(muzzle_flash):
             muzzle_flash.visible = false
     )
+
+
+func _play_weapon_shot_sound() -> void:
+    var weapon_id := current_weapon_id()
+    var stream := _weapon_sound_cache.get(weapon_id) as AudioStreamWAV
+    if stream == null:
+        stream = _build_weapon_shot_stream(weapon_id)
+        _weapon_sound_cache[weapon_id] = stream
+    var player := AudioStreamPlayer3D.new()
+    player.name = "WeaponShot_" + weapon_id
+    player.stream = stream
+    player.unit_size = 8.0
+    player.max_distance = 85.0
+    player.volume_db = -3.0 if weapon_id == "bazooka" else -5.0
+    var parent: Node = get_tree().current_scene
+    if not is_instance_valid(parent):
+        parent = get_tree().root
+    parent.add_child(player)
+    player.global_position = muzzle_flash.global_position if is_instance_valid(muzzle_flash) else camera.global_position
+    player.finished.connect(player.queue_free)
+    player.play()
+
+
+func _build_weapon_shot_stream(weapon_id: String) -> AudioStreamWAV:
+    var sample_rate := 22050
+    var duration := 0.24
+    var body_frequency := 92.0
+    var crack_level := 0.62
+    var thump_level := 0.25
+    match weapon_id:
+        "shotgun":
+            duration = 0.34
+            body_frequency = 58.0
+            crack_level = 0.88
+            thump_level = 0.48
+        "smg":
+            duration = 0.19
+            body_frequency = 118.0
+            crack_level = 0.52
+            thump_level = 0.18
+        "bazooka":
+            duration = 0.58
+            body_frequency = 42.0
+            crack_level = 0.42
+            thump_level = 0.78
+    var count := int(sample_rate * duration)
+    var bytes := PackedByteArray()
+    bytes.resize(count * 2)
+    var phase := 0.0
+    var phase_low := 0.0
+    for i in range(count):
+        var t := float(i) / float(sample_rate)
+        var progress := t / duration
+        var envelope := exp(-progress * (11.0 if weapon_id != "bazooka" else 6.0))
+        phase += TAU * body_frequency * (1.0 - progress * 0.22) / float(sample_rate)
+        phase_low += TAU * (body_frequency * 0.48) / float(sample_rate)
+        var crack_envelope := exp(-t * 95.0)
+        var noise := randf_range(-1.0, 1.0) * crack_envelope * crack_level
+        var body := sin(phase) * envelope * 0.42
+        var low_thump := sin(phase_low) * exp(-t * 19.0) * thump_level
+        var mechanical_tail := sin(TAU * (body_frequency * 2.7) * t) * exp(-t * 28.0) * 0.10
+        var sample := clampf(noise + body + low_thump + mechanical_tail, -0.95, 0.95)
+        bytes.encode_s16(i * 2, int(sample * 32767.0))
+    var wav := AudioStreamWAV.new()
+    wav.format = AudioStreamWAV.FORMAT_16_BITS
+    wav.mix_rate = sample_rate
+    wav.stereo = false
+    wav.data = bytes
+    return wav
 
 func start_reload() -> void:
     if is_reloading or magazine_ammo >= int(_current_weapon_data().magazine) or reserve_ammo <= 0:
