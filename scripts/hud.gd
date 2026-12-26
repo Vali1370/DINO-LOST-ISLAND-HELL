@@ -28,10 +28,13 @@ var _briefing_controls_input_enabled: bool = true
 var _briefing_controls_unhandled_input_enabled: bool = true
 var _briefing_original_canvas_layer: int = 1
 var _briefing_original_root_mouse_filter: int = Control.MOUSE_FILTER_IGNORE
+var _hud_content: Control
 
 func _ready() -> void:
     add_to_group("hud")
     _build_hud()
+    get_viewport().size_changed.connect(apply_ui_scale)
+    call_deferred("apply_ui_scale")
     call_deferred("_connect_player")
 
 func _build_hud() -> void:
@@ -40,6 +43,11 @@ func _build_hud() -> void:
     root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     root.mouse_filter = Control.MOUSE_FILTER_IGNORE
     add_child(root)
+    _hud_content = Control.new()
+    _hud_content.name = "HUDContent"
+    _hud_content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    _hud_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _hud_content.add_child(_hud_content)
 
     # A restrained cinematic grade: subtle film grain and lens vignette, not a pixel filter.
     var cinematic_overlay := ColorRect.new()
@@ -56,7 +64,7 @@ func _build_hud() -> void:
     health_label.position = Vector2(28, 22)
     health_label.add_theme_font_size_override("font_size", 18)
     health_label.add_theme_color_override("font_color", Color(0.9, 0.94, 0.86))
-    root.add_child(health_label)
+    _hud_content.add_child(health_label)
 
     health_bar = ProgressBar.new()
     health_bar.position = Vector2(28, 50)
@@ -79,7 +87,7 @@ func _build_hud() -> void:
     bar_fill.corner_radius_bottom_left = 4
     bar_fill.corner_radius_bottom_right = 4
     health_bar.add_theme_stylebox_override("fill", bar_fill)
-    root.add_child(health_bar)
+    _hud_content.add_child(health_bar)
 
     weapon_label = Label.new()
     weapon_label.text = GameSettings.localized("ASSAULT RIFLE", "تفنگ تهاجمی")
@@ -92,7 +100,7 @@ func _build_hud() -> void:
     weapon_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     weapon_label.add_theme_font_size_override("font_size", 15)
     weapon_label.add_theme_color_override("font_color", Color(0.78, 0.84, 0.68))
-    root.add_child(weapon_label)
+    _hud_content.add_child(weapon_label)
 
     ammo_label = Label.new()
     ammo_label.text = "AMMO  30 / 180"
@@ -105,7 +113,7 @@ func _build_hud() -> void:
     ammo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     ammo_label.add_theme_font_size_override("font_size", 24)
     ammo_label.add_theme_color_override("font_color", Color(0.95, 0.92, 0.8))
-    root.add_child(ammo_label)
+    _hud_content.add_child(ammo_label)
 
     stage_label = Label.new()
     stage_label.text = "DINO: LOST ISLAND"
@@ -118,14 +126,14 @@ func _build_hud() -> void:
     stage_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     stage_label.add_theme_font_size_override("font_size", 20)
     stage_label.add_theme_color_override("font_color", Color(0.9, 0.78, 0.48))
-    root.add_child(stage_label)
+    _hud_content.add_child(stage_label)
 
     objective_label = Label.new()
     objective_label.text = "OBJECTIVE: FIND THE SECURITY KEYCARD"
     objective_label.position = Vector2(28, 88)
     objective_label.add_theme_font_size_override("font_size", 17)
     objective_label.add_theme_color_override("font_color", Color(0.86, 0.9, 0.78))
-    root.add_child(objective_label)
+    _hud_content.add_child(objective_label)
 
     message_label = Label.new()
     message_label.text = ""
@@ -135,7 +143,7 @@ func _build_hud() -> void:
     message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     message_label.add_theme_font_size_override("font_size", 22)
     message_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.42))
-    root.add_child(message_label)
+    _hud_content.add_child(message_label)
 
     crosshair = Label.new()
     crosshair.text = "+"
@@ -143,20 +151,20 @@ func _build_hud() -> void:
     crosshair.position = Vector2(-12, -20)
     crosshair.add_theme_font_size_override("font_size", 34)
     crosshair.add_theme_color_override("font_color", Color(0.95, 0.96, 0.88, 0.9))
-    root.add_child(crosshair)
+    _hud_content.add_child(crosshair)
 
     flash_layer = ColorRect.new()
     flash_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     flash_layer.color = Color(0.65, 0.02, 0.015, 0.0)
     flash_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    root.add_child(flash_layer)
+    _hud_content.add_child(flash_layer)
 
     game_over_panel = ColorRect.new()
     game_over_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     game_over_panel.color = Color(0.015, 0.02, 0.018, 0.92)
     game_over_panel.visible = false
     game_over_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-    root.add_child(game_over_panel)
+    _hud_content.add_child(game_over_panel)
 
     game_over_label = Label.new()
     game_over_label.text = "YOU DIED\n\nTHE ISLAND CLAIMED ANOTHER VICTIM"
@@ -199,6 +207,14 @@ func _build_hud() -> void:
     menu_button.visible = false
     menu_button.pressed.connect(_on_return_menu_pressed)
     game_over_panel.add_child(menu_button)
+
+func apply_ui_scale() -> void:
+    if not is_instance_valid(_hud_content):
+        return
+    var viewport_size := get_viewport_rect().size
+    _hud_content.pivot_offset = viewport_size * 0.5
+    _hud_content.scale = Vector2.ONE * GameSettings.ui_scale
+
 
 func _connect_player() -> void:
     var found := get_tree().get_first_node_in_group("player")
