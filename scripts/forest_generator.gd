@@ -45,7 +45,7 @@ func _ready() -> void:
     _rng.seed = 2004 + stage_index * 7919
     tree_count = clampi(164 - stage_index * 7, 112, 190)
     undergrowth_count = clampi(100 - stage_index * 4, 72, 140)
-    area_radius = 80.0 + float(stage_index) * 5.0
+    area_radius = 112.0 + float(stage_index) * 5.0
     minimum_spacing = 3.0 + float(stage_index) * 0.12
     match stage_index:
         1:
@@ -103,10 +103,10 @@ func _create_mountain_range() -> void:
     var stage_value: Variant = get_parent().get("stage_number") if get_parent() != null else null
     if stage_value != null:
         stage_index = clampi(int(stage_value), 1, 6)
-    var stage_scales := [2.10, 2.18, 2.14, 2.28, 2.24, 2.34]
+    var stage_scales := [3.00, 3.08, 3.04, 3.18, 3.14, 3.24]
     var extent: float = 60.0 * stage_scales[stage_index - 1]
     var cliff_path := "res://assets/environment/rocks/cliff_wall.glb"
-    var cliff_scale := 3.25
+    var cliff_scale := 4.0
     var segment_width := 6.0 * cliff_scale
     var segment_count := maxi(10, ceili(extent * 1.58 / segment_width))
     var first_center := -float(segment_count - 1) * segment_width * 0.5
