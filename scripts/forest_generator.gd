@@ -42,10 +42,10 @@ func _ready() -> void:
         stage_index = clampi(int(stage_value), 1, 6)
     # Each sector gets a deterministic but different vegetation layout and density.
     _rng.seed = 2004 + stage_index * 7919
-    tree_count = clampi(104 - stage_index * 7, 48, 150)
-    undergrowth_count = clampi(76 - stage_index * 8, 24, 180)
-    area_radius = 42.0 + float(stage_index) * 2.5
-    minimum_spacing = 2.4 + float(stage_index) * 0.22
+    tree_count = clampi(164 - stage_index * 7, 112, 190)
+    undergrowth_count = clampi(100 - stage_index * 4, 72, 140)
+    area_radius = 80.0 + float(stage_index) * 5.0
+    minimum_spacing = 3.0 + float(stage_index) * 0.12
     match stage_index:
         1:
             _imported_tree_paths = [
@@ -95,6 +95,95 @@ func _ready() -> void:
     _apply_ground_pbr()
     _create_surrounding_ocean()
     _create_forest()
+    _create_mountain_range()
+
+func _create_mountain_range() -> void:
+    var stage_index := 1
+    var stage_value: Variant = get_parent().get("stage_number") if get_parent() != null else null
+    if stage_value != null:
+        stage_index = clampi(int(stage_value), 1, 6)
+    var stage_scales := [2.10, 2.18, 2.14, 2.28, 2.24, 2.34]
+    var extent: float = 60.0 * stage_scales[stage_index - 1]
+    var cliff_path := "res://assets/environment/rocks/cliff_wall.glb"
+    var spacing := extent * 1.42 / 7.0
+
+    # A broken, irregular mountain rim surrounds the playable coastline.
+    # Eight repeated 6 m cliff modules are scaled to create long natural ridges.
+    for index in range(8):
+        var x := -extent * 0.71 + float(index) * spacing
+        var yaw := PI + _rng.randf_range(-0.035, 0.035)
+        _spawn_landscape_model(cliff_path, Vector3(x, 0.0, -extent * 0.79), 3.25, yaw, Vector3(6.0, 3.43, 1.91) * 3.25)
+    for index in range(8):
+        var z := -extent * 0.71 + float(index) * spacing
+        var yaw := PI * 0.5 + _rng.randf_range(-0.035, 0.035)
+        _spawn_landscape_model(cliff_path, Vector3(-extent * 0.79, 0.0, z), 3.25, yaw, Vector3(6.0, 3.43, 1.91) * 3.25)
+
+    var stack_path := "res://assets/environment/rocks/sea_stack.glb"
+    _spawn_landscape_model(stack_path, Vector3(extent * 0.82, 0.0, -extent * 0.73), 1.55, 0.1, Vector3(7.0, 7.8, 7.0) * 1.55)
+    _spawn_landscape_model(stack_path, Vector3(extent * 0.82, 0.0, extent * 0.66), 1.35, 1.0, Vector3(7.0, 7.8, 7.0) * 1.35)
+    _spawn_landscape_model("res://assets/environment/rocks/rock_arch.glb", Vector3(-extent * 0.66, 0.0, extent * 0.67), 1.55, -0.4, Vector3(7.0, 3.4, 4.0) * 1.55)
+    _spawn_landscape_model("res://assets/environment/rocks/desert_mesa.glb", Vector3(extent * 0.48, 0.0, -extent * 0.44), 1.45, 0.35, Vector3(18.0, 5.7, 17.0) * 1.45)
+
+    # Real-scale, textured granite boulders break up the flat interior terrain.
+    var boulder_path := "res://assets/environment/rocks/granite_boulder.glb"
+    for index in range(18):
+        var point := Vector2(_rng.randf_range(-extent * 0.58, extent * 0.58), _rng.randf_range(-extent * 0.58, extent * 0.58))
+        if point.length() < 30.0 or _is_landmark_clear_zone(point):
+            continue
+        var size := _rng.randf_range(0.75, 1.75)
+        _spawn_landscape_model(boulder_path, Vector3(point.x, 0.0, point.y), size, _rng.randf_range(0.0, TAU), Vector3(2.4, 1.0, 2.1) * size)
+
+
+func _spawn_landscape_model(resource_path: String, origin: Vector3, uniform_scale: float, yaw: float, collision_size: Vector3 = Vector3.ZERO) -> bool:
+    var packed_scene := _asset_cache.get(resource_path) as PackedScene
+    if packed_scene == null:
+        if not ResourceLoader.exists(resource_path):
+            push_warning("Landscape GLB is missing: " + resource_path)
+            return false
+        var loaded_resource = load(resource_path)
+        if not loaded_resource is PackedScene:
+            push_warning("Landscape model could not be imported: " + resource_path)
+            return false
+        packed_scene = loaded_resource as PackedScene
+        _asset_cache[resource_path] = packed_scene
+
+    var instance := packed_scene.instantiate()
+    if not instance is Node3D:
+        instance.queue_free()
+        return false
+    var model := instance as Node3D
+    var mesh_nodes := model.find_children("*", "MeshInstance3D", true, false)
+    var valid_meshes := 0
+    for node in mesh_nodes:
+        var mesh_instance := node as MeshInstance3D
+        if mesh_instance.mesh == null:
+            mesh_instance.free()
+            continue
+        valid_meshes += 1
+        if mesh_instance.name.to_lower().contains("water"):
+            mesh_instance.visible = false
+    if valid_meshes == 0:
+        model.free()
+        push_warning("Landscape GLB has no renderable mesh: " + resource_path)
+        return false
+    model.position = origin
+    model.scale = Vector3.ONE * uniform_scale
+    model.rotation.y = yaw
+    add_child(model)
+
+    if collision_size.length() > 0.01:
+        var body := StaticBody3D.new()
+        body.name = "LandscapeRockCollider"
+        body.position = origin + Vector3(0.0, collision_size.y * 0.5, 0.0)
+        body.rotation.y = yaw
+        var shape_node := CollisionShape3D.new()
+        var box := BoxShape3D.new()
+        box.size = collision_size
+        shape_node.shape = box
+        body.add_child(shape_node)
+        add_child(body)
+    return true
+
 
 func _apply_ground_pbr() -> void:
     var ground_mesh := get_parent().get_node_or_null("Ground/MeshInstance3D") as MeshInstance3D
@@ -473,16 +562,21 @@ void fragment() {
     add_child(ocean)
     _create_ocean_death_zones()
 
-    # Low rocky shoreline markers make the edge of the island readable.
+    # Broken shoreline boulders now follow the expanded island perimeter.
     var shore_material := _material(Color(0.19, 0.21, 0.17), 0.96)
     var shore_moss := _material(Color(0.075, 0.13, 0.075), 1.0)
+    var stage_scales := [2.10, 2.18, 2.14, 2.28, 2.24, 2.34]
+    var stage_value: Variant = get_parent().get("stage_number") if get_parent() != null else null
+    var stage_index := clampi(int(stage_value) if stage_value != null else 1, 1, 6)
+    var shore_extent: float = 60.0 * stage_scales[stage_index - 1] - 3.0
     for side in range(4):
-        for index in range(16):
-            var along := -54.0 + float(index) * 7.2 + _rng.randf_range(-1.0, 1.0)
-            var edge := 58.0 + _rng.randf_range(-1.2, 1.2)
+        for index in range(18):
+            var fraction := float(index) / 17.0
+            var along := lerpf(-shore_extent * 0.92, shore_extent * 0.92, fraction) + _rng.randf_range(-1.2, 1.2)
+            var edge := shore_extent + _rng.randf_range(-1.5, 1.5)
             var rock := MeshInstance3D.new()
             var rock_mesh := SphereMesh.new()
-            rock_mesh.radius = _rng.randf_range(1.1, 2.3)
+            rock_mesh.radius = _rng.randf_range(1.2, 2.8)
             rock_mesh.height = rock_mesh.radius * _rng.randf_range(0.65, 1.15)
             rock.mesh = rock_mesh
             rock.material_override = shore_moss if index % 4 == 0 else shore_material
@@ -491,7 +585,7 @@ void fragment() {
                 1: rock.position = Vector3(along, -0.02, edge)
                 2: rock.position = Vector3(-edge, -0.02, along)
                 3: rock.position = Vector3(edge, -0.02, along)
-            rock.scale = Vector3(_rng.randf_range(0.8, 1.5), _rng.randf_range(0.55, 1.0), _rng.randf_range(0.8, 1.5))
+            rock.scale = Vector3(_rng.randf_range(0.8, 1.7), _rng.randf_range(0.55, 1.15), _rng.randf_range(0.8, 1.7))
             add_child(rock)
 
 func _create_ocean_death_zones() -> void:
