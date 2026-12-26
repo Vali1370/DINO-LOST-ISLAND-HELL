@@ -21,3 +21,10 @@ These models may be adapted and used in commercial projects under CC BY 4.0. The
   - https://mint.gg/free-3d-models/sci-fi-laboratory-room
 
 These CC0 assets are free to modify, distribute and use commercially without required attribution. The original source records their AI-generation provenance.
+
+
+## Modular research facility assets
+
+- "Modular Sci-Fi MegaKit" by Quaternius, free standard edition, CC0 1.0 Universal. The build pipeline downloads the public Godot Asset Store release and retains its license record.
+  - https://quaternius.com/packs/modularscifimegakit
+  - https://store.godotengine.org/asset/quaternius/modular-sci-fi-megakit/
