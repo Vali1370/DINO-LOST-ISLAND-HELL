@@ -44,6 +44,7 @@ var is_reloading: bool = false
 var weapon_hand_socket: Node3D
 var _weapon_sound_cache: Dictionary = {}
 var _camera_occluded_meshes: Array[GeometryInstance3D] = []
+var _camera_occlusion_timer: float = 0.0
 var interaction_label: String = ""
 var interaction_action: Callable = Callable()
 var _ladder_traversing: bool = false
@@ -633,8 +634,11 @@ func _update_ladder_traversal(delta: float) -> void:
             _ladder_completed.call()
         _ladder_completed = Callable()
 
-func _process(_delta: float) -> void:
-    _update_camera_occlusion()
+func _process(delta: float) -> void:
+    _camera_occlusion_timer -= delta
+    if _camera_occlusion_timer <= 0.0:
+        _camera_occlusion_timer = 0.05
+        _update_camera_occlusion()
 
 func _update_camera_occlusion() -> void:
     for previous_mesh in _camera_occluded_meshes:
