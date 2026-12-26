@@ -127,7 +127,7 @@ func _run_tests() -> void:
     if briefing_overlay == null or int(briefing_hud.get("layer")) != 20:
         _fail("Mission briefing did not move above the mobile-control canvas layer.")
         return
-    if briefing_overlay.color.a > 0.55:
+    if briefing_overlay.color.a > 0.30:
         _fail("Mission briefing dims the whole world too heavily and obscures the sky.")
         return
     if briefing_controls.visible or briefing_root == null or briefing_root.mouse_filter != Control.MOUSE_FILTER_STOP:
