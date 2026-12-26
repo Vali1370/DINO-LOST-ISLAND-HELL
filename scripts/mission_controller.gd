@@ -742,6 +742,46 @@ func _create_research_wings(building: Node3D, concrete: Material, dark_concrete:
         room_sign.modulate = Color(0.36, 0.86, 0.98)
         building.add_child(room_sign)
 
+    _add_quaternius_research_modules(building)
+
+
+func _add_quaternius_research_modules(building: Node3D) -> void:
+    # Official Quaternius Modular Sci-Fi MegaKit, free standard edition, CC0.
+    var kit_root := "res://assets/third_party/quaternius/modular_scifi/Modular SciFi MegaKit[Standard]/FBX (Unity)/"
+    var frame_path := kit_root + "Platforms/Door_Frame_SquareTall.fbx"
+    var computer_path := kit_root + "Props/Prop_Computer.fbx"
+    var light_path := kit_root + "Props/Prop_Light_Wide.fbx"
+    var access_path := kit_root + "Props/Prop_AccessPoint.fbx"
+    var pipe_column_path := kit_root + "Columns/Column_Pipes.fbx"
+    var fan_path := kit_root + "Props/Prop_Fan_Small.fbx"
+
+    # Frame the main airlock and each internal room doorway with a real modular model.
+    var frame_positions := [
+        ["QuaterniusMainAirlockFrame", Vector3(0.0, 0.0, 8.42), 1.45],
+        ["QuaterniusWestRoomFrameA", Vector3(-19.0, 0.0, -3.35), 1.12],
+        ["QuaterniusWestRoomFrameB", Vector3(-19.0, 0.0, 3.35), 1.12],
+        ["QuaterniusEastRoomFrameA", Vector3(19.0, 0.0, -3.35), 1.12],
+        ["QuaterniusEastRoomFrameB", Vector3(19.0, 0.0, 3.35), 1.12],
+        ["QuaterniusNorthWingFrame", Vector3(0.0, 0.0, -18.0), 1.12]
+    ]
+    for entry in frame_positions:
+        _add_imported_lab_model(building, frame_path, String(entry[0]), entry[1], float(entry[2]))
+
+    # Detailed consoles, access hardware, pipe columns and ceiling fixtures
+    # replace the appearance of empty primitive-only research rooms.
+    _add_imported_lab_model(building, computer_path, "QuaterniusSecurityComputer", Vector3(-22.2, 0.0, -5.7), 0.9)
+    _add_imported_lab_model(building, computer_path, "QuaterniusOperationsComputer", Vector3(5.5, 0.0, -22.5), 0.9)
+    _add_imported_lab_model(building, computer_path, "QuaterniusPowerComputer", Vector3(24.0, 0.0, -5.5), 0.9)
+    _add_imported_lab_model(building, access_path, "QuaterniusServerAccessPoint", Vector3(27.2, 2.0, -5.7), 0.9)
+    _add_imported_lab_model(building, light_path, "QuaterniusWestCeilingLight", Vector3(-19.0, 5.45, 0.0), 1.1)
+    _add_imported_lab_model(building, light_path, "QuaterniusEastCeilingLight", Vector3(19.0, 5.45, 0.0), 1.1)
+    _add_imported_lab_model(building, light_path, "QuaterniusNorthCeilingLight", Vector3(0.0, 5.45, -18.0), 1.1)
+    _add_imported_lab_model(building, pipe_column_path, "QuaterniusWestServiceColumn", Vector3(-27.7, 0.0, -6.0), 0.85)
+    _add_imported_lab_model(building, pipe_column_path, "QuaterniusEastServiceColumn", Vector3(27.7, 0.0, -6.0), 0.85)
+    _add_imported_lab_model(building, fan_path, "QuaterniusRoofFanWest", Vector3(-23.0, 6.75, -18.0), 0.95)
+    _add_imported_lab_model(building, fan_path, "QuaterniusRoofFanEast", Vector3(23.0, 6.75, -18.0), 0.95)
+
+
 func _create_underground_lab(building: Node3D, concrete: Material, dark_concrete: Material, glass: Material, cyan: Material, hazard: Material) -> void:
     var lab := Node3D.new()
     lab.name = "UndergroundLab"
