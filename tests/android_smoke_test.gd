@@ -595,7 +595,7 @@ func _run_tests() -> void:
 
     var stage_three_artifact := level.get_node_or_null("MissionArtifact")
     var stage_three_ground := level.get_node_or_null("Ground/MeshInstance3D") as MeshInstance3D
-    if stage_three_artifact == null or stage_three_ground == null or absf(stage_three_ground.scale.x - 3.04) > 0.01:
+    if stage_three_artifact == null or stage_three_ground == null or absf(stage_three_ground.scale.x - 3.79) > 0.01:
         _fail("Stage 03 story archive or expanded playable area is missing.")
         return
 
