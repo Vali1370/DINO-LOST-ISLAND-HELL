@@ -369,7 +369,7 @@ func _material(color: Color, roughness_value: float) -> StandardMaterial3D:
 func _find_tree_position() -> Vector2:
     for attempt in range(36):
         var point := Vector2(_rng.randf_range(-area_radius, area_radius), _rng.randf_range(-area_radius, area_radius))
-        if point.length() < 9.0:
+        if point.length() < 9.0 or point.distance_to(Vector2(7.0, 13.0)) < 9.0:
             continue
         if absf(point.x) < 5.5 and point.y > -23.0 and point.y < 15.0:
             continue
