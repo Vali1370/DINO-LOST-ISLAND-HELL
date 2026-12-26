@@ -45,11 +45,11 @@ func _layout_menu() -> void:
     var panel_size := Vector2(minf(560.0, viewport_size.x * 0.92), minf(670.0, viewport_size.y * 0.90))
     _menu_panel.size = panel_size
     _menu_panel.position = (viewport_size - panel_size) * 0.5
-    _title_label.add_theme_font_size_override("font_size", roundi(clampf(30.0 * scale_factor, 23.0, 37.0)))
-    _subtitle_label.add_theme_font_size_override("font_size", roundi(clampf(18.0 * scale_factor, 15.0, 24.0)))
+    _title_label.add_theme_font_size_override("font_size", roundi(clampf(34.0 * scale_factor, 25.0, 40.0)))
+    _subtitle_label.add_theme_font_size_override("font_size", roundi(clampf(20.0 * scale_factor, 16.0, 26.0)))
     for button in _menu_buttons:
         button.custom_minimum_size = Vector2(0.0, clampf(62.0 * GameSettings.ui_scale, 52.0, 78.0))
-        button.add_theme_font_size_override("font_size", roundi(clampf(21.0 * scale_factor, 17.0, 29.0)))
+        button.add_theme_font_size_override("font_size", roundi(clampf(23.0 * scale_factor, 18.0, 31.0)))
     if is_instance_valid(_settings_overlay):
         _settings_overlay.size = Vector2(minf(560.0, viewport_size.x * 0.92), minf(700.0, viewport_size.y * 0.92))
         _settings_overlay.position = (viewport_size - _settings_overlay.size) * 0.5
@@ -61,7 +61,7 @@ func _add_button(parent: VBoxContainer, key: String, action: Callable) -> void:
     var button := Button.new()
     button.text = GameSettings.text(key)
     button.custom_minimum_size = Vector2(0, 58)
-    button.add_theme_font_size_override("font_size", 21)
+    button.add_theme_font_size_override("font_size", 23)
     button.pressed.connect(action)
     parent.add_child(button)
     _menu_buttons.append(button)
