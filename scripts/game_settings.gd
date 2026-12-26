@@ -99,6 +99,9 @@ func set_ui_scale(value: float) -> void:
     for node in get_tree().get_nodes_in_group("main_menu"):
         if node.has_method("apply_ui_scale"):
             node.call("apply_ui_scale")
+    for node in get_tree().get_nodes_in_group("mobile_controls"):
+        if node.has_method("apply_ui_scale"):
+            node.call("apply_ui_scale")
     _save()
 
 func set_camera_fov(value: float) -> void:
