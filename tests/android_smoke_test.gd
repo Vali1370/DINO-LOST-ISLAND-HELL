@@ -654,6 +654,15 @@ func _run_tests() -> void:
     if room_signs.size() < 10:
         _fail("The research campus does not expose all ten marked laboratories and departments.")
         return
+    for quaternius_node_name in [
+        "QuaterniusMainAirlockFrame", "QuaterniusWestRoomFrameA",
+        "QuaterniusSecurityComputer", "QuaterniusOperationsComputer",
+        "QuaterniusWestCeilingLight", "QuaterniusWestServiceColumn"
+    ]:
+        var quaternius_node := facility.get_node_or_null(quaternius_node_name) as Node3D
+        if quaternius_node == null or quaternius_node.find_children("*", "MeshInstance3D", true, false).is_empty():
+            _fail("A Quaternius CC0 laboratory module is missing or has no imported geometry: " + quaternius_node_name)
+            return
     var ladder_left := facility.get_node_or_null("LadderRailLeft") as MeshInstance3D
     var ladder_right := facility.get_node_or_null("LadderRailRight") as MeshInstance3D
     var ladder_rung := facility.get_node_or_null("LadderRung_15") as MeshInstance3D
