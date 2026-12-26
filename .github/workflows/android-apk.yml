@@ -72,6 +72,9 @@ jobs:
         run: |
           python3 scripts/download_quality_assets.py
 
+      - name: Download high-detail cliffs, rocks and a driveable 4x4
+        run: python3 scripts/download_world_assets.py
+
       - name: Download and audit Grab3D CC0 models
         run: python3 scripts/download_grab3d_assets.py
 
@@ -94,7 +97,7 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          roots = [Path("assets/dinosaurs"), Path("assets/third_party"), Path("assets/materials"), Path("assets/characters")]
+          roots = [Path("assets/dinosaurs"), Path("assets/third_party"), Path("assets/materials"), Path("assets/characters"), Path("assets/environment"), Path("assets/vehicles")]
           extensions = {".glb", ".gltf", ".obj", ".fbx"}
           models = sorted(p for root in roots if root.exists() for p in root.rglob("*") if p.is_file() and p.suffix.lower() in extensions)
           print(f"Discovered {len(models)} model files")
