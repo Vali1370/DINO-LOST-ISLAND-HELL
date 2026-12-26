@@ -89,8 +89,8 @@ func _build_radio_relay_station() -> void:
     _solid_box(station, "RadioCabinBackWall", Vector3(8.0, 4.2, 0.32), Vector3(0.0, 2.1, -3.0), cabin)
     _solid_box(station, "RadioCabinWestWall", Vector3(0.32, 4.2, 6.0), Vector3(-4.0, 2.1, 0.0), cabin)
     _solid_box(station, "RadioCabinEastWall", Vector3(0.32, 4.2, 6.0), Vector3(4.0, 2.1, 0.0), cabin)
-    _solid_box(station, "RadioFrontLeft", Vector3(2.7, 4.2, 0.32), Vector3(-2.65, 2.1, 3.0), cabin)
-    _solid_box(station, "RadioFrontRight", Vector3(2.7, 4.2, 0.32), Vector3(2.65, 2.1, 3.0), cabin)
+    _solid_box(station, "RadioFrontWallLeft", Vector3(2.7, 4.2, 0.32), Vector3(-2.65, 2.1, 3.0), cabin)
+    _solid_box(station, "RadioFrontWallRight", Vector3(2.7, 4.2, 0.32), Vector3(2.65, 2.1, 3.0), cabin)
     _solid_box(station, "RadioDoorLintel", Vector3(2.6, 0.8, 0.32), Vector3(0.0, 3.8, 3.0), trim)
     _solid_box(station, "RadioCabinRoof", Vector3(8.5, 0.42, 6.5), Vector3(0.0, 4.4, 0.0), trim)
 
