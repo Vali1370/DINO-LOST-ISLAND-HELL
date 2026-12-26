@@ -606,11 +606,12 @@ func _try_interact() -> void:
     if interaction_action.is_valid():
         interaction_action.call(self)
 
-func begin_ladder_traversal(destination: Vector3, duration: float = 2.2, completed: Callable = Callable()) -> void:
+func begin_ladder_traversal(start_position: Vector3, destination: Vector3, duration: float = 2.2, completed: Callable = Callable()) -> void:
     if _ladder_traversing:
         return
     _ladder_traversing = true
-    _ladder_start = global_position
+    global_position = start_position
+    _ladder_start = start_position
     _ladder_end = destination
     _ladder_elapsed = 0.0
     _ladder_duration = maxf(duration, 0.5)
