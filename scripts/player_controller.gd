@@ -652,9 +652,11 @@ func _update_camera_occlusion() -> void:
     var ray_end := global_position + Vector3.UP * 1.05
     var exclude: Array[RID] = [get_rid()]
     var space := get_world_3d().direct_space_state
-    for _pass in range(5):
+    for _pass in range(12):
         var query := PhysicsRayQueryParameters3D.create(ray_start, ray_end)
         query.collision_mask = 1
+        query.hit_from_inside = true
+        query.hit_back_faces = true
         query.collide_with_areas = false
         query.collide_with_bodies = true
         query.exclude = exclude
