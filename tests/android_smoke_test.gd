@@ -974,6 +974,41 @@ func _run_tests() -> void:
     if lab_player == null or research_facility == null:
         _fail("Chapter 3 modern research facility or player did not spawn.")
         return
+
+    # Place a real occluding wall between the third-person camera and player.
+    # The camera controller must temporarily hide the exact mesh whose paired
+    # collider blocks the view, then restore it on the next visibility update.
+    var camera_test_wall := MeshInstance3D.new()
+    camera_test_wall.name = "CameraOcclusionTestWall"
+    var camera_test_mesh := BoxMesh.new()
+    camera_test_mesh.size = Vector3(4.0, 4.0, 0.3)
+    camera_test_wall.mesh = camera_test_mesh
+    var camera_test_body := StaticBody3D.new()
+    camera_test_body.name = "CameraOcclusionTestWallCollider"
+    var camera_test_shape := CollisionShape3D.new()
+    var camera_test_box := BoxShape3D.new()
+    camera_test_box.size = camera_test_mesh.size
+    camera_test_shape.shape = camera_test_box
+    camera_test_body.add_child(camera_test_shape)
+    lab_stage.add_child(camera_test_wall)
+    lab_stage.add_child(camera_test_body)
+    lab_player.global_position = Vector3(0.0, 0.0, 0.0)
+    await physics_frame
+    var camera_test := lab_player.get_node("Head/Camera3D") as Camera3D
+    camera_test_wall.global_position = camera_test.global_position.lerp(lab_player.global_position + Vector3.UP * 1.05, 0.5)
+    camera_test_body.global_position = camera_test_wall.global_position
+    await physics_frame
+    lab_player.call("_update_camera_occlusion")
+    if camera_test_wall.visible:
+        _fail("Interior camera occlusion did not hide a wall blocking the player.")
+        return
+    lab_player.call("_update_camera_occlusion")
+    if not camera_test_wall.visible:
+        _fail("Interior camera occlusion did not restore a temporarily hidden wall.")
+        return
+    camera_test_wall.queue_free()
+    camera_test_body.queue_free()
+    await physics_frame
     for room_name in ["WestWingFloor", "EastWingFloor", "NorthWingFloor", "ArmoryLocker_00", "SecurityDesk", "ModularCleanroomCC0", "ScienceLabInteriorCC0", "SciFiLaboratoryRoomCC0"]:
         if research_facility.get_node_or_null(room_name) == null:
             _fail("Modern lab room feature is missing: " + room_name)
