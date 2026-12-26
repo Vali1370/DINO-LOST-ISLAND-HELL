@@ -1,0 +1,14 @@
+[gd_resource type="Sky" load_steps=2 format=3]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_day"]
+sky_top_color = Color(0.13, 0.31, 0.47, 1)
+sky_horizon_color = Color(0.62, 0.76, 0.81, 1)
+sky_curve = 0.24
+ground_bottom_color = Color(0.075, 0.105, 0.095, 1)
+ground_horizon_color = Color(0.34, 0.43, 0.38, 1)
+ground_curve = 0.02
+sun_angle_max = 14.0
+sun_curve = 0.18
+
+[resource]
+sky_material = SubResource("ProceduralSkyMaterial_day")
