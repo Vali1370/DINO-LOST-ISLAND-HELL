@@ -360,6 +360,8 @@ func _center_ray_hit(direction_override: Vector3 = Vector3.ZERO, range_override:
     var ray_end := ray_start + ray_direction * ray_range
     var query := PhysicsRayQueryParameters3D.create(ray_start, ray_end)
     query.exclude = [get_rid()]
+    # Layer 1 is world geometry; layer 2 includes flying-dinosaur hit bodies.
+    query.collision_mask = 3
     query.collide_with_areas = false
     query.collide_with_bodies = true
     return get_world_3d().direct_space_state.intersect_ray(query)
