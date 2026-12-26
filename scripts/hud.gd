@@ -213,8 +213,10 @@ func apply_ui_scale() -> void:
     if not is_instance_valid(_hud_content):
         return
     var viewport_size: Vector2 = get_viewport().get_visible_rect().size
+    var device_scale := clampf(viewport_size.x / 430.0, 0.82, 1.18)
+    var combined_scale := GameSettings.ui_scale * device_scale
     _hud_content.pivot_offset = viewport_size * 0.5
-    _hud_content.scale = Vector2.ONE * GameSettings.ui_scale
+    _hud_content.scale = Vector2.ONE * combined_scale
 
 
 func _connect_player() -> void:
