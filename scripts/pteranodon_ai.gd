@@ -5,8 +5,9 @@ extends Node3D
 @export var flight_radius: float = 25.0
 @export var flight_altitude: float = 13.0
 @export var orbit_speed: float = 0.16
-@export var swoop_speed: float = 10.5
-@export var swoop_damage: float = 14.0
+@export var swoop_speed: float = 8.0
+@export var swoop_damage: float = 8.0
+@export var max_health: float = 120.0
 
 var _model_root: Node3D
 var _animation_player: AnimationPlayer
@@ -16,10 +17,20 @@ var _swoop_cooldown: float = 18.0
 var _swoop_timer: float = 0.0
 var _swoop_hit: bool = false
 var _target: Node3D
+var health: float = 120.0
+var _hit_flash_timer: float = 0.0
+var _hit_material := StandardMaterial3D.new()
+var _flash_meshes: Array[MeshInstance3D] = []
 
 func _ready() -> void:
     name = "PteranodonFlyby"
     add_to_group("flying_creatures")
+    add_to_group("dinosaurs")
+    health = max_health
+    _hit_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    _hit_material.albedo_color = Color(1.0, 0.72, 0.5, 1.0)
+    _hit_material.emission_enabled = true
+    _hit_material.emission = Color(1.0, 0.25, 0.08)
     _phase = randf() * TAU
     _call_timer = randf_range(4.0, 9.0)
     var scene := load(model_path) as PackedScene
@@ -31,6 +42,21 @@ func _ready() -> void:
     _model_root.rotation.y = PI
     add_child(_model_root)
     _model_root.add_child(scene.instantiate())
+    var hit_body := StaticBody3D.new()
+    hit_body.name = "PteranodonHitBody"
+    hit_body.collision_layer = 2
+    hit_body.collision_mask = 0
+    var hit_shape := CollisionShape3D.new()
+    var hit_sphere := SphereShape3D.new()
+    hit_sphere.radius = 2.25
+    hit_shape.shape = hit_sphere
+    hit_body.add_child(hit_shape)
+    add_child(hit_body)
+    _flash_meshes.clear()
+    for mesh_node in _model_root.find_children("*", "MeshInstance3D", true, false):
+        var mesh_instance := mesh_node as MeshInstance3D
+        if mesh_instance.mesh != null:
+            _flash_meshes.append(mesh_instance)
     var players := get_tree().get_nodes_in_group("player")
     if not players.is_empty():
         _target = players[0] as Node3D
@@ -47,6 +73,11 @@ func _process(delta: float) -> void:
     if not is_instance_valid(_model_root):
         return
     _phase += delta * orbit_speed
+    _hit_flash_timer = maxf(_hit_flash_timer - delta, 0.0)
+    if _hit_flash_timer <= 0.0:
+        for mesh_instance in _flash_meshes:
+            if is_instance_valid(mesh_instance):
+                mesh_instance.material_overlay = null
     _call_timer -= delta
     _swoop_cooldown -= delta
     if not is_instance_valid(_target):
@@ -86,3 +117,14 @@ func _process(delta: float) -> void:
     if _call_timer <= 0.0:
         DinosaurAudio.play_dinosaur_sound("pteranodon_call", global_position)
         _call_timer = randf_range(12.0, 19.0)
+
+func take_damage(amount: float) -> void:
+    if health <= 0.0:
+        return
+    health = maxf(health - amount, 0.0)
+    _hit_flash_timer = 0.16
+    for mesh_instance in _flash_meshes:
+        if is_instance_valid(mesh_instance):
+            mesh_instance.material_overlay = _hit_material
+    if health <= 0.0:
+        queue_free()
