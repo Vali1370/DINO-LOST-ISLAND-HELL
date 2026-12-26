@@ -135,17 +135,22 @@ func apply_graphics() -> void:
     if not is_instance_valid(scene):
         return
     var quality := clampi(runtime_graphics_quality, 0, graphics_quality)
-    var shadows := quality >= 1
-    get_viewport().mesh_lod_threshold = [2.4, 1.5, 1.0][quality]
+    _apply_graphics_to_scene(scene, quality)
+    for forest in get_tree().get_nodes_in_group("forest_generator"):
+        if is_instance_valid(forest):
+            forest.set("tree_count", maxi(30, int(92.0 * [0.55, 0.8, 1.0][quality])))
+            forest.set("undergrowth_count", maxi(20, int(52.0 * [0.55, 0.8, 1.0][quality])))
+
+
+func _apply_graphics_to_scene(scene: Node, quality: int) -> void:
+    var selected_quality := clampi(quality, 0, 2)
+    var shadows := selected_quality >= 1
+    get_viewport().mesh_lod_threshold = [2.4, 1.5, 1.0][selected_quality]
     for node in scene.find_children("*", "DirectionalLight3D", true, false):
         (node as DirectionalLight3D).shadow_enabled = shadows
     # WorldEnvironment is deliberately untouched by adaptive quality:
     # exposure, background, fog and glow remain scene-authored for the entire
     # mission. Only shadows and mesh LOD may change while a player is moving.
-    for forest in get_tree().get_nodes_in_group("forest_generator"):
-        if is_instance_valid(forest):
-            forest.set("tree_count", maxi(30, int(92.0 * [0.55, 0.8, 1.0][quality])))
-            forest.set("undergrowth_count", maxi(20, int(52.0 * [0.55, 0.8, 1.0][quality])))
 
 func _save() -> void:
     _config.set_value("game", "language", language)
