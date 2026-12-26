@@ -853,8 +853,9 @@ func _descend_lab_ladder(body: Node3D) -> void:
         _lab_hatch_cover.visible = false
     if is_instance_valid(_lab_hatch_collision):
         _lab_hatch_collision.set_deferred("disabled", true)
-    var destination := _research_building.to_global(Vector3(0.0, -8.52, 1.28))
-    body.call("begin_ladder_traversal", destination, 2.45, Callable(self, "_on_ladder_descent_complete"))
+    var ladder_top := _research_building.to_global(Vector3(0.0, 0.42, 1.28))
+    var ladder_bottom := _research_building.to_global(Vector3(0.0, -8.52, 1.28))
+    body.call("begin_ladder_traversal", ladder_top, ladder_bottom, 2.45, Callable(self, "_on_ladder_descent_complete"))
 
 
 func _on_ladder_descent_complete() -> void:
@@ -907,8 +908,9 @@ func _on_lab_ladder_exit_body_exited(body: Node3D) -> void:
 func _climb_lab_ladder(body: Node3D) -> void:
     if not is_instance_valid(body) or not is_instance_valid(_research_building):
         return
+    var ladder_bottom := _research_building.to_global(Vector3(0.0, -8.52, 1.28))
     var exit_position := _research_building.to_global(Vector3(2.25, 0.0, 1.28))
-    body.call("begin_ladder_traversal", exit_position, 2.45, Callable(self, "_on_ladder_climb_complete"))
+    body.call("begin_ladder_traversal", ladder_bottom, exit_position, 2.45, Callable(self, "_on_ladder_climb_complete"))
 
 
 func _on_ladder_climb_complete() -> void:
