@@ -150,9 +150,22 @@ func consume_interact() -> bool:
     return requested
 
 func set_interaction_available(available: bool, label: String = "") -> void:
-    if is_instance_valid(interact_button):
-        interact_button.visible = available and OS.has_feature("mobile")
-        interact_button.text = label if not label.is_empty() else "INTERACT"
+    if not is_instance_valid(interact_button):
+        return
+    interact_button.visible = available and OS.has_feature("mobile")
+    var normalized := label.to_upper()
+    if normalized.contains("DESCEND") or normalized.contains("DOWN"):
+        interact_button.text = "DOWN"
+    elif normalized.contains("CLIMB") or normalized.contains("UP"):
+        interact_button.text = "UP"
+    elif normalized.contains("DRIVE"):
+        interact_button.text = "DRIVE"
+    elif normalized.contains("EXIT") or normalized.contains("LEAVE"):
+        interact_button.text = "EXIT"
+    elif not label.is_empty():
+        interact_button.text = "USE"
+    else:
+        interact_button.text = "USE"
 
 func set_weapon_name(value: String) -> void:
     weapon_label = value
