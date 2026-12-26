@@ -475,13 +475,13 @@ func _run_tests() -> void:
     var initial_fog: bool = stable_environment.fog_enabled
     var initial_glow: bool = stable_environment.glow_enabled
     var initial_fog_color: Color = stable_environment.fog_light_color
-    var initial_lod: float = get_viewport().mesh_lod_threshold
+    var initial_lod: float = root.get_viewport().mesh_lod_threshold
     for quality in range(3):
         settings.call("_apply_graphics_to_scene", first_stage, quality)
         if stable_environment.background_color != initial_sky_color or absf(stable_environment.tonemap_exposure - initial_exposure) > 0.001 or stable_environment.fog_enabled != initial_fog or stable_environment.glow_enabled != initial_glow or stable_environment.fog_light_color != initial_fog_color:
             _fail("Adaptive graphics quality changed scene sky, fog, glow or exposure.")
             return
-    get_viewport().mesh_lod_threshold = initial_lod
+    root.get_viewport().mesh_lod_threshold = initial_lod
     print("SKY STABILITY OK: all three adaptive quality tiers preserve the scene-authored sky and atmosphere.")
     var radio_module := first_stage_artifact.get_node_or_null("ArtifactVisual/FieldRadioModule") as MeshInstance3D
     var radio_labels := first_stage_artifact.find_children("*", "Label3D", true, false)
@@ -620,7 +620,7 @@ func _run_tests() -> void:
         _fail("Stage 03 original ground collider was not removed around the ladder opening.")
         return
     for required_lab_node in [
-        "LabFloorWest", "LabFloorEast", "LabRearWall", "LabRoof",
+        "LabFloorWest", "LabFloorEast", "LabRearWallWest", "LabRearWallEast", "LabRoof",
         "CentralResearchTable", "SpecimenContainmentPodA",
         "UndergroundHatchEntry", "UndergroundLadderExit",
         "UndergroundMedicalTable", "UndergroundContainmentFrameATop",
@@ -657,8 +657,10 @@ func _run_tests() -> void:
         return
     level.call("_on_lab_hatch_body_entered", player)
     await process_frame
-    if player.global_position.distance_to(Vector3(2.2, -8.45, -27.72)) > 0.6:
-        _fail("Using the laboratory hatch did not move the player into the underground lab.")
+    player.call("_try_interact")
+    await create_timer(2.7).timeout
+    if player.global_position.distance_to(Vector3(0.0, -8.52, -27.72)) > 0.25:
+        _fail("Using the laboratory ladder did not carry the player safely into the underground lab.")
         return
     var underground_artifact := level.get_node_or_null("MissionArtifact") as Area3D
     if underground_artifact == null or underground_artifact.global_position.distance_to(Vector3(0.0, -7.0, -25.0)) > 0.2:
@@ -669,8 +671,10 @@ func _run_tests() -> void:
         return
     level.call("_on_lab_ladder_exit_body_entered", player)
     await process_frame
-    if player.global_position.distance_to(Vector3(3.8, 0.15, -29.0)) > 0.6:
-        _fail("Using the underground ladder exit did not return the player to the main lab.")
+    player.call("_try_interact")
+    await create_timer(2.7).timeout
+    if player.global_position.distance_to(Vector3(2.25, 0.0, -27.72)) > 0.25:
+        _fail("Climbing the laboratory ladder did not return the player safely to the main lab.")
         return
     player.global_position = Vector3.ZERO
     player.velocity = Vector3.ZERO
