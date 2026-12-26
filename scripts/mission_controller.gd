@@ -15,7 +15,7 @@ func _ready() -> void:
     call_deferred("_setup_mission")
 
 func _expand_stage_play_area() -> void:
-    var stage_scales := [3.00, 3.08, 3.04, 3.18, 3.14, 3.24]
+    var stage_scales := [3.75, 3.83, 3.79, 3.93, 3.89, 3.99]
     var factor: float = stage_scales[clampi(stage_number - 1, 0, 5)]
     var ground_mesh := get_node_or_null("Ground/MeshInstance3D") as MeshInstance3D
     var ground_collision := get_node_or_null("Ground/CollisionShape3D") as CollisionShape3D
