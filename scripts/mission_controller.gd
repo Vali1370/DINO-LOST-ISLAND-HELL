@@ -683,8 +683,8 @@ func _create_research_wings(building: Node3D, concrete: Material, dark_concrete:
     _add_imported_lab_model(building, "res://assets/environment/lab/scifi_lab_room.glb", "SciFiLaboratoryRoomCC0", Vector3(0.0, 0.04, -18.0), 4.45)
 
     for wing_index in range(3):
-        var wing_x := [-19.0, 19.0, 0.0][wing_index]
-        var wing_z := [0.0, 0.0, -18.0][wing_index]
+        var wing_x: float = [-19.0, 19.0, 0.0][wing_index]
+        var wing_z: float = [0.0, 0.0, -18.0][wing_index]
         var wing_light := OmniLight3D.new()
         wing_light.name = "ResearchWingCeilingLight_%02d" % wing_index
         wing_light.light_color = Color(0.16, 0.68, 0.95)
