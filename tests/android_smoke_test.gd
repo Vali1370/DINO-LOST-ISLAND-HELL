@@ -473,6 +473,10 @@ func _run_tests() -> void:
         _fail("Stage 01 WorldEnvironment is missing.")
         return
     var stable_environment := first_world.environment
+    if stable_environment.background_mode != Environment.BG_SKY or stable_environment.sky == null:
+        _fail("Campaign stage is not using the shared stable procedural daylight sky.")
+        return
+    var initial_sky_resource: Sky = stable_environment.sky
     var initial_sky_color: Color = stable_environment.background_color
     var initial_exposure: float = stable_environment.tonemap_exposure
     var initial_fog: bool = stable_environment.fog_enabled
@@ -481,7 +485,7 @@ func _run_tests() -> void:
     var initial_lod: float = root.get_viewport().mesh_lod_threshold
     for quality in range(3):
         settings.call("_apply_graphics_to_scene", first_stage, quality)
-        if stable_environment.background_color != initial_sky_color or absf(stable_environment.tonemap_exposure - initial_exposure) > 0.001 or stable_environment.fog_enabled != initial_fog or stable_environment.glow_enabled != initial_glow or stable_environment.fog_light_color != initial_fog_color:
+        if stable_environment.sky != initial_sky_resource or stable_environment.background_color != initial_sky_color or absf(stable_environment.tonemap_exposure - initial_exposure) > 0.001 or stable_environment.fog_enabled != initial_fog or stable_environment.glow_enabled != initial_glow or stable_environment.fog_light_color != initial_fog_color:
             _fail("Adaptive graphics quality changed scene sky, fog, glow or exposure.")
             return
     root.get_viewport().mesh_lod_threshold = initial_lod
@@ -650,6 +654,19 @@ func _run_tests() -> void:
     if player == null or raptor == null or controls == null:
         _fail("Player, Stage 03 Velociraptor or mobile controls are missing.")
         return
+
+    # Verify that an interior wall between the third-person camera and player
+    # is hidden, so the player remains visible in tight laboratory corners.
+    var front_left_wall := facility.get_node_or_null("LabFrontWallLeft") as GeometryInstance3D
+    player.global_position = facility.to_global(Vector3(-3.0, 0.0, 5.8))
+    await physics_frame
+    player.call("_update_camera_occlusion")
+    if front_left_wall == null or front_left_wall.visible:
+        _fail("Third-person camera did not hide the obstructing laboratory wall.")
+        return
+    player.global_position = facility.to_global(Vector3(0.0, 0.0, 0.0))
+    await physics_frame
+    player.call("_update_camera_occlusion")
 
     # Exercise both ladder directions through the same deferred teleport callbacks
     # connected to the real Area3D triggers.
