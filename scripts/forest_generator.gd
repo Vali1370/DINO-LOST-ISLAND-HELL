@@ -177,7 +177,8 @@ func _spawn_landscape_model(resource_path: String, origin: Vector3, uniform_scal
             mesh_instance.free()
             continue
         valid_meshes += 1
-        if mesh_instance.name.to_lower().contains("water") or mesh_instance.name.to_lower().contains("sea"):
+        var mesh_name := mesh_instance.name.to_lower()
+        if mesh_name.contains("water") or mesh_name == "sea" or mesh_name.begins_with("sea_") or mesh_name.contains("ocean"):
             mesh_instance.visible = false
     if valid_meshes == 0:
         model.free()
