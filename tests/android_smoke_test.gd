@@ -127,6 +127,9 @@ func _run_tests() -> void:
     if briefing_overlay == null or int(briefing_hud.get("layer")) != 20:
         _fail("Mission briefing did not move above the mobile-control canvas layer.")
         return
+    if briefing_overlay.color.a > 0.55:
+        _fail("Mission briefing dims the whole world too heavily and obscures the sky.")
+        return
     if briefing_controls.visible or briefing_root == null or briefing_root.mouse_filter != Control.MOUSE_FILTER_STOP:
         _fail("Mission briefing did not suspend mobile controls and capture modal input.")
         return
@@ -459,7 +462,7 @@ func _run_tests() -> void:
     await physics_frame
     var first_stage_artifact := first_stage.get_node_or_null("MissionArtifact")
     var first_stage_ground := first_stage.get_node_or_null("Ground/MeshInstance3D") as MeshInstance3D
-    if first_stage_artifact == null or first_stage_ground == null or absf(first_stage_ground.scale.x - 3.00) > 0.01:
+    if first_stage_artifact == null or first_stage_ground == null or absf(first_stage_ground.scale.x - 3.75) > 0.01:
         _fail("Stage 01 story item or expanded playable area is missing.")
         return
 
