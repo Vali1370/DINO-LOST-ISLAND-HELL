@@ -187,6 +187,11 @@ func _run_tests() -> void:
     if String(weapon_test_player.call("current_weapon_id")) != "rifle":
         _fail("Player does not start with the assault rifle.")
         return
+    for weapon_id in ["rifle", "shotgun", "smg", "bazooka"]:
+        var shot_stream := weapon_test_player.call("_build_weapon_shot_stream", weapon_id) as AudioStreamWAV
+        if shot_stream == null or shot_stream.data.size() < 4000:
+            _fail("Distinct synthesized firearm sound is missing for " + weapon_id + ".")
+            return
     var expected_weapons := ["rifle", "shotgun", "smg", "bazooka"]
     var expected_weapon_models := [
         "res://assets/weapons/assault_rifle.glb",
@@ -299,6 +304,19 @@ func _run_tests() -> void:
     var pteranodon_animator := pteranodon_animations[0] as AnimationPlayer
     if not pteranodon_animator.has_animation("Flap") or not pteranodon_animator.has_animation("Glide"):
         _fail("Pteranodon is missing its flapping or gliding flight clips.")
+        return
+    if not pteranodon_test.is_in_group("dinosaurs"):
+        _fail("Pteranodon is not registered as a shootable dinosaur target.")
+        return
+    var pteranodon_hit_body := pteranodon_test.get_node_or_null("PteranodonHitBody") as StaticBody3D
+    var pteranodon_hit_shape := pteranodon_hit_body.get_node_or_null("CollisionShape3D") as CollisionShape3D if pteranodon_hit_body != null else null
+    if pteranodon_hit_shape == null or pteranodon_hit_shape.shape == null:
+        _fail("Pteranodon is missing its physics hitbox.")
+        return
+    var pteranodon_health := float(pteranodon_test.get("health"))
+    pteranodon_test.call("take_damage", 20.0)
+    if float(pteranodon_test.get("health")) >= pteranodon_health:
+        _fail("Pteranodon did not receive firearm damage.")
         return
     pteranodon_test.queue_free()
     await process_frame
@@ -830,6 +848,15 @@ func _run_tests() -> void:
     root.add_child(stage_one)
     await process_frame
     await process_frame
+    if stage_one.get_node_or_null("AbandonedResearchFacility") != null:
+        _fail("Chapter 1 incorrectly spawned the Chapter 3 research laboratory.")
+        return
+    var stage_one_landmarks := stage_one.get_node_or_null("StageLandmarks")
+    var radio_station := stage_one_landmarks.get_node_or_null("RadioRelayStation") if stage_one_landmarks != null else null
+    var radio_objective := stage_one.get_node_or_null("MissionArtifact") as Area3D
+    if radio_station == null or radio_objective == null or radio_objective.global_position.distance_to(Vector3(-23.0, 1.0, -37.0)) > 0.2:
+        _fail("Chapter 1 radio objective is not placed inside the radio relay station.")
+        return
     var stage_hud := stage_one.get_node_or_null("HUD")
     if stage_hud == null:
         _fail("Stage 01 HUD is missing from the victory-flow test scene.")
