@@ -42,7 +42,7 @@ func _ready() -> void:
     graphics_quality = clampi(int(_config.get_value("game", "graphics_quality", 2)), 0, 2)
     runtime_graphics_quality = graphics_quality
     master_volume = clampf(float(_config.get_value("audio", "master_volume", 0.8)), 0.0, 1.0)
-    ui_scale = clampf(float(_config.get_value("display", "ui_scale", 1.0)), 0.8, 1.35)
+    ui_scale = clampf(float(_config.get_value("display", "ui_scale", 1.0)), 0.8, 1.5)
     camera_fov = clampf(float(_config.get_value("display", "camera_fov", 70.0)), 55.0, 90.0)
     _apply_volume()
     get_tree().node_added.connect(_on_node_added)
@@ -92,7 +92,7 @@ func _process(delta: float) -> void:
         _high_fps_seconds = 0.0
 
 func set_ui_scale(value: float) -> void:
-    ui_scale = clampf(value, 0.8, 1.35)
+    ui_scale = clampf(value, 0.8, 1.5)
     for node in get_tree().get_nodes_in_group("hud"):
         if node.has_method("apply_ui_scale"):
             node.call("apply_ui_scale")
