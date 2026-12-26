@@ -231,6 +231,21 @@ func _build_herbivore_valley() -> void:
     _box("BrokenBridgeEnd", Vector3(7, 0.5, 3.2), Vector3(-37, 1.2, -19), metal, Vector3(0, 0, 18))
 
 func _build_research_complex() -> void:
+    # Preserve the campaign landmark contract used by stage selection and
+    # save data. The walkable research campus itself is constructed by the
+    # mission controller; this marker identifies its western wing.
+    var west_wing_marker := Node3D.new()
+    west_wing_marker.name = "ResearchWingWest"
+    west_wing_marker.position = Vector3(-19.0, 0.0, -29.0)
+    add_child(west_wing_marker)
+    var marker_sign := Label3D.new()
+    marker_sign.text = "WEST RESEARCH WING"
+    marker_sign.font_size = 24
+    marker_sign.pixel_size = 0.006
+    marker_sign.position = Vector3(0.0, 5.2, 0.0)
+    marker_sign.modulate = Color(0.34, 0.84, 0.94)
+    west_wing_marker.add_child(marker_sign)
+
     var concrete := _material("lab_concrete", Color(0.28, 0.33, 0.34), 0.35, 0.72)
     var dark := _material("lab_dark", Color(0.055, 0.075, 0.085), 0.55, 0.45)
     var glass := _material("lab_glass", Color(0.035, 0.24, 0.29, 0.82), 0.82, 0.16, true)
