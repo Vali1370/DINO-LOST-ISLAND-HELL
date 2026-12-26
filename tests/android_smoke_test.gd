@@ -639,6 +639,8 @@ func _run_tests() -> void:
         return
     for required_lab_node in [
         "LabFloorWest", "LabFloorEast", "LabRearWallWest", "LabRearWallEast", "LabRoof",
+        "WestRoomPartition_00_Left", "EastRoomPartition_01_Right", "NorthWingPartitionWest",
+        "NorthWingRoomDivider_West_A", "NorthWingRoomDivider_East_B",
         "CentralResearchTable", "SpecimenContainmentPodA",
         "UndergroundHatchEntry", "UndergroundLadderExit",
         "UndergroundMedicalTable", "UndergroundContainmentFrameATop",
@@ -648,6 +650,10 @@ func _run_tests() -> void:
         if facility.get_node_or_null(required_lab_node) == null and underground_lab.get_node_or_null(required_lab_node) == null:
             _fail("Stage 03 lab structure is incomplete: " + required_lab_node)
             return
+    var room_signs := facility.find_children("RoomSign_*", "Label3D", true, false)
+    if room_signs.size() < 10:
+        _fail("The research campus does not expose all ten marked laboratories and departments.")
+        return
     var ladder_left := facility.get_node_or_null("LadderRailLeft") as MeshInstance3D
     var ladder_right := facility.get_node_or_null("LadderRailRight") as MeshInstance3D
     var ladder_rung := facility.get_node_or_null("LadderRung_15") as MeshInstance3D
