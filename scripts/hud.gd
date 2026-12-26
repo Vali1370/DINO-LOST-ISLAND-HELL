@@ -58,6 +58,7 @@ func _build_hud() -> void:
     cinematic_material.shader = load("res://shaders/cinematic_lens.gdshader") as Shader
     cinematic_overlay.material = cinematic_material
     root.add_child(cinematic_overlay)
+    root.move_child(cinematic_overlay, 0)
 
     health_label = Label.new()
     health_label.text = "HEALTH"
