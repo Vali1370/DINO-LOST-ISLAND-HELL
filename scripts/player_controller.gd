@@ -584,6 +584,8 @@ func _find_mobile_controls() -> void:
     var controls := get_tree().get_first_node_in_group("mobile_controls")
     if controls:
         mobile_controls = controls as Control
+        if mobile_controls.has_method("set_interaction_available"):
+            mobile_controls.call("set_interaction_available", interaction_action.is_valid(), interaction_label)
 
 func set_interaction_prompt(label: String, action: Callable) -> void:
     interaction_label = label
