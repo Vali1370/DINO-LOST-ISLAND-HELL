@@ -31,6 +31,7 @@ fog_light_color = Color(0.20, 0.34, 0.21, 1)
 fog_density = 0.0036
 tonemap_mode = 2
 tonemap_exposure = 0.96
+tonemap_auto_exposure_enabled = false
 glow_enabled = true
 glow_intensity = 0.28
 glow_strength = 0.65
