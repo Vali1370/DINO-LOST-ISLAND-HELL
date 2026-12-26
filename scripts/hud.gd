@@ -292,7 +292,7 @@ func show_briefing(chapter_title: String, story_text: String) -> void:
     briefing_overlay = ColorRect.new()
     briefing_overlay.name = "ChapterBriefing"
     briefing_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    briefing_overlay.color = Color(0.008, 0.015, 0.012, 0.48)
+    briefing_overlay.color = Color(0.008, 0.015, 0.012, 0.24)
     briefing_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
     briefing_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
     # Put the briefing above the mobile-control CanvasLayer and make the
