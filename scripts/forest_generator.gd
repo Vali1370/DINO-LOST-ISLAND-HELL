@@ -599,7 +599,7 @@ void fragment() {
     # Broken shoreline boulders now follow the expanded island perimeter.
     var shore_material := _material(Color(0.19, 0.21, 0.17), 0.96)
     var shore_moss := _material(Color(0.075, 0.13, 0.075), 1.0)
-    var stage_scales := [2.10, 2.18, 2.14, 2.28, 2.24, 2.34]
+    var stage_scales := [3.75, 3.83, 3.79, 3.93, 3.89, 3.99]
     var stage_value: Variant = get_parent().get("stage_number") if get_parent() != null else null
     var stage_index := clampi(int(stage_value) if stage_value != null else 1, 1, 6)
     var shore_extent: float = 60.0 * stage_scales[stage_index - 1] - 3.0
@@ -628,7 +628,7 @@ func _create_ocean_death_zones() -> void:
         var stage_value: Variant = get_parent().get("stage_number")
         if stage_value != null:
             stage_index = clampi(int(stage_value), 1, 6)
-    var stage_scales := [2.10, 2.18, 2.14, 2.28, 2.24, 2.34]
+    var stage_scales := [3.75, 3.83, 3.79, 3.93, 3.89, 3.99]
     var island_half_extent: float = 60.0 * stage_scales[stage_index - 1]
     var zone_y := -2.6
     var zone_height := 2.4
