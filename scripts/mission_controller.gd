@@ -367,6 +367,11 @@ func _create_exit_gate() -> void:
     gate.body_entered.connect(_on_exit_body_entered)
 
 func _create_research_facility() -> void:
+    # The abandoned genetics lab belongs only to Chapter 3. Spawning this
+    # oversized structure in every chapter blocks the radio outpost and
+    # distorts the intended layouts of Chapters 1, 2, 4, 5 and 6.
+    if stage_number != 3:
+        return
     var building := Node3D.new()
     building.name = "AbandonedResearchFacility"
     building.position = Vector3(0.0, 0.0, -29.0)
