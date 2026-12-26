@@ -42,16 +42,12 @@ func _ready() -> void:
     _model_root.rotation.y = PI
     add_child(_model_root)
     _model_root.add_child(scene.instantiate())
-    var hit_body := StaticBody3D.new()
-    hit_body.name = "PteranodonHitBody"
-    hit_body.collision_layer = 2
-    hit_body.collision_mask = 0
-    var hit_shape := CollisionShape3D.new()
-    var hit_sphere := SphereShape3D.new()
-    hit_sphere.radius = 2.25
-    hit_shape.shape = hit_sphere
-    hit_body.add_child(hit_shape)
-    add_child(hit_body)
+    # The collision body is serialized in PteranodonFlyby.tscn so it exists
+    # before runtime scripts, animation and raycasts begin.
+    var hit_body := get_node_or_null("PteranodonHitBody") as StaticBody3D
+    var hit_shape := hit_body.get_node_or_null("CollisionShape3D") as CollisionShape3D if hit_body != null else null
+    if hit_shape == null or hit_shape.shape == null:
+        push_error("Pteranodon scene is missing its serialized physics hitbox.")
     _flash_meshes.clear()
     for mesh_node in _model_root.find_children("*", "MeshInstance3D", true, false):
         var mesh_instance := mesh_node as MeshInstance3D
