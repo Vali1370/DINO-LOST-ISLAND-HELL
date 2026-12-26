@@ -43,9 +43,20 @@ var aim_locked: bool = false
 var is_reloading: bool = false
 var weapon_hand_socket: Node3D
 var _weapon_sound_cache: Dictionary = {}
+var _camera_occluded_meshes: Array[GeometryInstance3D] = []
+var interaction_label: String = ""
+var interaction_action: Callable = Callable()
+var _ladder_traversing: bool = false
+var _ladder_start: Vector3 = Vector3.ZERO
+var _ladder_end: Vector3 = Vector3.ZERO
+var _ladder_elapsed: float = 0.0
+var _ladder_duration: float = 2.2
+var _ladder_completed: Callable = Callable()
 
 func _ready() -> void:
     add_to_group("player")
+    if is_instance_valid(GameSettings):
+        camera.fov = GameSettings.camera_fov
     health = max_health
     for weapon_id in WEAPON_ORDER:
         var data: Dictionary = WEAPON_DATA[weapon_id]
@@ -94,8 +105,13 @@ func _unhandled_input(event: InputEvent) -> void:
             select_weapon(3)
         elif event.keycode == KEY_Q:
             cycle_weapon()
+        elif event.keycode == KEY_E:
+            _try_interact()
 
 func _physics_process(delta: float) -> void:
+    if _ladder_traversing:
+        _update_ladder_traversal(delta)
+        return
     fire_timer = maxf(fire_timer - delta, 0.0)
     auto_aim_timer = maxf(auto_aim_timer - delta, 0.0)
     if is_reloading:
@@ -123,6 +139,8 @@ func _physics_process(delta: float) -> void:
             start_reload()
         if mobile_controls.consume_weapon_switch():
             cycle_weapon()
+        if mobile_controls.has_method("consume_interact") and mobile_controls.consume_interact():
+            _try_interact()
 
     if jump_pressed:
         jump_buffer_timer = jump_buffer_duration
@@ -566,6 +584,90 @@ func _find_mobile_controls() -> void:
     var controls := get_tree().get_first_node_in_group("mobile_controls")
     if controls:
         mobile_controls = controls as Control
+
+func set_interaction_prompt(label: String, action: Callable) -> void:
+    interaction_label = label
+    interaction_action = action
+    if is_instance_valid(mobile_controls) and mobile_controls.has_method("set_interaction_available"):
+        mobile_controls.call("set_interaction_available", true, label)
+
+func clear_interaction_prompt(action: Callable = Callable()) -> void:
+    if action.is_valid() and interaction_action != action:
+        return
+    interaction_label = ""
+    interaction_action = Callable()
+    if is_instance_valid(mobile_controls) and mobile_controls.has_method("set_interaction_available"):
+        mobile_controls.call("set_interaction_available", false, "")
+
+func _try_interact() -> void:
+    if interaction_action.is_valid():
+        interaction_action.call(self)
+
+func begin_ladder_traversal(destination: Vector3, duration: float = 2.2, completed: Callable = Callable()) -> void:
+    if _ladder_traversing:
+        return
+    _ladder_traversing = true
+    _ladder_start = global_position
+    _ladder_end = destination
+    _ladder_elapsed = 0.0
+    _ladder_duration = maxf(duration, 0.5)
+    _ladder_completed = completed
+    velocity = Vector3.ZERO
+    interaction_action = Callable()
+    interaction_label = ""
+    if is_instance_valid(mobile_controls) and mobile_controls.has_method("set_interaction_available"):
+        mobile_controls.call("set_interaction_available", false, "")
+
+func _update_ladder_traversal(delta: float) -> void:
+    _ladder_elapsed += delta
+    var t := clampf(_ladder_elapsed / _ladder_duration, 0.0, 1.0)
+    var smooth_t := t * t * (3.0 - 2.0 * t)
+    global_position = _ladder_start.lerp(_ladder_end, smooth_t)
+    velocity = Vector3.ZERO
+    if t >= 1.0:
+        _ladder_traversing = false
+        global_position = _ladder_end
+        if _ladder_completed.is_valid():
+            _ladder_completed.call()
+        _ladder_completed = Callable()
+
+func _process(_delta: float) -> void:
+    _update_camera_occlusion()
+
+func _update_camera_occlusion() -> void:
+    for previous_mesh in _camera_occluded_meshes:
+        if is_instance_valid(previous_mesh):
+            previous_mesh.visible = true
+    _camera_occluded_meshes.clear()
+    if not is_instance_valid(camera) or not is_inside_tree():
+        return
+    var ray_start := camera.global_position
+    var ray_end := global_position + Vector3.UP * 1.05
+    var exclude: Array[RID] = [get_rid()]
+    var space := get_world_3d().direct_space_state
+    for _pass in range(5):
+        var query := PhysicsRayQueryParameters3D.create(ray_start, ray_end)
+        query.collision_mask = 1
+        query.collide_with_areas = false
+        query.collide_with_bodies = true
+        query.exclude = exclude
+        var hit := space.intersect_ray(query)
+        if hit.is_empty():
+            break
+        var blocker := hit.get("collider") as StaticBody3D
+        if not is_instance_valid(blocker):
+            break
+        exclude.append(blocker.get_rid())
+        if not blocker.name.ends_with("Collider"):
+            continue
+        var visual_name := blocker.name.trim_suffix("Collider")
+        var visual := blocker.get_parent().get_node_or_null(visual_name) as GeometryInstance3D if blocker.get_parent() != null else null
+        if visual == null:
+            continue
+        var lower_name := visual.name.to_lower()
+        if lower_name.contains("wall") or lower_name.contains("roof") or lower_name.contains("door") or lower_name.contains("window") or lower_name.contains("lintel"):
+            visual.visible = false
+            _camera_occluded_meshes.append(visual)
 
 func take_damage(amount: float) -> void:
     health = clampf(health - amount, 0.0, max_health)
