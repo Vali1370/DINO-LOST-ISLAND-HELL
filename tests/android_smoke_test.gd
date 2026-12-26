@@ -499,6 +499,21 @@ func _run_tests() -> void:
     if water_shader == null or not water_shader.code.contains("vec3(0.015, 0.24, 0.62)"):
         _fail("Surrounding ocean has not been changed to a blue water palette.")
         return
+
+    # Verify the expanded island actually instantiates imported terrain, rather
+    # than merely carrying unused GLBs in the Android package.
+    var cliff_modules := first_stage_forest.find_children("CliffWall_*", "Node3D", true, false)
+    var sea_stacks := first_stage_forest.find_children("SeaStack_*", "Node3D", true, false)
+    var offshore_islands := first_stage_forest.find_children("SmallIsland_*", "Node3D", true, false)
+    var rock_arches := first_stage_forest.find_children("RockArch_*", "Node3D", true, false)
+    if cliff_modules.size() < 40 or sea_stacks.size() < 2 or offshore_islands.size() < 3 or rock_arches.is_empty():
+        _fail("Expanded island is missing its imported cliffs, sea stacks, offshore islets or rock arches.")
+        return
+    for cliff_module in cliff_modules:
+        if cliff_module.find_children("*", "MeshInstance3D", true, false).is_empty():
+            _fail("An imported cliff segment has no renderable geometry.")
+            return
+    print("EXPANDED ISLAND OK: cliffs=%d, sea-stacks=%d, offshore-islands=%d, rock-arches=%d." % [cliff_modules.size(), sea_stacks.size(), offshore_islands.size(), rock_arches.size()])
     for zone_name in ["OceanDeathZoneNorth", "OceanDeathZoneSouth", "OceanDeathZoneEast", "OceanDeathZoneWest"]:
         if first_stage_forest.get_node_or_null(zone_name) == null:
             _fail("Ocean perimeter death trigger is missing: " + zone_name)
