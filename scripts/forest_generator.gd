@@ -108,7 +108,7 @@ func _create_mountain_range() -> void:
     var cliff_scale := 3.25
     var segment_width := 6.0 * cliff_scale
     var segment_count := 10
-    var first_center := -extent * 0.79 + segment_width * 0.5
+    var first_center := -float(segment_count - 1) * segment_width * 0.5
     var cliff_collision := Vector3(6.0, 3.43, 1.91) * cliff_scale
 
     # Four broken, irregular cliff ridges make the expanded landmass read as
