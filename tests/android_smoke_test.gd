@@ -269,6 +269,12 @@ func _run_tests() -> void:
         "res://assets/materials/rock/rock_normal.jpg",
         "res://assets/third_party/polyhaven/rock_face_01/rock_face_01.gltf",
         "res://assets/characters/player.glb",
+        "res://assets/environment/rocks/cliff_wall.glb",
+        "res://assets/environment/rocks/sea_stack.glb",
+        "res://assets/environment/rocks/rock_arch.glb",
+        "res://assets/environment/rocks/desert_mesa.glb",
+        "res://assets/environment/rocks/granite_boulder.glb",
+        "res://assets/vehicles/light_utility_4x4.glb",
         "res://assets/third_party/grab3d/static/spinosaurus.glb",
         "res://assets/third_party/grab3d/static/brachiosaurus.glb",
         "res://assets/third_party/grab3d/static/stegosaurus.glb",
@@ -857,6 +863,33 @@ func _run_tests() -> void:
     if stage_one_radio_station == null or radio_objective == null or radio_objective.global_position.distance_to(Vector3(-23.0, 1.0, -37.0)) > 0.2:
         _fail("Chapter 1 radio objective is not placed inside the radio relay station.")
         return
+
+    # Verify a real 4x4 GLB, two animated squadmates and the enter/exit flow.
+    var stage_one_player := stage_one.get_node_or_null("Player") as CharacterBody3D
+    var stage_one_vehicle := stage_one.get_node_or_null("PlayerLightUtility4x4") as CharacterBody3D
+    var squad_engineer := stage_one.get_node_or_null("Squad_CombatEngineer") as CharacterBody3D
+    var squad_officer := stage_one.get_node_or_null("Squad_FieldOfficer") as CharacterBody3D
+    if stage_one_player == null or stage_one_vehicle == null or squad_engineer == null or squad_officer == null:
+        _fail("Chapter 1 is missing the player, driveable 4x4 or both support squadmates.")
+        return
+    var imported_vehicle := stage_one_vehicle.get_node_or_null("ImportedLightUtility4x4") as Node3D
+    if imported_vehicle == null or imported_vehicle.find_children("*", "MeshInstance3D", true, false).is_empty():
+        _fail("The driveable 4x4 did not import its visual GLB model.")
+        return
+    for squadmate in [squad_engineer, squad_officer]:
+        var imported_ally := squadmate.get_node_or_null("ImportedAlly") as Node3D
+        if imported_ally == null or imported_ally.find_children("*", "MeshInstance3D", true, false).is_empty():
+            _fail("A support squadmate failed to import its character model.")
+            return
+    stage_one_vehicle.call("_enter_vehicle", stage_one_player)
+    if stage_one_player.get_parent() != stage_one_vehicle or stage_one_player.visible:
+        _fail("The player did not enter the 4x4 vehicle correctly.")
+        return
+    stage_one_vehicle.call("_exit_vehicle", stage_one_player)
+    if stage_one_player.get_parent() != stage_one or not stage_one_player.visible or not stage_one_player.is_physics_processing():
+        _fail("The player did not exit the 4x4 vehicle and restore on-foot control.")
+        return
+    print("VEHICLE AND SQUAD OK: imported 4x4 plus two companion models and enter/exit flow.")
     var stage_hud := stage_one.get_node_or_null("HUD")
     if stage_hud == null:
         _fail("Stage 01 HUD is missing from the victory-flow test scene.")
@@ -919,6 +952,58 @@ func _run_tests() -> void:
     if not tyrannosaurus_error.is_empty():
         _fail("Stage 06 T-Rex validation failed: " + tyrannosaurus_error)
         return
-    print("ANDROID SMOKE TEST PASSED: player rig, mobile controls, combat, stage transition, three live Stage 02 species and Stage 06 T-Rex.")
 
+    # Validate that the modern laboratory is walkable and the ladder is an
+    # actual two-way interaction, not a teleport or forced fall.
+    final_stage.queue_free()
+    await process_frame
+    var lab_scene := load("res://scenes/Level03.tscn") as PackedScene
+    if lab_scene == null:
+        _fail("Chapter 3 lab scene could not be loaded.")
+        return
+    var lab_stage := lab_scene.instantiate()
+    root.add_child(lab_stage)
+    await process_frame
+    await physics_frame
+    await process_frame
+    var lab_player := lab_stage.get_node_or_null("Player") as CharacterBody3D
+    var research_facility := lab_stage.get_node_or_null("AbandonedResearchFacility") as Node3D
+    if lab_player == null or research_facility == null:
+        _fail("Chapter 3 modern research facility or player did not spawn.")
+        return
+    for room_name in ["WestWingFloor", "EastWingFloor", "NorthWingFloor", "MedicalExaminationBed", "ArmoryLocker_00", "ContainmentPod_00", "ServerRack_00", "ImagingScannerArch", "OperationsConferenceTable"]:
+        if research_facility.get_node_or_null(room_name) == null:
+            _fail("Modern lab room feature is missing: " + room_name)
+            return
+    lab_player.global_position = Vector3(0.0, 0.4, -29.0)
+    lab_stage.call("_on_lab_hatch_body_entered", lab_player)
+    if not (lab_player.get("interaction_action") as Callable).is_valid():
+        _fail("The laboratory hatch did not present a ladder interaction.")
+        return
+    lab_player.call("_try_interact")
+    await physics_frame
+    if not bool(lab_player.get("_ladder_traversing")):
+        _fail("The player did not start descending the laboratory ladder.")
+        return
+    if bool(lab_stage.get("_lab_hatch_cover").visible):
+        _fail("The hatch cover did not open before the player climbed down.")
+        return
+    await create_timer(2.7).timeout
+    if bool(lab_player.get("_ladder_traversing")) or lab_player.global_position.distance_to(Vector3(0.0, -8.52, -27.72)) > 0.4:
+        _fail("The player did not reach the underground laboratory through the ladder.")
+        return
+    lab_stage.call("_on_lab_ladder_exit_body_entered", lab_player)
+    lab_player.call("_try_interact")
+    await create_timer(2.7).timeout
+    await physics_frame
+    var hatch_collision := lab_stage.get("_lab_hatch_collision") as CollisionShape3D
+    if bool(lab_player.get("_ladder_traversing")) or lab_player.global_position.distance_to(Vector3(2.25, 0.0, -27.72)) > 0.4:
+        _fail("The player did not climb back up the laboratory ladder.")
+        return
+    if hatch_collision == null or hatch_collision.disabled or not bool(lab_stage.get("_lab_hatch_cover").visible):
+        _fail("The laboratory ladder hatch did not close and restore its collision.")
+        return
+
+    print("LAB INTERIOR OK: connected multi-room research facility and two-way animated ladder interaction.")
+    print("ANDROID SMOKE TEST PASSED: player rig, combat, vehicles, squad, enlarged world, room camera and laboratory traversal.")
     quit(0)
