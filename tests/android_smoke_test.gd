@@ -1002,12 +1002,13 @@ func _run_tests() -> void:
     if camera_test_wall.visible:
         _fail("Interior camera occlusion did not hide a wall blocking the player.")
         return
+    camera_test_body.queue_free()
+    await physics_frame
     lab_player.call("_update_camera_occlusion")
     if not camera_test_wall.visible:
         _fail("Interior camera occlusion did not restore a temporarily hidden wall.")
         return
     camera_test_wall.queue_free()
-    camera_test_body.queue_free()
     await physics_frame
     for room_name in ["WestWingFloor", "EastWingFloor", "NorthWingFloor", "ArmoryLocker_00", "SecurityDesk", "ModularCleanroomCC0", "ScienceLabInteriorCC0", "SciFiLaboratoryRoomCC0"]:
         if research_facility.get_node_or_null(room_name) == null:
