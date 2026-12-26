@@ -136,17 +136,12 @@ func apply_graphics() -> void:
         return
     var quality := clampi(runtime_graphics_quality, 0, graphics_quality)
     var shadows := quality >= 1
-    var high_effects := quality >= 2
     get_viewport().mesh_lod_threshold = [2.4, 1.5, 1.0][quality]
     for node in scene.find_children("*", "DirectionalLight3D", true, false):
         (node as DirectionalLight3D).shadow_enabled = shadows
-    for node in scene.find_children("*", "WorldEnvironment", true, false):
-        var world := node as WorldEnvironment
-        if world.environment != null:
-            world.environment.glow_enabled = high_effects
-            world.environment.fog_enabled = quality >= 1
-            # Keep scene-authored exposure stable. Adaptive quality may toggle
-            # expensive effects, but must never darken or brighten the sky later.
+    # WorldEnvironment is deliberately untouched by adaptive quality:
+    # exposure, background, fog and glow remain scene-authored for the entire
+    # mission. Only shadows and mesh LOD may change while a player is moving.
     for forest in get_tree().get_nodes_in_group("forest_generator"):
         if is_instance_valid(forest):
             forest.set("tree_count", maxi(30, int(92.0 * [0.55, 0.8, 1.0][quality])))
