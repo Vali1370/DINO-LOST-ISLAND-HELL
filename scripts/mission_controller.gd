@@ -429,9 +429,12 @@ func _create_research_facility() -> void:
     else:
         _add_box(building, "LabFloor", Vector3(18.0, 0.12, 16.0), Vector3(0.0, -0.04, 0.0), concrete)
 
-    _add_box(building, "LabRearWall", Vector3(18.0, 6.2, 0.7), Vector3(0.0, 3.1, -8.0), concrete)
-    _add_box(building, "LabWestWall", Vector3(0.7, 6.2, 16.0), Vector3(-9.0, 3.1, 0.0), concrete)
-    _add_box(building, "LabEastWall", Vector3(0.7, 6.2, 16.0), Vector3(9.0, 3.1, 0.0), concrete)
+    # Leave proper passages from the central atrium into the three connected wings.
+    _add_box(building, "LabRearWallWest", Vector3(5.8, 6.2, 0.7), Vector3(-6.1, 3.1, -8.0), concrete)
+    _add_box(building, "LabRearWallEast", Vector3(5.8, 6.2, 0.7), Vector3(6.1, 3.1, -8.0), concrete)
+    for side in [-1.0, 1.0]:
+        _add_box(building, "LabSideWallNorth", Vector3(0.7, 6.2, 5.6), Vector3(side * 9.0, 3.1, -5.2), concrete)
+        _add_box(building, "LabSideWallSouth", Vector3(0.7, 6.2, 5.6), Vector3(side * 9.0, 3.1, 5.2), concrete)
     _add_box(building, "LabFrontWallLeft", Vector3(5.5, 6.2, 0.7), Vector3(-6.25, 3.1, 8.0), concrete)
     _add_box(building, "LabFrontWallRight", Vector3(5.5, 6.2, 0.7), Vector3(6.25, 3.1, 8.0), concrete)
     _add_box(building, "LabEntranceLintel", Vector3(7.2, 0.9, 0.8), Vector3(0.0, 5.85, 8.0), dark_concrete)
@@ -462,8 +465,8 @@ func _create_research_facility() -> void:
     door_trigger.add_child(door_trigger_shape)
     building.add_child(door_trigger)
     door_trigger.body_entered.connect(_on_lab_door_trigger.bind(left_door, right_door))
-    _add_box(building, "WestWindow", Vector3(0.14, 2.35, 4.5), Vector3(-8.62, 4.1, -1.2), glass)
-    _add_box(building, "EastWindow", Vector3(0.14, 2.35, 4.5), Vector3(8.62, 4.1, -1.2), glass)
+    _add_box(building, "WestWindow", Vector3(0.14, 2.35, 3.8), Vector3(-8.62, 4.1, -5.4), glass)
+    _add_box(building, "EastWindow", Vector3(0.14, 2.35, 3.8), Vector3(8.62, 4.1, -5.4), glass)
     # Layered industrial facade: reinforced ribs, service conduits, vents and warning fixtures.
     var steel_trim := _make_material(Color(0.12, 0.17, 0.19), 0.82, 0.38)
     var panel_gray := _make_material(Color(0.34, 0.39, 0.4), 0.48, 0.66)
@@ -581,6 +584,7 @@ func _create_research_facility() -> void:
         hatch_label.position = Vector3(0.0, 0.7, 2.35)
         hatch_label.modulate = Color(1.0, 0.72, 0.32)
         building.add_child(hatch_label)
+        _create_research_wings(building, concrete, dark_concrete, glass, cyan, hazard)
         _create_underground_lab(building, concrete, dark_concrete, glass, cyan, hazard)
 
     var light := OmniLight3D.new()
@@ -590,6 +594,114 @@ func _create_research_facility() -> void:
     light.position = Vector3(0.0, 5.6, 0.0)
     building.add_child(light)
 
+
+func _create_research_wings(building: Node3D, concrete: Material, dark_concrete: Material, glass: Material, cyan: Material, hazard: Material) -> void:
+    var steel := _make_material(Color(0.12, 0.17, 0.20), 0.82, 0.32)
+    var white := _make_material(Color(0.56, 0.66, 0.69), 0.28, 0.52)
+    var floor_material := _make_material(Color(0.31, 0.36, 0.37), 0.22, 0.82)
+    var glass_blue := _make_material(Color(0.025, 0.22, 0.34, 0.72), 0.78, 0.18, true)
+
+    # West and east wings extend the facility from a single room to a joined
+    # research campus. Every wing has its own floor, exterior shell and roof.
+    for side in [-1.0, 1.0]:
+        var center_x: float = side * 19.0
+        var outer_x: float = side * 29.0
+        var side_name := "West" if side < 0.0 else "East"
+        _add_box(building, side_name + "WingFloor", Vector3(20.0, 0.16, 16.0), Vector3(center_x, -0.05, 0.0), floor_material)
+        _add_box(building, side_name + "WingOuterWall", Vector3(0.55, 6.2, 16.0), Vector3(outer_x, 3.1, 0.0), concrete)
+        _add_box(building, side_name + "WingFrontWall", Vector3(20.0, 6.2, 0.55), Vector3(center_x, 3.1, 8.0), concrete)
+        _add_box(building, side_name + "WingRearWall", Vector3(20.0, 6.2, 0.55), Vector3(center_x, 3.1, -8.0), concrete)
+        _add_box(building, side_name + "WingRoof", Vector3(20.6, 0.46, 16.6), Vector3(center_x, 6.42, 0.0), dark_concrete)
+
+        # A central doorway divides each wing into two independently readable rooms.
+        _add_box(building, side_name + "RoomDividerNorth", Vector3(7.7, 4.2, 0.28), Vector3(center_x - 6.15, 2.1, 0.0), steel)
+        _add_box(building, side_name + "RoomDividerSouth", Vector3(7.7, 4.2, 0.28), Vector3(center_x + 6.15, 2.1, 0.0), steel)
+        _add_box(building, side_name + "RoomDividerGlass", Vector3(0.18, 2.4, 2.8), Vector3(center_x, 3.4, 0.0), glass_blue)
+
+        for window_z in [-5.0, 5.0]:
+            _add_box(building, side_name + "PanoramicWindow", Vector3(0.12, 2.4, 3.4), Vector3(outer_x - side * 0.34, 3.8, window_z), glass)
+        for column_z in [-6.4, -2.2, 2.2, 6.4]:
+            _add_visual_box(building, side_name + "WingFacadeColumn", Vector3(0.26, 6.1, 0.32), Vector3(outer_x - side * 0.42, 3.05, column_z), steel)
+        _add_visual_box(building, side_name + "WingRoofLightStrip", Vector3(16.0, 0.10, 0.16), Vector3(center_x, 6.15, 7.3), cyan)
+        _add_visual_box(building, side_name + "WingHazardStripe", Vector3(0.12, 0.22, 5.0), Vector3(outer_x - side * 0.30, 0.72, 0.0), hazard)
+
+        # Each room uses different equipment so the player can recognize the function at a glance.
+        if side < 0.0:
+            # Medical wing.
+            _add_box(building, "MedicalExaminationBed", Vector3(1.35, 0.42, 3.2), Vector3(-24.0, 0.65, 4.0), white)
+            _add_box(building, "MedicalPillow", Vector3(1.05, 0.22, 0.72), Vector3(-24.0, 1.0, 5.1), glass_blue)
+            _add_box(building, "MedicalMonitor", Vector3(0.95, 1.1, 0.15), Vector3(-27.3, 2.0, 4.1), cyan)
+            _add_box(building, "MedicalCabinet", Vector3(1.0, 2.1, 0.8), Vector3(-27.2, 1.05, 6.2), white)
+            _add_box(building, "MedicalSupplyCounter", Vector3(3.2, 0.88, 0.9), Vector3(-13.1, 0.65, 4.9), steel)
+            # Security and armory wing.
+            for rack_index in range(3):
+                var rack_x := -26.0 + float(rack_index) * 5.3
+                _add_box(building, "ArmoryLocker_%02d" % rack_index, Vector3(1.25, 2.6, 0.72), Vector3(rack_x, 1.3, -5.1), dark_concrete)
+                _add_box(building, "ArmoryLockerDisplay_%02d" % rack_index, Vector3(0.82, 0.48, 0.08), Vector3(rack_x, 1.95, -4.69), cyan)
+            _add_box(building, "SecurityDesk", Vector3(3.6, 0.88, 1.15), Vector3(-18.0, 0.65, -4.6), steel)
+            _add_box(building, "SecurityWallScreen", Vector3(5.6, 2.2, 0.12), Vector3(-19.0, 3.1, -7.55), glass_blue)
+        else:
+            # Containment wing.
+            for pod_index in range(3):
+                var pod_x := 13.0 + float(pod_index) * 6.0
+                _add_box(building, "ContainmentPod_%02d" % pod_index, Vector3(1.8, 3.9, 1.8), Vector3(pod_x, 1.95, 4.2), glass_blue)
+                _add_visual_box(building, "ContainmentPodTopLight_%02d" % pod_index, Vector3(1.35, 0.10, 1.35), Vector3(pod_x, 4.0, 4.2), cyan)
+            _add_box(building, "SpecimenObservationDesk", Vector3(4.4, 0.82, 1.2), Vector3(20.0, 0.62, 6.0), steel)
+            # Power, server and environmental-control room.
+            for rack_index in range(4):
+                var rack_z := -6.0 + float(rack_index) * 3.7
+                _add_box(building, "ServerRack_%02d" % rack_index, Vector3(1.45, 3.0, 1.35), Vector3(25.0, 1.5, rack_z), dark_concrete)
+                _add_box(building, "ServerRackScreen_%02d" % rack_index, Vector3(0.92, 0.62, 0.10), Vector3(24.22, 2.0, rack_z), cyan)
+            _add_box(building, "PowerDistributionPanel", Vector3(0.32, 3.8, 5.2), Vector3(28.55, 2.2, -1.0), steel)
+
+    # A rear imaging and command wing connects to the central atrium through
+    # the split rear wall and contains two more rooms plus a cross-corridor.
+    _add_box(building, "NorthWingFloor", Vector3(18.0, 0.16, 20.0), Vector3(0.0, -0.05, -18.0), floor_material)
+    _add_box(building, "NorthWingRearWall", Vector3(18.0, 6.2, 0.55), Vector3(0.0, 3.1, -28.0), concrete)
+    _add_box(building, "NorthWingWestWall", Vector3(0.55, 6.2, 20.0), Vector3(-9.0, 3.1, -18.0), concrete)
+    _add_box(building, "NorthWingEastWall", Vector3(0.55, 6.2, 20.0), Vector3(9.0, 3.1, -18.0), concrete)
+    _add_box(building, "NorthWingRoof", Vector3(18.6, 0.46, 20.6), Vector3(0.0, 6.42, -18.0), dark_concrete)
+    _add_box(building, "NorthRoomDividerWest", Vector3(6.4, 4.2, 0.26), Vector3(-5.8, 2.1, -18.0), steel)
+    _add_box(building, "NorthRoomDividerEast", Vector3(6.4, 4.2, 0.26), Vector3(5.8, 2.1, -18.0), steel)
+    _add_box(building, "NorthRoomDividerGlass", Vector3(0.18, 2.4, 2.7), Vector3(0.0, 3.4, -18.0), glass_blue)
+    # Advanced imaging chamber.
+    _add_box(building, "ImagingScannerBase", Vector3(5.0, 0.5, 5.0), Vector3(-4.4, 0.28, -22.0), steel)
+    _add_box(building, "ImagingScannerArch", Vector3(0.34, 3.6, 4.2), Vector3(-4.4, 2.1, -22.0), cyan)
+    _add_box(building, "ImagingConsole", Vector3(2.8, 0.82, 1.1), Vector3(-4.5, 0.65, -13.1), dark_concrete)
+    # Operations center.
+    _add_box(building, "OperationsConferenceTable", Vector3(5.5, 0.82, 2.6), Vector3(4.2, 0.62, -22.1), steel)
+    _add_box(building, "OperationsWallDisplay", Vector3(7.3, 2.6, 0.13), Vector3(0.0, 3.4, -27.65), glass_blue)
+    _add_visual_box(building, "OperationsDisplayGlow", Vector3(6.0, 1.5, 0.04), Vector3(0.0, 3.4, -27.56), cyan)
+
+    for wing_index in range(3):
+        var wing_x := [-19.0, 19.0, 0.0][wing_index]
+        var wing_z := [0.0, 0.0, -18.0][wing_index]
+        var wing_light := OmniLight3D.new()
+        wing_light.name = "ResearchWingCeilingLight_%02d" % wing_index
+        wing_light.light_color = Color(0.16, 0.68, 0.95)
+        wing_light.light_energy = 1.25
+        wing_light.omni_range = 14.0
+        wing_light.position = Vector3(wing_x, 5.8, wing_z)
+        building.add_child(wing_light)
+
+    # Seven rooms across the upper level, plus the pre-existing underground
+    # chamber, shaft, security doors and specimen equipment.
+    var room_labels := [
+        ["MEDICAL BAY", Vector3(-23.0, 4.3, 4.0)],
+        ["SECURITY / ARMORY", Vector3(-19.0, 4.3, -5.3)],
+        ["BIO-CONTAINMENT", Vector3(20.0, 4.3, 4.5)],
+        ["SERVER / POWER", Vector3(25.0, 4.3, -5.0)],
+        ["ADVANCED IMAGING", Vector3(-4.4, 4.3, -22.0)],
+        ["OPERATIONS CENTER", Vector3(4.2, 4.3, -22.0)]
+    ]
+    for entry in room_labels:
+        var room_sign := Label3D.new()
+        room_sign.text = String(entry[0])
+        room_sign.font_size = 24
+        room_sign.pixel_size = 0.0065
+        room_sign.position = entry[1]
+        room_sign.modulate = Color(0.36, 0.86, 0.98)
+        building.add_child(room_sign)
 
 func _create_underground_lab(building: Node3D, concrete: Material, dark_concrete: Material, glass: Material, cyan: Material, hazard: Material) -> void:
     var lab := Node3D.new()
