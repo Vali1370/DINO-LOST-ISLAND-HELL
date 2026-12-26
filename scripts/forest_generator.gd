@@ -129,7 +129,19 @@ func _create_mountain_range() -> void:
     _spawn_landscape_model(stack_path, Vector3(extent * 0.82, 0.0, -extent * 0.73), 1.55, 0.1, Vector3(7.0, 7.8, 7.0) * 1.55)
     _spawn_landscape_model(stack_path, Vector3(extent * 0.82, 0.0, extent * 0.66), 1.35, 1.0, Vector3(7.0, 7.8, 7.0) * 1.35)
     _spawn_landscape_model("res://assets/environment/rocks/rock_arch.glb", Vector3(-extent * 0.66, 0.0, extent * 0.67), 1.55, -0.4, Vector3(7.0, 3.4, 4.0) * 1.55)
-    _spawn_landscape_model("res://assets/environment/rocks/desert_mesa.glb", Vector3(extent * 0.48, 0.0, -extent * 0.44), 1.45, 0.35, Vector3(18.0, 5.7, 17.0) * 1.45)
+
+    # Large inland mesas create a mountainous skyline beyond the forest canopy.
+    var mesa_path := "res://assets/environment/rocks/desert_mesa.glb"
+    var mountain_sites := [
+        Vector3(extent * 0.48, 0.0, -extent * 0.44),
+        Vector3(-extent * 0.48, 0.0, -extent * 0.42),
+        Vector3(-extent * 0.45, 0.0, extent * 0.44),
+        Vector3(extent * 0.38, 0.0, extent * 0.48)
+    ]
+    for mountain_index in range(mountain_sites.size()):
+        var mountain_scale := 1.55 + float(mountain_index % 2) * 0.22
+        _spawn_landscape_model(mesa_path, mountain_sites[mountain_index], mountain_scale,
+            _rng.randf_range(-0.28, 0.28), Vector3(18.0, 5.7, 17.0) * mountain_scale)
 
     # Small grass-topped islets provide a natural horizon around the main landmass.
     var islet_path := "res://assets/environment/rocks/small_island.glb"
@@ -141,7 +153,7 @@ func _create_mountain_range() -> void:
     var boulder_path := "res://assets/environment/rocks/granite_boulder.glb"
     var boulder_set_path := "res://assets/environment/rocks/boulder_set.glb"
     var rock_pile_path := "res://assets/environment/rocks/rock_pile.glb"
-    for index in range(26):
+    for index in range(42):
         var point := Vector2(_rng.randf_range(-extent * 0.62, extent * 0.62), _rng.randf_range(-extent * 0.62, extent * 0.62))
         if point.length() < 30.0 or _is_landmark_clear_zone(point):
             continue
