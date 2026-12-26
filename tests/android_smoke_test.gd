@@ -599,6 +599,10 @@ func _run_tests() -> void:
         _fail("Stage 03 story archive or expanded playable area is missing.")
         return
 
+    var stage_three_forest := level.get_node_or_null("Forest")
+    if stage_three_forest == null or not stage_three_forest.call("_is_landmark_clear_zone", Vector2(-25.0, 0.0)) or not stage_three_forest.call("_is_landmark_clear_zone", Vector2(25.0, 0.0)) or not stage_three_forest.call("_is_landmark_clear_zone", Vector2(0.0, -25.0)):
+        _fail("Procedural trees are not excluded from the full research campus footprint.")
+        return
     var facility := level.get_node_or_null("AbandonedResearchFacility") as Node3D
     var underground_lab := level.get_node_or_null("AbandonedResearchFacility/UndergroundLab") as Node3D
     var ground_hatch := level.get_node_or_null("GroundAroundUndergroundHatch")
