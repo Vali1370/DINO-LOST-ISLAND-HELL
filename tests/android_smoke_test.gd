@@ -955,6 +955,17 @@ func _run_tests() -> void:
     if stage_one_player == null or stage_one_vehicle == null or squad_engineer == null or squad_officer == null:
         _fail("Chapter 1 is missing the player, driveable 4x4 or both support squadmates.")
         return
+    var radio_front_wall := stage_one_radio_station.get_node_or_null("RadioFrontWallLeft") as GeometryInstance3D
+    var player_start_position := stage_one_player.global_position
+    stage_one_player.global_position = stage_one_radio_station.to_global(Vector3(-3.0, 0.0, 0.0))
+    await physics_frame
+    stage_one_player.call("_update_camera_occlusion")
+    if radio_front_wall == null or radio_front_wall.visible:
+        _fail("Third-person camera did not hide the radio station's front interior wall.")
+        return
+    stage_one_player.global_position = player_start_position
+    await physics_frame
+    stage_one_player.call("_update_camera_occlusion")
     var imported_vehicle := stage_one_vehicle.get_node_or_null("ImportedLightUtility4x4") as Node3D
     if imported_vehicle == null or imported_vehicle.find_children("*", "MeshInstance3D", true, false).is_empty():
         _fail("The driveable 4x4 did not import its visual GLB model.")
