@@ -126,14 +126,24 @@ func _create_mountain_range() -> void:
     _spawn_landscape_model("res://assets/environment/rocks/rock_arch.glb", Vector3(-extent * 0.66, 0.0, extent * 0.67), 1.55, -0.4, Vector3(7.0, 3.4, 4.0) * 1.55)
     _spawn_landscape_model("res://assets/environment/rocks/desert_mesa.glb", Vector3(extent * 0.48, 0.0, -extent * 0.44), 1.45, 0.35, Vector3(18.0, 5.7, 17.0) * 1.45)
 
+    # Small grass-topped islets provide a natural horizon around the main landmass.
+    var islet_path := "res://assets/environment/rocks/small_island.glb"
+    _spawn_landscape_model(islet_path, Vector3(extent + 10.0, -0.15, -extent * 0.34), 1.35, 0.55, Vector3(12.0, 3.0, 12.0) * 1.35)
+    _spawn_landscape_model(islet_path, Vector3(-extent - 10.0, -0.18, extent * 0.30), 1.15, -0.7, Vector3(12.0, 3.0, 12.0) * 1.15)
+    _spawn_landscape_model(islet_path, Vector3(extent * 0.28, -0.12, -extent - 11.0), 0.92, 0.9, Vector3(12.0, 3.0, 12.0) * 0.92)
+
     # Real-scale, textured granite boulders break up the flat interior terrain.
     var boulder_path := "res://assets/environment/rocks/granite_boulder.glb"
-    for index in range(18):
-        var point := Vector2(_rng.randf_range(-extent * 0.58, extent * 0.58), _rng.randf_range(-extent * 0.58, extent * 0.58))
+    var boulder_set_path := "res://assets/environment/rocks/boulder_set.glb"
+    var rock_pile_path := "res://assets/environment/rocks/rock_pile.glb"
+    for index in range(26):
+        var point := Vector2(_rng.randf_range(-extent * 0.62, extent * 0.62), _rng.randf_range(-extent * 0.62, extent * 0.62))
         if point.length() < 30.0 or _is_landmark_clear_zone(point):
             continue
         var size := _rng.randf_range(0.75, 1.75)
-        _spawn_landscape_model(boulder_path, Vector3(point.x, 0.0, point.y), size, _rng.randf_range(0.0, TAU), Vector3(2.4, 1.0, 2.1) * size)
+        var source_path := boulder_path if index % 3 == 0 else (boulder_set_path if index % 3 == 1 else rock_pile_path)
+        var collision_extent := Vector3(3.4, 1.4, 3.2) * size
+        _spawn_landscape_model(source_path, Vector3(point.x, 0.0, point.y), size, _rng.randf_range(0.0, TAU), collision_extent)
 
 
 func _spawn_landscape_model(resource_path: String, origin: Vector3, uniform_scale: float, yaw: float, collision_size: Vector3 = Vector3.ZERO) -> bool:
