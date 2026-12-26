@@ -658,7 +658,7 @@ func _run_tests() -> void:
     # Verify that an interior wall between the third-person camera and player
     # is hidden, so the player remains visible in tight laboratory corners.
     var front_left_wall := facility.get_node_or_null("LabFrontWallLeft") as GeometryInstance3D
-    player.global_position = facility.to_global(Vector3(-3.0, 0.0, 5.8))
+    player.global_position = facility.to_global(Vector3(-5.0, 0.0, 5.8))
     await physics_frame
     player.call("_update_camera_occlusion")
     if front_left_wall == null or front_left_wall.visible:
