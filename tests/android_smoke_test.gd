@@ -459,7 +459,7 @@ func _run_tests() -> void:
     await physics_frame
     var first_stage_artifact := first_stage.get_node_or_null("MissionArtifact")
     var first_stage_ground := first_stage.get_node_or_null("Ground/MeshInstance3D") as MeshInstance3D
-    if first_stage_artifact == null or first_stage_ground == null or absf(first_stage_ground.scale.x - 2.10) > 0.01:
+    if first_stage_artifact == null or first_stage_ground == null or absf(first_stage_ground.scale.x - 3.00) > 0.01:
         _fail("Stage 01 story item or expanded playable area is missing.")
         return
     var radio_module := first_stage_artifact.get_node_or_null("ArtifactVisual/FieldRadioModule") as MeshInstance3D
@@ -560,7 +560,7 @@ func _run_tests() -> void:
 
     var stage_three_artifact := level.get_node_or_null("MissionArtifact")
     var stage_three_ground := level.get_node_or_null("Ground/MeshInstance3D") as MeshInstance3D
-    if stage_three_artifact == null or stage_three_ground == null or absf(stage_three_ground.scale.x - 2.14) > 0.01:
+    if stage_three_artifact == null or stage_three_ground == null or absf(stage_three_ground.scale.x - 3.04) > 0.01:
         _fail("Stage 03 story archive or expanded playable area is missing.")
         return
 
