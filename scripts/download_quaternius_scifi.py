@@ -57,8 +57,13 @@ def main() -> None:
         encoding="utf-8",
     )
     print(f"QUATERNIUS MODULAR SCI-FI CC0: {len(model_paths)} model files; {len(payload)} archive bytes")
-    for path in sorted(model_paths)[:100]:
-        print(f"QUATERNIUS SCI-FI MODEL: {path}")
+    import_paths = [path for path in sorted(model_paths) if Path(path).suffix.lower() in {".glb", ".gltf"}]
+    print(f"QUATERNIUS GLTF/GLB MODEL COUNT: {len(import_paths)}")
+    for path in import_paths:
+        print(f"QUATERNIUS GLTF MODEL: {path}")
+    architectural = [path for path in sorted(model_paths) if any(token in Path(path).stem.lower() for token in ("wall", "floor", "ceiling", "door", "window", "corridor", "room", "console", "computer", "lab"))]
+    for path in architectural:
+        print(f"QUATERNIUS ARCHITECTURE MODEL: {path}")
 
 
 if __name__ == "__main__":
