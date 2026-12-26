@@ -978,15 +978,17 @@ func _run_tests() -> void:
     lab_player.global_position = Vector3(0.0, 0.4, -29.0)
     lab_stage.call("_on_lab_hatch_body_entered", lab_player)
     var ladder_action: Callable = lab_player.get("interaction_action")
-    if not ladder_action.is_valid():
-        _fail("The laboratory hatch did not present a ladder interaction.")
+    var hatch_cover := lab_stage.get("_lab_hatch_cover") as MeshInstance3D
+    var hatch_collision := lab_stage.get("_lab_hatch_collision") as CollisionShape3D
+    if not ladder_action.is_valid() or hatch_cover == null or hatch_collision == null:
+        _fail("The laboratory hatch did not expose a ladder interaction and collision cover.")
         return
     lab_player.call("_try_interact")
     await physics_frame
     if not bool(lab_player.get("_ladder_traversing")):
         _fail("The player did not start descending the laboratory ladder.")
         return
-    if bool(lab_stage.get("_lab_hatch_cover").visible):
+    if hatch_cover.visible or not hatch_collision.disabled:
         _fail("The hatch cover did not open before the player climbed down.")
         return
     await create_timer(2.7).timeout
@@ -997,11 +999,10 @@ func _run_tests() -> void:
     lab_player.call("_try_interact")
     await create_timer(2.7).timeout
     await physics_frame
-    var hatch_collision := lab_stage.get("_lab_hatch_collision") as CollisionShape3D
     if bool(lab_player.get("_ladder_traversing")) or lab_player.global_position.distance_to(Vector3(2.25, 0.0, -27.72)) > 0.4:
         _fail("The player did not climb back up the laboratory ladder.")
         return
-    if hatch_collision == null or hatch_collision.disabled or not bool(lab_stage.get("_lab_hatch_cover").visible):
+    if hatch_collision.disabled or not hatch_cover.visible:
         _fail("The laboratory ladder hatch did not close and restore its collision.")
         return
 
