@@ -1,6 +1,7 @@
 extends CharacterBody3D
 
 @export var model_path: String = "res://assets/third_party/soldiers/soldiers/combat-engineer.glb"
+@export_range(1.4, 2.0, 0.01) var target_height_meters: float = 1.72
 @export var follow_offset: Vector2 = Vector2(-2.8, 3.5)
 @export var follow_speed: float = 5.2
 @export var support_range: float = 24.0
@@ -21,8 +22,10 @@ func _ready() -> void:
         return
     _model_root = Node3D.new()
     _model_root.name = "ImportedAlly"
+    _model_root.rotation.y = PI
     add_child(_model_root)
     _model_root.add_child(packed.instantiate())
+    _normalize_model_height()
     var animators := _model_root.find_children("*", "AnimationPlayer", true, false)
     if not animators.is_empty():
         _animator = animators[0] as AnimationPlayer
@@ -43,6 +46,35 @@ func _ready() -> void:
     _muzzle_flash.visible = false
     add_child(_muzzle_flash)
     _player = _find_player()
+
+func _normalize_model_height() -> void:
+    if DisplayServer.get_name() == "headless":
+        return
+    var bounds := AABB()
+    var found := false
+    for node in _model_root.find_children("*", "MeshInstance3D", true, false):
+        var mesh_instance := node as MeshInstance3D
+        if mesh_instance.mesh == null:
+            continue
+        var mesh_bounds: AABB = mesh_instance.global_transform * mesh_instance.get_aabb()
+        bounds = mesh_bounds if not found else bounds.merge(mesh_bounds)
+        found = true
+    if not found or bounds.size.y <= 0.01:
+        push_warning("Companion character has no measurable mesh bounds.")
+        return
+    _model_root.scale = Vector3.ONE * (target_height_meters / bounds.size.y)
+    var final_bounds := AABB()
+    var final_found := false
+    for node in _model_root.find_children("*", "MeshInstance3D", true, false):
+        var mesh_instance := node as MeshInstance3D
+        if mesh_instance.mesh == null:
+            continue
+        var mesh_bounds: AABB = mesh_instance.global_transform * mesh_instance.get_aabb()
+        final_bounds = mesh_bounds if not final_found else final_bounds.merge(mesh_bounds)
+        final_found = true
+    if final_found:
+        _model_root.position.y -= final_bounds.position.y
+
 
 func _find_player() -> Node3D:
     var players := get_tree().get_nodes_in_group("player")
