@@ -15,7 +15,7 @@ func _ready() -> void:
     call_deferred("_setup_mission")
 
 func _expand_stage_play_area() -> void:
-    var stage_scales := [1.35, 1.55, 1.45, 1.70, 1.65, 1.85]
+    var stage_scales := [2.10, 2.18, 2.14, 2.28, 2.24, 2.34]
     var factor: float = stage_scales[clampi(stage_number - 1, 0, 5)]
     var ground_mesh := get_node_or_null("Ground/MeshInstance3D") as MeshInstance3D
     var ground_collision := get_node_or_null("Ground/CollisionShape3D") as CollisionShape3D
@@ -34,10 +34,43 @@ func _setup_mission() -> void:
     _create_exit_gate()
     _create_research_facility()
     _create_perimeter_fence()
+    _spawn_player_vehicle()
+    _spawn_companions()
     if is_instance_valid(hud) and hud.has_method("set_objective"):
         hud.show_stage_title(CampaignStory.title(stage_number))
         hud.set_objective(CampaignStory.objective(stage_number))
         hud.show_briefing(CampaignStory.title(stage_number), CampaignStory.intro(stage_number))
+
+
+func _spawn_player_vehicle() -> void:
+    var player := get_tree().get_first_node_in_group("player") as Node3D
+    var packed := load("res://scenes/Vehicle4x4.tscn") as PackedScene
+    if player == null or packed == null:
+        push_warning("The 4x4 vehicle could not be spawned: player or scene is missing.")
+        return
+    var vehicle := packed.instantiate() as CharacterBody3D
+    vehicle.name = "PlayerLightUtility4x4"
+    vehicle.position = player.position + Vector3(7.0, 0.0, 8.0)
+    add_child(vehicle)
+
+
+func _spawn_companions() -> void:
+    var player := get_tree().get_first_node_in_group("player") as Node3D
+    var packed := load("res://scenes/Companion.tscn") as PackedScene
+    if player == null or packed == null:
+        push_warning("The companion squad could not be spawned: player or scene is missing.")
+        return
+    var squad: Array[Dictionary] = [
+        {"name": "Squad_CombatEngineer", "model": "res://assets/third_party/soldiers/soldiers/combat-engineer.glb", "offset": Vector2(-3.2, 4.0), "position": Vector3(-3.0, 0.0, 4.0)},
+        {"name": "Squad_FieldOfficer", "model": "res://assets/third_party/soldiers/soldiers/field-officer.glb", "offset": Vector2(3.2, 4.0), "position": Vector3(3.0, 0.0, 4.0)}
+    ]
+    for member in squad:
+        var companion := packed.instantiate() as CharacterBody3D
+        companion.name = String(member["name"])
+        companion.set("model_path", String(member["model"]))
+        companion.set("follow_offset", member["offset"])
+        companion.position = player.position + member["position"]
+        add_child(companion)
 
 
 func _stage_title() -> String:
