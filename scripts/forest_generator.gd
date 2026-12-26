@@ -545,14 +545,57 @@ func _is_landmark_clear_zone(point: Vector2) -> bool:
         var value: Variant = get_parent().get("stage_number")
         if value != null:
             stage_value = int(value)
-    if stage_value == 1:
-        # Keep the field-radio pickup and ranger relay approach unobstructed.
-        if point.distance_to(Vector2(14.0, -44.0)) < 8.5:
-            return true
-        if point.distance_to(Vector2(-23.0, -37.0)) < 12.5:
-            return true
-    if stage_value == 3 and point.distance_to(Vector2(0.0, -29.0)) < 13.0:
-        return true
+
+    match stage_value:
+        1:
+            # Ranger outpost, radio relay cabin and wrecked expedition vehicle.
+            if point.distance_to(Vector2(-23.0, -37.0)) < 15.0:
+                return true
+            if point.distance_to(Vector2(20.0, -42.0)) < 10.0:
+                return true
+        2:
+            # Fossil excavation, broken bridge and the long valley rock wall.
+            if point.distance_to(Vector2(27.0, -35.0)) < 17.0:
+                return true
+            if point.distance_to(Vector2(-25.0, -19.0)) < 15.0:
+                return true
+            if absf(point.y + 51.0) < 8.0 and absf(point.x) < 44.0:
+                return true
+        3:
+            # The research campus spans three wings and a large central atrium.
+            if absf(point.x) < 35.0 and point.y > -33.0 and point.y < 13.0:
+                return true
+        4:
+            # Keep the swamp pools, pump station and dead cypress row walkable.
+            for pool_index in range(5):
+                var pool_x := -30.0 + float(pool_index) * 15.0
+                var pool_z := -28.0 - float(pool_index % 2) * 13.0
+                if point.distance_to(Vector2(pool_x, pool_z)) < 10.0:
+                    return true
+            if point.distance_to(Vector2(27.0, -35.0)) < 15.0:
+                return true
+            if absf(point.y + 45.0) < 6.0 and absf(point.x) < 40.0:
+                return true
+        5:
+            # Quarry terraces, conveyor, excavator and ore-container loading bay.
+            if absf(point.y + 52.0) < 8.0 and absf(point.x) < 45.0:
+                return true
+            if point.distance_to(Vector2(20.0, -32.0)) < 18.0:
+                return true
+            if point.distance_to(Vector2(-25.0, -29.0)) < 13.0:
+                return true
+            if point.distance_to(Vector2(31.5, -17.0)) < 11.0:
+                return true
+        6:
+            # Volcanic rim, lava channel, cooling walkway and containment plant.
+            if absf(point.distance_to(Vector2(0.0, -36.0)) - 39.0) < 9.0:
+                return true
+            if absf(point.x + 8.0) < 7.0 and absf(point.y + 34.0) < 20.0:
+                return true
+            if point.distance_to(Vector2(22.0, -42.0)) < 14.0:
+                return true
+            if point.distance_to(Vector2(22.0, -25.0)) < 13.0:
+                return true
     return false
 
 
