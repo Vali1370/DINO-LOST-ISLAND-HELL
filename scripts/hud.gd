@@ -47,7 +47,7 @@ func _build_hud() -> void:
     _hud_content.name = "HUDContent"
     _hud_content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     _hud_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    _hud_content.add_child(_hud_content)
+    root.add_child(_hud_content)
 
     # A restrained cinematic grade: subtle film grain and lens vignette, not a pixel filter.
     var cinematic_overlay := ColorRect.new()
