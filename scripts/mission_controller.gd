@@ -652,7 +652,7 @@ func _create_research_wings(building: Node3D, concrete: Material, dark_concrete:
             _add_box(building, side_name + "RoomDoorLintel_%02d" % partition_index,
                 Vector3(4.0, 0.52, 0.44), Vector3(center_x, 5.16, partition_z), dark_concrete)
             for door_side in [-1.0, 1.0]:
-                _add_visual_box(building, side_name + "RoomDoorFrame_%02d" % partition_index,
+                _add_visual_box(building, side_name + "RoomDoorFrame_%02d_%s" % [partition_index, "Left" if door_side < 0.0 else "Right"],
                     Vector3(0.16, 5.3, 0.52), Vector3(center_x + door_side * 2.0, 2.65, partition_z), steel)
 
         # The imported interior kits provide equipment and furniture inside
@@ -731,8 +731,10 @@ func _create_research_wings(building: Node3D, concrete: Material, dark_concrete:
         ["GENETICS / ANALYSIS", Vector3(0.0, 4.3, -13.0)],
         ["SAMPLE ARCHIVE", Vector3(0.0, 4.3, -4.8)]
     ]
-    for entry in room_labels:
+    for room_index in range(room_labels.size()):
+        var entry: Array = room_labels[room_index]
         var room_sign := Label3D.new()
+        room_sign.name = "RoomSign_%02d" % room_index
         room_sign.text = String(entry[0])
         room_sign.font_size = 24
         room_sign.pixel_size = 0.0065
