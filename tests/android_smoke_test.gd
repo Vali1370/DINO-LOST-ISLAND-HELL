@@ -977,7 +977,8 @@ func _run_tests() -> void:
             return
     lab_player.global_position = Vector3(0.0, 0.4, -29.0)
     lab_stage.call("_on_lab_hatch_body_entered", lab_player)
-    if not (lab_player.get("interaction_action") as Callable).is_valid():
+    var ladder_action: Callable = lab_player.get("interaction_action")
+    if not ladder_action.is_valid():
         _fail("The laboratory hatch did not present a ladder interaction.")
         return
     lab_player.call("_try_interact")
