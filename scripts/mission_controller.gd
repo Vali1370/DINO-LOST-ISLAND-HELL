@@ -783,7 +783,7 @@ func _create_underground_lab(building: Node3D, concrete: Material, dark_concrete
     top_area.position = Vector3(0.0, 0.4, 0.0)
     var top_shape := CollisionShape3D.new()
     var top_box := BoxShape3D.new()
-    top_box.size = Vector3(3.2, 2.0, 3.2)
+    top_box.size = Vector3(4.0, 2.6, 4.0)
     top_shape.shape = top_box
     top_area.add_child(top_shape)
     building.add_child(top_area)
@@ -797,7 +797,7 @@ func _create_underground_lab(building: Node3D, concrete: Material, dark_concrete
     bottom_area.position = Vector3(0.0, -7.75, 1.28)
     var bottom_shape := CollisionShape3D.new()
     var bottom_box := BoxShape3D.new()
-    bottom_box.size = Vector3(2.8, 2.0, 2.8)
+    bottom_box.size = Vector3(4.0, 2.6, 4.0)
     bottom_shape.shape = bottom_box
     bottom_area.add_child(bottom_shape)
     building.add_child(bottom_area)
