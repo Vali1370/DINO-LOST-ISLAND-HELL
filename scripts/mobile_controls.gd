@@ -28,7 +28,7 @@ func _ready() -> void:
     fire_button = _make_button("FIRE", Vector2.ZERO, Vector2(88, 66))
     reload_button = _make_button("RELOAD", Vector2.ZERO, Vector2(88, 66))
     switch_button = _make_button("WEAPON", Vector2.ZERO, Vector2(88, 54))
-    interact_button = _make_button("CLIMB", Vector2.ZERO, Vector2(88, 54))
+    interact_button = _make_button("DESCEND", Vector2.ZERO, Vector2(112, 60))
     interact_button.visible = false
     run_button.button_down.connect(func(): run_pressed = true)
     run_button.button_up.connect(func(): run_pressed = false)
@@ -73,7 +73,7 @@ func _layout_buttons() -> void:
     var ui_scale := GameSettings.ui_scale if is_instance_valid(GameSettings) else 1.0
     var device_scale := clampf(viewport_size.x / 430.0, 0.82, 1.18)
     var scale_factor := ui_scale * device_scale
-    var button_width := (82.0 if viewport_size.x < 480.0 else 88.0) * scale_factor
+    var button_width := (86.0 if viewport_size.x < 480.0 else 92.0) * scale_factor
     var button_height := (60.0 if viewport_size.x < 480.0 else 66.0) * scale_factor
     var gap := 9.0 * scale_factor
     var right_x := viewport_size.x - button_width - 12.0
@@ -84,7 +84,7 @@ func _layout_buttons() -> void:
     _place_button(fire_button, left_x, top_y, button_width, button_height)
     _place_button(reload_button, right_x, top_y, button_width, button_height)
     _place_button(switch_button, right_x, maxf(10.0, top_y - button_height * 0.82), button_width, button_height * 0.72)
-    _place_button(interact_button, viewport_size.x * 0.5 - button_width * 0.5, maxf(10.0, top_y - button_height * 0.82), button_width, button_height * 0.72)
+    _place_button(interact_button, viewport_size.x * 0.5 - button_width * 0.68, maxf(10.0, top_y - button_height * 0.92), button_width * 1.36, button_height * 0.86)
     interact_button.add_theme_font_size_override("font_size", roundi(clampf(16.0 * scale_factor, 13.0, 22.0)))
     for button in [run_button, jump_button, fire_button, reload_button, switch_button]:
         button.add_theme_font_size_override("font_size", roundi(clampf(16.0 * scale_factor, 13.0, 22.0)))
@@ -155,9 +155,9 @@ func set_interaction_available(available: bool, label: String = "") -> void:
     interact_button.visible = available and OS.has_feature("mobile")
     var normalized := label.to_upper()
     if normalized.contains("DESCEND") or normalized.contains("DOWN"):
-        interact_button.text = "DOWN"
+        interact_button.text = "DESCEND"
     elif normalized.contains("CLIMB") or normalized.contains("UP"):
-        interact_button.text = "UP"
+        interact_button.text = "CLIMB"
     elif normalized.contains("DRIVE"):
         interact_button.text = "DRIVE"
     elif normalized.contains("EXIT") or normalized.contains("LEAVE"):
