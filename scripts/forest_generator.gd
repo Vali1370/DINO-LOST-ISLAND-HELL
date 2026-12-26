@@ -43,10 +43,10 @@ func _ready() -> void:
         stage_index = clampi(int(stage_value), 1, 6)
     # Each sector gets a deterministic but different vegetation layout and density.
     _rng.seed = 2004 + stage_index * 7919
-    tree_count = clampi(164 - stage_index * 7, 112, 190)
-    undergrowth_count = clampi(100 - stage_index * 4, 72, 140)
-    area_radius = 112.0 + float(stage_index) * 5.0
-    minimum_spacing = 3.0 + float(stage_index) * 0.12
+    tree_count = clampi(210 - stage_index * 6, 174, 230)
+    undergrowth_count = clampi(132 - stage_index * 3, 108, 150)
+    area_radius = 154.0 + float(stage_index) * 6.0
+    minimum_spacing = 3.35 + float(stage_index) * 0.14
     match stage_index:
         1:
             _imported_tree_paths = [
@@ -103,7 +103,7 @@ func _create_mountain_range() -> void:
     var stage_value: Variant = get_parent().get("stage_number") if get_parent() != null else null
     if stage_value != null:
         stage_index = clampi(int(stage_value), 1, 6)
-    var stage_scales := [3.00, 3.08, 3.04, 3.18, 3.14, 3.24]
+    var stage_scales := [3.75, 3.83, 3.79, 3.93, 3.89, 3.99]
     var extent: float = 60.0 * stage_scales[stage_index - 1]
     var cliff_path := "res://assets/environment/rocks/cliff_wall.glb"
     var cliff_scale := 4.0
