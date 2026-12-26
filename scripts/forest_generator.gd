@@ -105,18 +105,20 @@ func _create_mountain_range() -> void:
     var stage_scales := [2.10, 2.18, 2.14, 2.28, 2.24, 2.34]
     var extent: float = 60.0 * stage_scales[stage_index - 1]
     var cliff_path := "res://assets/environment/rocks/cliff_wall.glb"
-    var spacing := extent * 1.42 / 7.0
+    var cliff_scale := 3.25
+    var segment_width := 6.0 * cliff_scale
+    var segment_count := 10
+    var first_center := -extent * 0.79 + segment_width * 0.5
+    var cliff_collision := Vector3(6.0, 3.43, 1.91) * cliff_scale
 
-    # A broken, irregular mountain rim surrounds the playable coastline.
-    # Eight repeated 6 m cliff modules are scaled to create long natural ridges.
-    for index in range(8):
-        var x := -extent * 0.71 + float(index) * spacing
-        var yaw := PI + _rng.randf_range(-0.035, 0.035)
-        _spawn_landscape_model(cliff_path, Vector3(x, 0.0, -extent * 0.79), 3.25, yaw, Vector3(6.0, 3.43, 1.91) * 3.25)
-    for index in range(8):
-        var z := -extent * 0.71 + float(index) * spacing
-        var yaw := PI * 0.5 + _rng.randf_range(-0.035, 0.035)
-        _spawn_landscape_model(cliff_path, Vector3(-extent * 0.79, 0.0, z), 3.25, yaw, Vector3(6.0, 3.43, 1.91) * 3.25)
+    # Four broken, irregular cliff ridges make the expanded landmass read as
+    # a real island instead of a square test plane. Modules tile edge-to-edge.
+    for index in range(segment_count):
+        var along := first_center + float(index) * segment_width
+        _spawn_landscape_model(cliff_path, Vector3(along, 0.0, -extent * 0.79), cliff_scale, PI + _rng.randf_range(-0.025, 0.025), cliff_collision)
+        _spawn_landscape_model(cliff_path, Vector3(along, 0.0, extent * 0.79), cliff_scale, _rng.randf_range(-0.025, 0.025), cliff_collision)
+        _spawn_landscape_model(cliff_path, Vector3(-extent * 0.79, 0.0, along), cliff_scale, PI * 0.5 + _rng.randf_range(-0.025, 0.025), Vector3(cliff_collision.z, cliff_collision.y, cliff_collision.x))
+        _spawn_landscape_model(cliff_path, Vector3(extent * 0.79, 0.0, along), cliff_scale, -PI * 0.5 + _rng.randf_range(-0.025, 0.025), Vector3(cliff_collision.z, cliff_collision.y, cliff_collision.x))
 
     var stack_path := "res://assets/environment/rocks/sea_stack.glb"
     _spawn_landscape_model(stack_path, Vector3(extent * 0.82, 0.0, -extent * 0.73), 1.55, 0.1, Vector3(7.0, 7.8, 7.0) * 1.55)
@@ -160,7 +162,7 @@ func _spawn_landscape_model(resource_path: String, origin: Vector3, uniform_scal
             mesh_instance.free()
             continue
         valid_meshes += 1
-        if mesh_instance.name.to_lower().contains("water"):
+        if mesh_instance.name.to_lower().contains("water") or mesh_instance.name.to_lower().contains("sea"):
             mesh_instance.visible = false
     if valid_meshes == 0:
         model.free()
@@ -594,7 +596,7 @@ func _create_ocean_death_zones() -> void:
         var stage_value: Variant = get_parent().get("stage_number")
         if stage_value != null:
             stage_index = clampi(int(stage_value), 1, 6)
-    var stage_scales := [1.35, 1.55, 1.45, 1.70, 1.65, 1.85]
+    var stage_scales := [2.10, 2.18, 2.14, 2.28, 2.24, 2.34]
     var island_half_extent: float = 60.0 * stage_scales[stage_index - 1]
     var zone_y := -2.6
     var zone_height := 2.4
