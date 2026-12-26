@@ -662,9 +662,9 @@ func _create_research_wings(building: Node3D, concrete: Material, dark_concrete:
             # Keep security lockers in the rear armory zone.
             for rack_index in range(3):
                 var rack_x := -26.0 + float(rack_index) * 5.3
-                _add_box(building, "ArmoryLocker_%02d" % rack_index, Vector3(1.25, 2.6, 0.72), Vector3(rack_x, 1.3, -5.1), dark_concrete)
-                _add_box(building, "ArmoryLockerDisplay_%02d" % rack_index, Vector3(0.82, 0.48, 0.08), Vector3(rack_x, 1.95, -4.69), cyan)
-            _add_box(building, "SecurityDesk", Vector3(3.6, 0.88, 1.15), Vector3(-18.0, 0.65, -4.6), steel)
+                _add_box(building, "ArmoryLocker_%02d" % rack_index, Vector3(1.25, 2.6, 0.72), Vector3(rack_x, 1.3, -7.2), dark_concrete)
+                _add_box(building, "ArmoryLockerDisplay_%02d" % rack_index, Vector3(0.82, 0.48, 0.08), Vector3(rack_x, 1.95, -6.79), cyan)
+            _add_box(building, "SecurityDesk", Vector3(3.6, 0.88, 1.15), Vector3(-18.0, 0.65, -6.45), steel)
             _add_box(building, "SecurityWallScreen", Vector3(5.6, 2.2, 0.12), Vector3(-19.0, 3.1, -7.55), glass_blue)
         else:
             # A dedicated equipment lab and containment showcase occupy this wing.
