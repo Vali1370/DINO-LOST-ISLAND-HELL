@@ -1136,16 +1136,14 @@ func _run_tests() -> void:
             return
     lab_player.global_position = Vector3(0.0, 0.4, -29.0)
     lab_stage.call("_on_lab_hatch_body_entered", lab_player)
-    var ladder_action: Callable = lab_player.get("interaction_action")
     var hatch_cover := lab_stage.get("_lab_hatch_cover") as MeshInstance3D
     var hatch_collision := lab_stage.get("_lab_hatch_collision") as CollisionShape3D
-    if not ladder_action.is_valid() or hatch_cover == null or hatch_collision == null:
-        _fail("The laboratory hatch did not expose a ladder interaction and collision cover.")
+    if hatch_cover == null or hatch_collision == null:
+        _fail("The laboratory hatch did not create its cover and collision controls.")
         return
-    lab_player.call("_try_interact")
     await physics_frame
     if not bool(lab_player.get("_ladder_traversing")):
-        _fail("The player did not start descending the laboratory ladder.")
+        _fail("Entering the laboratory hatch did not automatically start the animated ladder descent.")
         return
     if hatch_cover.visible or not hatch_collision.disabled:
         _fail("The hatch cover did not open before the player climbed down.")
