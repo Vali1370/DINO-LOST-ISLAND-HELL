@@ -489,11 +489,11 @@ func _run_tests() -> void:
             _fail("Adaptive graphics quality changed scene sky, fog, glow or exposure.")
             return
     root.get_viewport().mesh_lod_threshold = initial_lod
-    if stable_environment.auto_exposure_enabled:
+    if stable_environment.tonemap_auto_exposure_enabled:
         _fail("Automatic exposure is enabled and may darken the sky after gameplay begins.")
         return
     await create_timer(3.0).timeout
-    if stable_environment.sky != initial_sky_resource or stable_environment.background_mode != Environment.BG_SKY or stable_environment.auto_exposure_enabled:
+    if stable_environment.sky != initial_sky_resource or stable_environment.background_mode != Environment.BG_SKY or stable_environment.tonemap_auto_exposure_enabled:
         _fail("Campaign sky or exposure changed after the startup interval.")
         return
     print("SKY STABILITY OK: procedural daylight sky, exposure lock and all adaptive quality tiers remain stable.")
