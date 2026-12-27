@@ -652,7 +652,7 @@ func _update_camera_occlusion() -> void:
     var ray_end := global_position + Vector3.UP * 1.05
     var exclude: Array[RID] = [get_rid()]
     var space := get_world_3d().direct_space_state
-    for _pass in range(12):
+    for _pass in range(16):
         var query := PhysicsRayQueryParameters3D.create(ray_start, ray_end)
         query.collision_mask = 1
         query.hit_from_inside = true
@@ -663,7 +663,10 @@ func _update_camera_occlusion() -> void:
         var hit := space.intersect_ray(query)
         if hit.is_empty():
             break
-        var blocker := hit.get("collider") as StaticBody3D
+        # A companion, dinosaur or vehicle may cross the camera ray before
+        # the actual building wall. Exclude it and keep searching instead of
+        # aborting the visibility pass at the first non-static collider.
+        var blocker := hit.get("collider") as CollisionObject3D
         if not is_instance_valid(blocker):
             break
         exclude.append(blocker.get_rid())
@@ -674,7 +677,8 @@ func _update_camera_occlusion() -> void:
         if visual == null:
             continue
         var lower_name := visual.name.to_lower()
-        if lower_name.contains("wall") or lower_name.contains("roof") or lower_name.contains("door") or lower_name.contains("window") or lower_name.contains("lintel") or lower_name.contains("divider") or lower_name.contains("partition"):
+        var is_interior_occluder := lower_name.contains("wall") or lower_name.contains("roof") or lower_name.contains("door") or lower_name.contains("window") or lower_name.contains("lintel") or lower_name.contains("divider") or lower_name.contains("partition")
+        if is_interior_occluder and visual.visible:
             visual.visible = false
             _camera_occluded_meshes.append(visual)
 
