@@ -969,15 +969,13 @@ func _spawn_underground_ambush() -> void:
         hud.show_message(GameSettings.localized("MOVEMENT DETECTED BELOW! RAPTORS IN THE LAB!", "حرکت مشکوک در زیرزمین! رپتورها وارد آزمایشگاه شدند!"))
 
 func _on_lab_ladder_exit_body_entered(body: Node3D) -> void:
-    if not body.is_in_group("player") or not body.has_method("begin_ladder_traversal"):
+    if not body.is_in_group("player") or not body.has_method("set_interaction_prompt"):
         return
-    if bool(body.get("_ladder_traversing")):
-        return
+    # Keep the lower landing interactive: the player can choose when to climb
+    # back up, rather than being pulled away from the underground objective.
     body.call("set_interaction_prompt",
-        GameSettings.localized("CLIMBING LADDER", "بالا رفتن از نردبان"),
+        GameSettings.localized("CLIMB UP", "بالا رفتن از نردبان"),
         Callable(self, "_climb_lab_ladder"))
-    # Reaching the lower landing automatically starts the return climb.
-    _climb_lab_ladder(body)
 
 
 func _on_lab_ladder_exit_body_exited(body: Node3D) -> void:
