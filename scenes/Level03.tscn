@@ -38,15 +38,15 @@ adjustment_enabled = true
 adjustment_contrast = 1.12
 adjustment_saturation = 1.08
 
+[sub_resource type="CameraAttributesPractical" id="CameraAttributesPractical_day"]
+auto_exposure_enabled = false
+
 [node name="Level03" type="Node3D"]
 script = ExtResource("6")
 stage_number = 3
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_forest")
 camera_attributes = SubResource("CameraAttributesPractical_day")
-[sub_resource type="CameraAttributesPractical" id="CameraAttributesPractical_day"]
-auto_exposure_enabled = false
-
 [node name="Forest" type="Node3D" parent="."]
 script = ExtResource("4")
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
