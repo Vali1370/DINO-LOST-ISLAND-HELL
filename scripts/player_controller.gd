@@ -610,6 +610,8 @@ func begin_ladder_traversal(start_position: Vector3, destination: Vector3, durat
     if _ladder_traversing:
         return
     _ladder_traversing = true
+    # Ladder traversal must remain active even if another gameplay state temporarily disabled physics.
+    set_physics_process(true)
     global_position = start_position
     _ladder_start = start_position
     _ladder_end = destination
