@@ -698,7 +698,7 @@ func _create_research_wings(building: Node3D, concrete: Material, dark_concrete:
     _add_box(building, "NorthWingDoorLintel", Vector3(3.6, 0.52, 0.44), Vector3(0.0, 5.16, -18.0), dark_concrete)
     # Two internal dividers create independent imaging and command rooms.
     for divider_side in [-1.0, 1.0]:
-        var divider_x := divider_side * 4.5
+        var divider_x: float = float(divider_side) * 4.5
         _add_box(building, "NorthWingRoomDivider_%s_A" % ("West" if divider_side < 0.0 else "East"),
             Vector3(0.38, 5.4, 3.5), Vector3(divider_x, 2.7, -25.6), concrete)
         _add_box(building, "NorthWingRoomDivider_%s_B" % ("West" if divider_side < 0.0 else "East"),
