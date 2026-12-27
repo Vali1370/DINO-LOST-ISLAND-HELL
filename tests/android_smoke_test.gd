@@ -1153,6 +1153,10 @@ func _run_tests() -> void:
         _fail("The player did not reach the underground laboratory through the ladder.")
         return
     lab_stage.call("_on_lab_ladder_exit_body_entered", lab_player)
+    var climb_action: Callable = lab_player.get("interaction_action")
+    if not climb_action.is_valid():
+        _fail("The underground landing did not expose a working climb-up interaction.")
+        return
     lab_player.call("_try_interact")
     await create_timer(2.7).timeout
     await physics_frame
