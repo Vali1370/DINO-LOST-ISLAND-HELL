@@ -904,11 +904,17 @@ func _on_lab_door_trigger(body: Node3D, left_door: Node3D, right_door: Node3D) -
 
 
 func _on_lab_hatch_body_entered(body: Node3D) -> void:
-    if not body.is_in_group("player") or not body.has_method("set_interaction_prompt"):
+    if not body.is_in_group("player") or not body.has_method("begin_ladder_traversal"):
         return
+    if bool(body.get("_ladder_traversing")):
+        return
+    # The hatch is an actual ladder entrance: entering its marked approach
+    # starts a smooth descent automatically, so mobile users never have to
+    # jump into the shaft or hunt for a tiny interaction button.
     body.call("set_interaction_prompt",
-        GameSettings.localized("DESCEND LADDER", "پایین رفتن از نردبان"),
+        GameSettings.localized("DESCENDING LADDER", "پایین رفتن از نردبان"),
         Callable(self, "_descend_lab_ladder"))
+    _descend_lab_ladder(body)
 
 
 func _on_lab_hatch_body_exited(body: Node3D) -> void:
@@ -963,11 +969,15 @@ func _spawn_underground_ambush() -> void:
         hud.show_message(GameSettings.localized("MOVEMENT DETECTED BELOW! RAPTORS IN THE LAB!", "حرکت مشکوک در زیرزمین! رپتورها وارد آزمایشگاه شدند!"))
 
 func _on_lab_ladder_exit_body_entered(body: Node3D) -> void:
-    if not body.is_in_group("player") or not body.has_method("set_interaction_prompt"):
+    if not body.is_in_group("player") or not body.has_method("begin_ladder_traversal"):
+        return
+    if bool(body.get("_ladder_traversing")):
         return
     body.call("set_interaction_prompt",
-        GameSettings.localized("CLIMB UP", "بالا رفتن از نردبان"),
+        GameSettings.localized("CLIMBING LADDER", "بالا رفتن از نردبان"),
         Callable(self, "_climb_lab_ladder"))
+    # Reaching the lower landing automatically starts the return climb.
+    _climb_lab_ladder(body)
 
 
 func _on_lab_ladder_exit_body_exited(body: Node3D) -> void:
