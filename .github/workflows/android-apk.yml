@@ -272,7 +272,7 @@ jobs:
           mv build/DINO-LOST-ISLAND-signed.apk "$APK"
           "$BUILD_TOOLS/zipalign" -c -v 4 "$APK"
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee /tmp/apk-signature.log
-          grep -q "Verified using v1 scheme (APK Signature Scheme v1): true" /tmp/apk-signature.log
+          grep -q "Verified using v1 scheme (JAR signing): true" /tmp/apk-signature.log
           grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" /tmp/apk-signature.log
           grep -q "Verified using v3 scheme (APK Signature Scheme v3): true" /tmp/apk-signature.log
           APK_ANALYZER="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
