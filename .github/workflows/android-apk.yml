@@ -137,7 +137,7 @@ jobs:
         if: github.event_name == 'push' || inputs.build_apk == true
         run: |
           yes | sdkmanager --licenses
-          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "cmdline-tools;latest" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "cmdline-tools;latest" "cmake;3.10.2.4988404" "ndk;23.2.8568313" "emulator" "system-images;android-35;google_apis;x86_64"
 
       - name: Install Godot 4.3
         run: |
@@ -285,6 +285,36 @@ jobs:
           test "$MIN_SDK" -le 34
           test "$TARGET_SDK" -ge 28
           echo "APK archive, parsed package manifest, and modern v2/v3 signatures validated."
+
+      - name: Install and launch the exact APK on Android 15 emulator
+        if: github.event_name == 'push' || inputs.build_apk == true
+        timeout-minutes: 15
+        env:
+          ANDROID_AVD_HOME: /home/runner/.android/avd
+        run: |
+          set -euo pipefail
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          echo no | avdmanager create avd -n dino_api35 -k "system-images;android-35;google_apis;x86_64" --device "pixel_5"
+          emulator -avd dino_api35 -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot -wipe-data > /tmp/dino-emulator.log 2>&1 &
+          adb wait-for-device
+          for i in $(seq 1 120); do
+            BOOTED=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+            if [ "$BOOTED" = "1" ]; then break; fi
+            sleep 5
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
+          adb shell getprop ro.product.cpu.abilist
+          if ! adb install -r build/DINO-LOST-ISLAND.apk; then
+            adb logcat -d -t 500 > /tmp/dino-install-logcat.txt
+            cat /tmp/dino-install-logcat.txt
+            exit 1
+          fi
+          adb shell monkey -p com.vali.dinolostisland 1
+          sleep 15
+          adb shell pidof com.vali.dinolostisland
+          adb shell dumpsys package com.vali.dinolostisland | grep -E "versionCode=|targetSdk=|primaryCpuAbi="
 
       - name: Verify APK archive integrity
         if: github.event_name == 'push' || inputs.build_apk == true
