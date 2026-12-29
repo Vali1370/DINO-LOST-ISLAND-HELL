@@ -258,6 +258,7 @@ jobs:
           set -euo pipefail
           BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
           APK="build/DINO-LOST-ISLAND.apk"
+          "$BUILD_TOOLS/zipalign" -p -f 4 "$APK" build/DINO-LOST-ISLAND-aligned.apk
           "$BUILD_TOOLS/apksigner" sign \
             --ks "$HOME/.android/debug.keystore" \
             --ks-key-alias androiddebugkey \
@@ -267,9 +268,11 @@ jobs:
             --v2-signing-enabled true \
             --v3-signing-enabled true \
             --out build/DINO-LOST-ISLAND-signed.apk \
-            "$APK"
+            build/DINO-LOST-ISLAND-aligned.apk
           mv build/DINO-LOST-ISLAND-signed.apk "$APK"
+          "$BUILD_TOOLS/zipalign" -c -v 4 "$APK"
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee /tmp/apk-signature.log
+          grep -q "Verified using v1 scheme (APK Signature Scheme v1): true" /tmp/apk-signature.log
           grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" /tmp/apk-signature.log
           grep -q "Verified using v3 scheme (APK Signature Scheme v3): true" /tmp/apk-signature.log
           APK_ANALYZER="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
