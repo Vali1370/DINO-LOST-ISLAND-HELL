@@ -50,7 +50,23 @@ def download(path_text: str, url: str) -> None:
             print(f"WORLD_ASSET_RETRY {attempt}/8: {url} | {exc}")
             time.sleep(min(2 ** (attempt - 1), 24))
 
-    raise RuntimeError(f"Could not download {url}: {last_error}")
+    # A transient upstream/CDN outage must not invalidate a previously
+    # downloaded, verified model. Keep the existing GLB when it is valid;
+    # fail only when no usable local copy exists.
+    if path.is_file():
+        try:
+            existing = path.read_bytes()
+            if len(existing) >= 50_000 and existing[:4] == b"glTF":
+                digest = hashlib.sha256(existing).hexdigest()
+                print(
+                    f"WORLD_ASSET_KEEP_EXISTING: {path_text} | "
+                    f"{len(existing)} bytes | sha256={digest} | "
+                    f"download unavailable: {last_error}"
+                )
+                return
+        except OSError:
+            pass
+    raise RuntimeError(f"Could not download {url}, and no valid existing GLB is available: {last_error}")
 
 def main() -> None:
     for destination, source in ASSETS:
