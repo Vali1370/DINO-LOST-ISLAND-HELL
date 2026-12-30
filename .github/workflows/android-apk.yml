@@ -303,7 +303,9 @@ jobs:
             ACCEL_ARGS=(-accel off)
             echo "KVM unavailable; using software emulation."
           fi
-          emulator -avd dino_api35 "${ACCEL_ARGS[@]}" -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot-load -no-snapshot-save -no-metrics -wipe-data > /tmp/dino-emulator.log 2>&1 &
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          test -x "$ANDROID_HOME/emulator/emulator"
+          "$ANDROID_HOME/emulator/emulator" -avd dino_api35 "${ACCEL_ARGS[@]}" -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot-load -no-snapshot-save -no-metrics -wipe-data > /tmp/dino-emulator.log 2>&1 &
           EMULATOR_PID=$!
           adb start-server
           DEVICE_READY=false
