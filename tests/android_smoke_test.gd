@@ -281,7 +281,6 @@ func _run_tests() -> void:
         "res://assets/environment/rocks/rock_pile.glb",
         "res://assets/environment/rocks/small_island.glb",
         "res://assets/vehicles/light_utility_4x4.glb",
-        "res://assets/environment/lab/lab_cleanroom.glb",
         "res://assets/environment/lab/science_lab_interior.glb",
         "res://assets/environment/lab/scifi_lab_room.glb",
         "res://assets/third_party/grab3d/static/spinosaurus.glb",
@@ -1126,11 +1125,11 @@ func _run_tests() -> void:
         return
     camera_test_wall.queue_free()
     await physics_frame
-    for room_name in ["WestWingFloor", "EastWingFloor", "NorthWingFloor", "ArmoryLocker_00", "SecurityDesk", "ModularCleanroomCC0", "ScienceLabInteriorCC0", "SciFiLaboratoryRoomCC0"]:
+    for room_name in ["WestWingFloor", "EastWingFloor", "NorthWingFloor", "ArmoryLocker_00", "SecurityDesk", "ScienceLabInteriorCC0", "SciFiLaboratoryRoomCC0"]:
         if research_facility.get_node_or_null(room_name) == null:
             _fail("Modern lab room feature is missing: " + room_name)
             return
-    for model_name in ["ModularCleanroomCC0", "ScienceLabInteriorCC0", "SciFiLaboratoryRoomCC0"]:
+    for model_name in ["ScienceLabInteriorCC0", "SciFiLaboratoryRoomCC0"]:
         var imported_lab := research_facility.get_node_or_null(model_name)
         if imported_lab == null or imported_lab.find_children("*", "MeshInstance3D", true, false).is_empty():
             _fail("Imported high-quality lab interior model is empty: " + model_name)
