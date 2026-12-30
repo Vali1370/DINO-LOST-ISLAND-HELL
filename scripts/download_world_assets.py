@@ -19,7 +19,6 @@ ASSETS = [
     ("assets/environment/rocks/rock_pile.glb", "https://models.vinish.dev/rocks/rock-pile.glb"),
     ("assets/environment/rocks/small_island.glb", "https://models.vinish.dev/rocks/small-island.glb"),
     ("assets/vehicles/light_utility_4x4.glb", "https://models.vinish.dev/military-trucks-and-4x4s/light-utility-4x4.glb"),
-    ("assets/environment/lab/lab_cleanroom.glb", "https://cdn.3dassets.dev/assets/37185/v1/model.glb"),
     ("assets/environment/lab/science_lab_interior.glb", "https://mint.gg/free-3d-models/download/science-laboratory-interior.glb"),
     ("assets/environment/lab/scifi_lab_room.glb", "https://mint.gg/free-3d-models/download/sci-fi-laboratory-room.glb"),
 ]
