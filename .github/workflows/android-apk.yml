@@ -76,14 +76,26 @@ jobs:
       - name: Download high-detail cliffs, rocks and a driveable 4x4
         run: python3 scripts/download_world_assets.py
 
-      - name: Make laboratory GLBs compatible and mobile-efficient
+      - name: Make available laboratory GLBs compatible and mobile-efficient
         run: |
+          set -euo pipefail
           npm install --global @gltf-transform/cli
-          gltf-transform dequantize assets/environment/lab/lab_cleanroom.glb /tmp/lab_cleanroom_compatible.glb
-          gltf-transform join /tmp/lab_cleanroom_compatible.glb /tmp/lab_cleanroom_joined.glb --keepNamed false
-          mv /tmp/lab_cleanroom_joined.glb assets/environment/lab/lab_cleanroom.glb
-          echo "Optimized laboratory scene draw-call report:"
-          gltf-transform inspect assets/environment/lab/lab_cleanroom.glb --format=md
+          shopt -s nullglob
+          lab_models=(assets/environment/lab/*.glb)
+          if [ ${#lab_models[@]} -eq 0 ]; then
+            echo "No downloaded laboratory GLB found; the procedural multi-room laboratory remains the in-game fallback."
+            exit 0
+          fi
+          for model in "${lab_models[@]}"; do
+            base="$(basename "$model" .glb)"
+            compatible="/tmp/${base}_compatible.glb"
+            joined="/tmp/${base}_joined.glb"
+            echo "Optimizing laboratory model: $model"
+            gltf-transform dequantize "$model" "$compatible"
+            gltf-transform join "$compatible" "$joined" --keepNamed false
+            mv "$joined" "$model"
+            gltf-transform inspect "$model" --format=md
+          done
 
       - name: Download and audit Grab3D CC0 models
         run: python3 scripts/download_grab3d_assets.py
