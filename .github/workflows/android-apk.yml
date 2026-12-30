@@ -330,7 +330,7 @@ jobs:
           DEVICE=$(adb devices | awk '/^emulator-[0-9]+[[:space:]]+device$/ {print $1; exit}')
           BOOTED=false
           for i in $(seq 1 180); do
-            if [ "$(adb -s "$DEVICE" shell getprop sys.boot_completed 2>/dev/null | tr -d '\''\r'\'')" = "1" ]; then BOOTED=true; break; fi
+            if [ "$(adb -s "$DEVICE" shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; then BOOTED=true; break; fi
             sleep 5
           done
           if [ "$BOOTED" != true ]; then echo "Android boot timed out"; cat /tmp/dino-emulator.log; adb -s "$DEVICE" logcat -d -t 300 || true; exit 1; fi
