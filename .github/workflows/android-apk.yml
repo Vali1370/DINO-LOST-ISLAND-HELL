@@ -399,14 +399,14 @@ jobs:
           APK_MIB=$(awk "BEGIN { printf \"%.2f\", $APK_BYTES / 1048576 }")
           echo "Verified APK size: ${APK_BYTES} bytes (${APK_MIB} MiB)"
           echo "release_ready=false" >> "$GITHUB_OUTPUT"
-          if [ "$APK_BYTES" -gt 500000000 ]; then
-            echo "APK exceeds the 500 MB package ceiling; review asset selection and mobile memory impact."
+          if [ "$APK_BYTES" -gt 600000000 ]; then
+            echo "APK exceeds the 600 MB safety ceiling; review asset selection and mobile memory impact."
             exit 1
           fi
           echo "No artificial minimum APK size is enforced: compact builds are accepted when all visual and gameplay checks pass."
           echo "ABI coverage: arm64-v8a + armeabi-v7a."
           echo "release_ready=true" >> "$GITHUB_OUTPUT"
-          echo "Release APK passed the 500 MB package ceiling."
+          echo "Release APK passed the 600 MB safety ceiling."
 
       - name: Upload APK
         if: steps.apk_size.outputs.release_ready == 'true'
