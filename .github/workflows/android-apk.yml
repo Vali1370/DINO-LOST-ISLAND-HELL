@@ -339,28 +339,30 @@ jobs:
           adb -s "$DEVICE" logcat -c
           # Capture Godot logs live and wait for the actual main-menu marker.
           # Cold Android 15 emulator starts can take longer than a fixed 15-second delay.
-          adb -s "$DEVICE" logcat -v brief -s godot:I '*:S' > /tmp/dino-godot-live.log &
-          GODOT_LOGCAT_PID=$!
+          # Record the complete Android log: Godot's tag varies between export templates.
+          adb -s "$DEVICE" logcat -v threadtime > /tmp/dino-android-live.log &
+          ANDROID_LOGCAT_PID=$!
           adb -s "$DEVICE" shell monkey -p com.vali.dinolostisland 1
           STARTUP_OK=false
+          APP_SEEN=false
           for i in $(seq 1 120); do
-            if grep -q "DINO_MAIN_MENU_READY" /tmp/dino-godot-live.log; then
+            if grep -q "DINO_MAIN_MENU_READY" /tmp/dino-android-live.log; then
               STARTUP_OK=true
               break
             fi
-            if ! adb -s "$DEVICE" shell pidof com.vali.dinolostisland >/dev/null 2>&1; then
-              echo "Android app process exited before the main-menu marker."
-              break
-            fi
+            APP_PID=$(adb -s "$DEVICE" shell pidof com.vali.dinolostisland 2>/dev/null | tr -d '\r' || true)
+            if [ -n "$APP_PID" ]; then APP_SEEN=true; fi
             sleep 1
           done
-          kill "$GODOT_LOGCAT_PID" 2>/dev/null || true
-          adb -s "$DEVICE" shell pidof com.vali.dinolostisland
-          adb -s "$DEVICE" shell dumpsys package com.vali.dinolostisland | grep -E "versionCode=|targetSdk=|primaryCpuAbi="
-          adb -s "$DEVICE" logcat -d -v brief > /tmp/dino-android-logcat.txt
+          kill "$ANDROID_LOGCAT_PID" 2>/dev/null || true
+          wait "$ANDROID_LOGCAT_PID" 2>/dev/null || true
+          adb -s "$DEVICE" shell pidof com.vali.dinolostisland || true
+          adb -s "$DEVICE" shell dumpsys package com.vali.dinolostisland | grep -E "versionCode=|targetSdk=|primaryCpuAbi=" || true
+          adb -s "$DEVICE" logcat -d -v threadtime > /tmp/dino-android-logcat.txt
           if [ "$STARTUP_OK" != true ]; then
-            echo "Android app stayed alive but did not emit the main-menu startup marker within 120 seconds."
-            tail -n 400 /tmp/dino-android-logcat.txt
+            echo "Main-menu marker missing after 120 seconds. App process observed: $APP_SEEN"
+            echo "Relevant Android startup/crash log:"
+            grep -Ei "AndroidRuntime|FATAL|Fatal signal|SIGSEGV|SIGABRT|godot|Godot|ActivityTaskManager|ActivityManager|com.vali.dinolostisland|NoClassDefFoundError|UnsatisfiedLinkError|dlopen failed|Resources$" /tmp/dino-android-logcat.txt | tail -n 500 || true
             exit 1
           fi
           if grep -E "FATAL EXCEPTION|Fatal signal|SIGSEGV|SIGABRT|Process .* has died" /tmp/dino-android-logcat.txt; then
