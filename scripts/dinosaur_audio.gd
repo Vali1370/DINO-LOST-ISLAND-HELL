@@ -9,13 +9,18 @@ func _ready() -> void:
     _rng.randomize()
     call_deferred("_start_island_score")
 
+var _music_start_pending: bool = false
+
 func _start_island_score() -> void:
-    if not music_enabled:
+    if not music_enabled or _music_start_pending:
         return
-    # Let the initial scene draw before synthesizing the 14-second ambient
-    # score. This keeps procedural audio generation off the first startup frame.
-    await get_tree().process_frame
-    if not music_enabled:
+    # Do not synthesize audio while Android is presenting its first scene.
+    # The 14-second score is generated on the main thread, so defer it until
+    # the menu has had time to render and accept input.
+    _music_start_pending = true
+    await get_tree().create_timer(2.5).timeout
+    _music_start_pending = false
+    if not music_enabled or not is_inside_tree():
         return
     if is_instance_valid(_music_player):
         if not _music_player.playing:
