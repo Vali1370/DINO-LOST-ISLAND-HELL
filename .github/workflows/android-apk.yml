@@ -336,10 +336,33 @@ jobs:
           if [ "$BOOTED" != true ]; then echo "Android boot timed out"; cat /tmp/dino-emulator.log; adb -s "$DEVICE" logcat -d -t 300 || true; exit 1; fi
           adb -s "$DEVICE" shell getprop ro.product.cpu.abilist
           if ! adb -s "$DEVICE" install -r build/DINO-LOST-ISLAND.apk; then adb -s "$DEVICE" logcat -d -t 500; exit 1; fi
+          adb -s "$DEVICE" logcat -c
           adb -s "$DEVICE" shell monkey -p com.vali.dinolostisland 1
           sleep 15
           adb -s "$DEVICE" shell pidof com.vali.dinolostisland
           adb -s "$DEVICE" shell dumpsys package com.vali.dinolostisland | grep -E "versionCode=|targetSdk=|primaryCpuAbi="
+          adb -s "$DEVICE" logcat -d -v brief > /tmp/dino-android-logcat.txt
+          if ! grep -q "DINO_MAIN_MENU_READY" /tmp/dino-android-logcat.txt; then
+            echo "Android app process exists but the real main-menu startup marker was not emitted."
+            tail -n 400 /tmp/dino-android-logcat.txt
+            exit 1
+          fi
+          if grep -E "FATAL EXCEPTION|Fatal signal|SIGSEGV|SIGABRT|Process .* has died" /tmp/dino-android-logcat.txt; then
+            echo "Android startup log contains a fatal crash."
+            exit 1
+          fi
+          adb -s "$DEVICE" shell screencap -p /sdcard/dino-startup.png
+          adb -s "$DEVICE" pull /sdcard/dino-startup.png /tmp/dino-startup.png
+          python3 - <<'PY'
+          from PIL import Image, ImageStat
+          image = Image.open("/tmp/dino-startup.png").convert("RGB")
+          if image.width < 300 or image.height < 300:
+              raise SystemExit(f"Android startup screenshot is unexpectedly small: {image.size}")
+          if max(ImageStat.Stat(image).stddev) < 2.0:
+              raise SystemExit("Android startup screenshot is effectively blank.")
+          print(f"ANDROID MAIN MENU SCREENSHOT OK: {image.width}x{image.height}")
+          PY
+          echo "ANDROID MAIN MENU STARTUP OK: runtime marker, live process and nonblank screenshot verified."
       - name: Verify APK archive integrity
         if: github.event_name == 'push' || inputs.build_apk == true
         run: |
