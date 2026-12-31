@@ -108,7 +108,7 @@ func _layout_buttons() -> void:
         button.add_theme_font_size_override("font_size", roundi(clampf(18.0 * scale_factor, 14.0, 23.0)))
     joystick_center = Vector2((112.0 if viewport_size.x >= 480.0 else 88.0) * scale_factor, viewport_size.y - 112.0 * scale_factor)
     joystick_radius = (68.0 if viewport_size.x >= 480.0 else 56.0) * scale_factor
-    look_center = Vector2(viewport_size.x - 112.0 * scale_factor, viewport_size.y * 0.34)
+    look_center = Vector2(viewport_size.x - 112.0 * scale_factor, viewport_size.y * 0.27)
     look_radius = 48.0 * scale_factor
     queue_redraw()
 
