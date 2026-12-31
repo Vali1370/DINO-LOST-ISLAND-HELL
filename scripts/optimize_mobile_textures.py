@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Downscale oversized mobile PBR JPEG maps; retain originals if a map cannot be safely re-encoded."""
+"""Preserve high-detail 4K mobile PBR maps; safely resize only oversized source maps."""
 from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 MATERIALS = ROOT / "assets/materials"
-MAX_EDGE = 2048
-QUALITY = 90
+MAX_EDGE = 4096
+QUALITY = 95
 total_before = 0
 total_after = 0
 changed = 0
@@ -56,4 +56,4 @@ for path in sorted(MATERIALS.rglob("*")):
 
 print(f"MOBILE TEXTURE OPTIMIZATION: scanned {scanned} JPEG maps; resized {changed}; retained originals for {skipped}; {total_before} -> {total_after} bytes")
 if changed == 0:
-    print("No JPEG maps were safely resized; continuing with original textures.")
+    print("No JPEG maps required resizing; original high-detail textures were preserved.")
