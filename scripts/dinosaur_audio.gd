@@ -12,6 +12,11 @@ func _ready() -> void:
 func _start_island_score() -> void:
     if not music_enabled:
         return
+    # Let the initial scene draw before synthesizing the 14-second ambient
+    # score. This keeps procedural audio generation off the first startup frame.
+    await get_tree().process_frame
+    if not music_enabled:
+        return
     if is_instance_valid(_music_player):
         if not _music_player.playing:
             _music_player.play()
