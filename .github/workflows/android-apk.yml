@@ -337,13 +337,29 @@ jobs:
           adb -s "$DEVICE" shell getprop ro.product.cpu.abilist
           if ! adb -s "$DEVICE" install -r build/DINO-LOST-ISLAND.apk; then adb -s "$DEVICE" logcat -d -t 500; exit 1; fi
           adb -s "$DEVICE" logcat -c
+          # Capture Godot logs live and wait for the actual main-menu marker.
+          # Cold Android 15 emulator starts can take longer than a fixed 15-second delay.
+          adb -s "$DEVICE" logcat -v brief -s godot:I '*:S' > /tmp/dino-godot-live.log &
+          GODOT_LOGCAT_PID=$!
           adb -s "$DEVICE" shell monkey -p com.vali.dinolostisland 1
-          sleep 15
+          STARTUP_OK=false
+          for i in $(seq 1 120); do
+            if grep -q "DINO_MAIN_MENU_READY" /tmp/dino-godot-live.log; then
+              STARTUP_OK=true
+              break
+            fi
+            if ! adb -s "$DEVICE" shell pidof com.vali.dinolostisland >/dev/null 2>&1; then
+              echo "Android app process exited before the main-menu marker."
+              break
+            fi
+            sleep 1
+          done
+          kill "$GODOT_LOGCAT_PID" 2>/dev/null || true
           adb -s "$DEVICE" shell pidof com.vali.dinolostisland
           adb -s "$DEVICE" shell dumpsys package com.vali.dinolostisland | grep -E "versionCode=|targetSdk=|primaryCpuAbi="
           adb -s "$DEVICE" logcat -d -v brief > /tmp/dino-android-logcat.txt
-          if ! grep -q "DINO_MAIN_MENU_READY" /tmp/dino-android-logcat.txt; then
-            echo "Android app process exists but the real main-menu startup marker was not emitted."
+          if [ "$STARTUP_OK" != true ]; then
+            echo "Android app stayed alive but did not emit the main-menu startup marker within 120 seconds."
             tail -n 400 /tmp/dino-android-logcat.txt
             exit 1
           fi
@@ -351,6 +367,7 @@ jobs:
             echo "Android startup log contains a fatal crash."
             exit 1
           fi
+          sleep 3
           adb -s "$DEVICE" shell screencap -p /sdcard/dino-startup.png
           adb -s "$DEVICE" pull /sdcard/dino-startup.png /tmp/dino-startup.png
           python3 - <<'PY'
