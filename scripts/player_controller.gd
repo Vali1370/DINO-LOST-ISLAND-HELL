@@ -132,6 +132,11 @@ func _physics_process(delta: float) -> void:
     if is_instance_valid(mobile_controls):
         mobile_move = mobile_controls.get_move_vector()
         mobile_run = mobile_controls.is_running()
+        # The right-hand C-stick supplies camera look while the left stick moves.
+        if mobile_controls.has_method("get_look_vector"):
+            var mobile_look: Vector2 = mobile_controls.get_look_vector()
+            if mobile_look.length() > 0.05:
+                _rotate_look(mobile_look * 7.0, touch_sensitivity)
         if mobile_controls.consume_jump():
             jump_pressed = true
         if mobile_controls.consume_fire():
