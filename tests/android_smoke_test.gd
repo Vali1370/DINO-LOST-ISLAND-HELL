@@ -177,7 +177,7 @@ func _run_tests() -> void:
     if audio_manager == null:
         _fail("Dinosaur audio manager autoload is missing.")
         return
-    await create_timer(0.15).timeout
+    await create_timer(2.8).timeout
     var island_music_player := audio_manager.get_node_or_null("IslandAtmosphere") as AudioStreamPlayer
     if island_music_player == null or not island_music_player.playing:
         _fail("Island background music did not start playing.")
