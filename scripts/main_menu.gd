@@ -10,6 +10,7 @@ func _ready() -> void:
     add_to_group("main_menu")
     get_viewport().size_changed.connect(_layout_menu)
     _build()
+    print("DINO_MAIN_MENU_READY: startup menu and five actions created")
 
 func _build() -> void:
     var bg := ColorRect.new()
