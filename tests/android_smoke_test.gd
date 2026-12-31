@@ -69,6 +69,28 @@ func _run_tests() -> void:
     if menu_script == null:
         _fail("Main menu script could not be loaded.")
         return
+    # Exercise the real startup menu, not just its script resource. Earlier
+    # smoke tests verified gameplay systems but did not instantiate MainMenu.
+    var main_menu_scene := load("res://scenes/MainMenu.tscn") as PackedScene
+    if main_menu_scene == null:
+        _fail("Main menu PackedScene could not be loaded.")
+        return
+    var main_menu_instance := main_menu_scene.instantiate() as Control
+    if main_menu_instance == null:
+        _fail("Main menu scene did not instantiate as a Control.")
+        return
+    root.add_child(main_menu_instance)
+    await process_frame
+    var menu_buttons := main_menu_instance.find_children("*", "Button", true, false)
+    if menu_buttons.size() != 5:
+        _fail("Main menu did not create all five expected buttons.")
+        return
+    if main_menu_instance.get_child_count() < 2:
+        _fail("Main menu did not build its visible UI tree.")
+        return
+    main_menu_instance.queue_free()
+    await process_frame
+    print("MAIN MENU STARTUP OK: MainMenu.tscn instantiated and built UI controls.")
     if String(settings.call("text", "settings")).is_empty():
         _fail("Settings localization returned an empty label.")
         return
