@@ -54,9 +54,17 @@ func _build_hud() -> void:
     cinematic_overlay.name = "CinematicLensGrade"
     cinematic_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     cinematic_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    var cinematic_material := ShaderMaterial.new()
-    cinematic_material.shader = load("res://shaders/cinematic_lens.gdshader") as Shader
-    cinematic_overlay.material = cinematic_material
+    # A missing runtime-loaded shader must never turn this full-screen ColorRect
+    # into an opaque white layer over the 3D world on Android.
+    cinematic_overlay.color = Color(1.0, 1.0, 1.0, 0.0)
+    var cinematic_shader := load("res://shaders/cinematic_lens.gdshader") as Shader
+    if cinematic_shader != null:
+        var cinematic_material := ShaderMaterial.new()
+        cinematic_material.shader = cinematic_shader
+        cinematic_overlay.material = cinematic_material
+    else:
+        cinematic_overlay.visible = false
+        push_warning("Cinematic lens shader is unavailable; leaving the 3D view unobstructed.")
     root.add_child(cinematic_overlay)
     root.move_child(cinematic_overlay, 0)
 
