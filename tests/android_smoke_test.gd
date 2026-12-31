@@ -65,6 +65,15 @@ func _run_tests() -> void:
     if not ResourceLoader.exists("res://scenes/MainMenu.tscn"):
         _fail("Bilingual main menu scene is missing.")
         return
+    # The HUD loads this shader dynamically; the Android export preset must
+    # explicitly include it or a default white ColorRect can cover the world.
+    var cinematic_shader_path := "res://shaders/cinematic_lens.gdshader"
+    if not ResourceLoader.exists(cinematic_shader_path):
+        _fail("Cinematic lens shader is missing from the project resources.")
+        return
+    if load(cinematic_shader_path) as Shader == null:
+        _fail("Cinematic lens shader could not be loaded.")
+        return
     var menu_script := load("res://scripts/main_menu.gd")
     if menu_script == null:
         _fail("Main menu script could not be loaded.")
