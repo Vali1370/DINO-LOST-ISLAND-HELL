@@ -4,6 +4,10 @@ var joystick_center := Vector2(112.0, 0.0)
 var joystick_radius := 68.0
 var joystick_vector := Vector2.ZERO
 var joystick_touch := -1
+var look_center := Vector2.ZERO
+var look_radius := 48.0
+var look_vector := Vector2.ZERO
+var look_touch := -1
 var run_pressed := false
 var jump_requested := false
 var fire_pressed := false
@@ -104,6 +108,8 @@ func _layout_buttons() -> void:
         button.add_theme_font_size_override("font_size", roundi(clampf(18.0 * scale_factor, 14.0, 23.0)))
     joystick_center = Vector2((112.0 if viewport_size.x >= 480.0 else 88.0) * scale_factor, viewport_size.y - 112.0 * scale_factor)
     joystick_radius = (68.0 if viewport_size.x >= 480.0 else 56.0) * scale_factor
+    look_center = Vector2(viewport_size.x - 112.0 * scale_factor, viewport_size.y * 0.34)
+    look_radius = 48.0 * scale_factor
     queue_redraw()
 
 func apply_ui_scale() -> void:
@@ -121,21 +127,40 @@ func _input(event: InputEvent) -> void:
             joystick_touch = event.index
             _update_joystick(event.position)
             get_viewport().set_input_as_handled()
+        elif event.pressed and look_touch == -1 and event.position.x > get_viewport_rect().size.x * 0.62 and event.position.y > get_viewport_rect().size.y * 0.18 and event.position.y < get_viewport_rect().size.y * 0.58:
+            look_touch = event.index
+            _update_look(event.position)
+            get_viewport().set_input_as_handled()
         elif not event.pressed and event.index == joystick_touch:
             joystick_touch = -1
             joystick_vector = Vector2.ZERO
             queue_redraw()
             get_viewport().set_input_as_handled()
+        elif not event.pressed and event.index == look_touch:
+            look_touch = -1
+            look_vector = Vector2.ZERO
+            queue_redraw()
+            get_viewport().set_input_as_handled()
     elif event is InputEventScreenDrag and event.index == joystick_touch:
         _update_joystick(event.position)
+        get_viewport().set_input_as_handled()
+    elif event is InputEventScreenDrag and event.index == look_touch:
+        _update_look(event.position)
         get_viewport().set_input_as_handled()
 
 func _update_joystick(screen_position: Vector2) -> void:
     joystick_vector = (screen_position - joystick_center).limit_length(joystick_radius) / joystick_radius
     queue_redraw()
 
+func _update_look(screen_position: Vector2) -> void:
+    look_vector = (screen_position - look_center).limit_length(look_radius) / look_radius
+    queue_redraw()
+
 func get_move_vector() -> Vector2:
     return joystick_vector
+
+func get_look_vector() -> Vector2:
+    return look_vector
 
 func is_running() -> bool:
     return run_pressed
@@ -191,3 +216,7 @@ func _draw() -> void:
         draw_circle(joystick_center, joystick_radius, Color(0.035, 0.055, 0.045, 0.42))
         draw_arc(joystick_center, joystick_radius, 0.0, TAU, 56, Color(0.78, 0.83, 0.7, 0.72), 3.0)
         draw_circle(joystick_center + joystick_vector * joystick_radius, 27.0, Color(0.76, 0.82, 0.68, 0.68))
+        # C-stick zone: the right thumb controls camera look, like Dolphin's overlay.
+        draw_circle(look_center, look_radius, Color(0.035, 0.055, 0.045, 0.32))
+        draw_arc(look_center, look_radius, 0.0, TAU, 48, Color(0.82, 0.76, 0.48, 0.62), 2.5)
+        draw_circle(look_center + look_vector * look_radius, 18.0, Color(0.78, 0.68, 0.40, 0.62))
