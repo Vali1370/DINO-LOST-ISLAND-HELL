@@ -566,17 +566,18 @@ func _create_research_facility() -> void:
     sign_label.modulate = Color(0.68, 0.9, 0.96)
     building.add_child(sign_label)
 
-    # Interior laboratory furniture, server racks and illuminated specimen stations.
+    # Use the imported modular science equipment instead of placeholder cube furniture.
+    var kit_root := "res://assets/third_party/quaternius/modular_scifi/Modular SciFi MegaKit[Standard]/FBX (Unity)/"
+    var computer_asset := kit_root + "Props/Prop_Computer.fbx"
+    var access_asset := kit_root + "Props/Prop_AccessPoint.fbx"
     for side in [-1.0, 1.0]:
         var x: float = float(side) * 5.6
-        _add_box(building, "LabBench", Vector3(2.6, 0.28, 1.2), Vector3(x, 1.05, -2.7), dark_concrete)
-        _add_box(building, "LabCabinet", Vector3(1.9, 1.65, 0.85), Vector3(x, 0.95, -5.3), concrete)
-        _add_box(building, "LabMonitor", Vector3(1.1, 0.72, 0.12), Vector3(x, 2.0, -2.85), glass)
-        _add_box(building, "LabMonitorGlow", Vector3(0.72, 0.38, 0.05), Vector3(x, 2.02, -2.77), cyan)
+        _add_imported_lab_model(building, computer_asset, "CentralLabWorkstation_%s" % ("West" if side < 0.0 else "East"), Vector3(x, 0.0, -2.7), 1.15)
+        _add_imported_lab_model(building, access_asset, "CentralLabAccessTerminal_%s" % ("West" if side < 0.0 else "East"), Vector3(x, 0.0, -5.3), 0.9)
 
-    _add_box(building, "CentralResearchTable", Vector3(2.5, 0.95, 3.1), Vector3(0.0, 0.65, -4.2), dark_concrete)
-    _add_box(building, "SpecimenContainmentPodA", Vector3(1.15, 3.4, 1.15), Vector3(-3.5, 1.9, 2.6), glass)
-    _add_box(building, "SpecimenContainmentPodB", Vector3(1.15, 3.4, 1.15), Vector3(3.5, 1.9, 2.6), glass)
+    _add_imported_lab_model(building, computer_asset, "CentralResearchConsole", Vector3(0.0, 0.0, -4.2), 1.35)
+    _add_imported_lab_model(building, access_asset, "SpecimenControlTerminalA", Vector3(-3.5, 0.0, 2.6), 1.0)
+    _add_imported_lab_model(building, access_asset, "SpecimenControlTerminalB", Vector3(3.5, 0.0, 2.6), 1.0)
 
     var hazard_bar := _add_box(building, "EntranceHazardStripe", Vector3(5.6, 0.13, 0.12), Vector3(0.0, 0.52, 7.35), hazard)
     hazard_bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -839,15 +840,15 @@ func _create_underground_lab(building: Node3D, concrete: Material, dark_concrete
         _add_visual_box(building, "LadderRung_%02d" % rung_index, Vector3(1.3, 0.13, 0.18), Vector3(0.0, rung_y, ladder_z), hazard)
     _add_visual_box(building, "LadderBottomLanding", Vector3(2.0, 0.18, 1.1), Vector3(0.0, -8.5, ladder_z - 0.42), dark_concrete)
 
-    # Server racks, specimen storage and a central research bench give the
-    # lower room its own readable layout instead of a bare underground box.
+    # Replace the lower-room cube props with imported science consoles and access hardware.
+    var kit_root := "res://assets/third_party/quaternius/modular_scifi/Modular SciFi MegaKit[Standard]/FBX (Unity)/"
+    var computer_asset := kit_root + "Props/Prop_Computer.fbx"
+    var access_asset := kit_root + "Props/Prop_AccessPoint.fbx"
     for side in [-1.0, 1.0]:
         var x: float = float(side) * 6.3
-        _add_box(lab, "UndergroundServerRack", Vector3(1.2, 3.4, 1.5), Vector3(x, 0.9, -5.8), dark_concrete)
-        _add_box(lab, "ServerStatusScreen", Vector3(0.86, 0.62, 0.08), Vector3(x, 1.3, -5.0), cyan)
-    _add_box(lab, "UndergroundResearchBench", Vector3(3.8, 1.1, 1.7), Vector3(0.0, 0.55, -4.8), dark_concrete)
-    _add_box(lab, "ContainmentTankA", Vector3(1.5, 3.8, 1.5), Vector3(-4.4, 1.0, 5.4), glass)
-    _add_box(lab, "ContainmentTankB", Vector3(1.5, 3.8, 1.5), Vector3(4.4, 1.0, 5.4), glass)
+        _add_imported_lab_model(lab, computer_asset, "UndergroundServerConsole_%s" % ("West" if side < 0.0 else "East"), Vector3(x, 0.0, -5.8), 1.25)
+        _add_imported_lab_model(lab, access_asset, "UndergroundSpecimenTerminal_%s" % ("West" if side < 0.0 else "East"), Vector3(x, 0.0, 5.4), 1.0)
+    _add_imported_lab_model(lab, computer_asset, "UndergroundResearchWorkstation", Vector3(0.0, 0.0, -4.8), 1.5)
     _add_box(lab, "HazardWarningPanel", Vector3(4.6, 0.72, 0.16), Vector3(0.0, 4.0, -8.68), hazard)
 
     # Give the underground chamber a stronger research-facility identity:
