@@ -7,7 +7,8 @@ extends Node3D
 @export var orbit_speed: float = 0.16
 @export var swoop_speed: float = 8.0
 @export var swoop_damage: float = 8.0
-@export var max_health: float = 120.0
+@export var max_health: float = 220.0
+@export var alert_distance: float = 12.0
 
 var _model_root: Node3D
 var _animation_player: AnimationPlayer
@@ -19,6 +20,7 @@ var _swoop_hit: bool = false
 var _target: Node3D
 var health: float = 120.0
 var _hit_flash_timer: float = 0.0
+var _alerted: bool = false
 var _hit_material := StandardMaterial3D.new()
 var _flash_meshes: Array[MeshInstance3D] = []
 
@@ -98,7 +100,7 @@ func _process(delta: float) -> void:
                     _animation_player.play("Flap")
     else:
         global_position = global_position.lerp(desired, clampf(delta * 1.15, 0.0, 1.0))
-        if is_instance_valid(_target) and _swoop_cooldown <= 0.0 and global_position.distance_to(_target.global_position) < 32.0:
+        if _alerted and is_instance_valid(_target) and _swoop_cooldown <= 0.0 and global_position.distance_to(_target.global_position) < 25.0:
             _swoop_timer = 2.8
             _swoop_hit = false
             if is_instance_valid(_animation_player) and _animation_player.has_animation("Bank"):
@@ -117,10 +119,30 @@ func _process(delta: float) -> void:
 func take_damage(amount: float) -> void:
     if health <= 0.0:
         return
+    _alerted = true
     health = maxf(health - amount, 0.0)
     _hit_flash_timer = 0.16
     for mesh_instance in _flash_meshes:
         if is_instance_valid(mesh_instance):
             mesh_instance.material_overlay = _hit_material
     if health <= 0.0:
-        queue_free()
+        _leave_blood_mark()
+        set_process(false)
+        var hit_body := get_node_or_null("PteranodonHitBody") as StaticBody3D
+        if hit_body != null:
+            hit_body.queue_free()
+        get_tree().create_timer(50.0).timeout.connect(queue_free)
+
+func _leave_blood_mark() -> void:
+    var blood := MeshInstance3D.new()
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = 0.42
+    mesh.bottom_radius = 0.42
+    mesh.height = 0.012
+    blood.mesh = mesh
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(0.19, 0.012, 0.008, 0.88)
+    material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    blood.material_override = material
+    get_parent().add_child(blood)
+    blood.global_position = global_position + Vector3(0.0, 0.025, 0.0)
