@@ -30,6 +30,11 @@ var _briefing_controls_unhandled_input_enabled: bool = true
 var _briefing_original_canvas_layer: int = 1
 var _briefing_original_root_mouse_filter: int = Control.MOUSE_FILTER_IGNORE
 var _hud_content: Control
+var squad_panel: PanelContainer
+var squad_status_label: Label
+var squad_select_buttons: Array[Button] = []
+var selected_squad_member: int = 0
+var squad_members: Array[Node] = []
 
 func _ready() -> void:
     add_to_group("hud")
@@ -133,6 +138,8 @@ func _build_hud() -> void:
     stage_label.add_theme_color_override("font_color", Color(0.9, 0.78, 0.48))
     _hud_content.add_child(stage_label)
 
+    _build_squad_command_panel()
+
     objective_label = Label.new()
     objective_label.text = "OBJECTIVE: FIND THE SECURITY KEYCARD"
     objective_label.position = Vector2(28, 88)
@@ -212,6 +219,100 @@ func _build_hud() -> void:
     menu_button.visible = false
     menu_button.pressed.connect(_on_return_menu_pressed)
     game_over_panel.add_child(menu_button)
+
+func _build_squad_command_panel() -> void:
+    squad_panel = PanelContainer.new()
+    squad_panel.name = "SquadCommandPanel"
+    squad_panel.anchor_left = 1.0
+    squad_panel.anchor_right = 1.0
+    squad_panel.offset_left = -282
+    squad_panel.offset_right = -18
+    squad_panel.offset_top = 82
+    squad_panel.offset_bottom = 222
+    squad_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color(0.025, 0.055, 0.045, 0.82)
+    style.border_color = Color(0.45, 0.62, 0.48, 0.8)
+    style.set_border_width_all(1)
+    style.set_corner_radius_all(10)
+    style.content_margin_left = 8
+    style.content_margin_right = 8
+    style.content_margin_top = 6
+    style.content_margin_bottom = 6
+    squad_panel.add_theme_stylebox_override("panel", style)
+    _hud_content.add_child(squad_panel)
+    var layout := VBoxContainer.new()
+    layout.add_theme_constant_override("separation", 4)
+    squad_panel.add_child(layout)
+    squad_status_label = Label.new()
+    squad_status_label.text = GameSettings.localized("SQUAD COMMAND", "فرماندهی گروه")
+    squad_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    squad_status_label.add_theme_font_size_override("font_size", 13)
+    squad_status_label.add_theme_color_override("font_color", Color(0.9, 0.83, 0.55))
+    layout.add_child(squad_status_label)
+    var select_row := HBoxContainer.new()
+    select_row.add_theme_constant_override("separation", 5)
+    layout.add_child(select_row)
+    for i in range(2):
+        var select_button := Button.new()
+        select_button.text = GameSettings.localized("SOLDIER %d" % (i + 1), "سرباز %d" % (i + 1))
+        select_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        select_button.add_theme_font_size_override("font_size", 11)
+        select_button.pressed.connect(_on_squad_select.bind(i))
+        select_row.add_child(select_button)
+        squad_select_buttons.append(select_button)
+    var command_grid := GridContainer.new()
+    command_grid.columns = 3
+    command_grid.add_theme_constant_override("h_separation", 4)
+    command_grid.add_theme_constant_override("v_separation", 3)
+    layout.add_child(command_grid)
+    var commands := [
+        ["FOLLOW", "FOLLOW", "دنبال"],
+        ["HOLD", "HOLD", "بایست"],
+        ["ADVANCE", "ADVANCE", "جلو"],
+        ["RETREAT", "BACK", "عقب"],
+        ["FIRE", "FIRE", "شلیک"]
+    ]
+    for item in commands:
+        var command_button := Button.new()
+        command_button.text = String(item[2] if GameSettings.language == "fa" else item[1])
+        command_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        command_button.add_theme_font_size_override("font_size", 11)
+        command_button.pressed.connect(_on_squad_command.bind(String(item[0])))
+        command_grid.add_child(command_button)
+    squad_panel.visible = false
+
+func register_companion(companion: Node) -> void:
+    if not is_instance_valid(companion) or squad_members.has(companion):
+        return
+    squad_members.append(companion)
+    squad_panel.visible = not squad_members.is_empty()
+    _refresh_squad_selection()
+
+func _on_squad_select(index: int) -> void:
+    if index < 0 or index >= squad_members.size():
+        return
+    selected_squad_member = index
+    _refresh_squad_selection()
+
+func _refresh_squad_selection() -> void:
+    for i in range(squad_members.size()):
+        var member := squad_members[i]
+        if is_instance_valid(member) and member.has_method("set_squad_selected"):
+            member.call("set_squad_selected", i == selected_squad_member, i)
+        if i < squad_select_buttons.size():
+            squad_select_buttons[i].disabled = i == selected_squad_member
+            squad_select_buttons[i].text = ("● " if i == selected_squad_member else "") + GameSettings.localized("SOLDIER %d" % (i + 1), "سرباز %d" % (i + 1))
+
+func _on_squad_command(command: String) -> void:
+    if selected_squad_member < 0 or selected_squad_member >= squad_members.size():
+        return
+    var member := squad_members[selected_squad_member]
+    if is_instance_valid(member) and member.has_method("issue_command"):
+        member.call("issue_command", command)
+        var labels := {"FOLLOW": ["Following", "دنبال می‌کند"], "HOLD": ["Holding position", "در موضع می‌ماند"], "ADVANCE": ["Advance", "به جلو حرکت می‌کند"], "RETREAT": ["Fall back", "عقب‌نشینی می‌کند"], "FIRE": ["Engage target", "به دشمن شلیک می‌کند"]}
+        var pair: Array = labels.get(command, ["Command sent", "دستور صادر شد"])
+        show_message(String(pair[1] if GameSettings.language == "fa" else pair[0]))
 
 func apply_ui_scale() -> void:
     if not is_instance_valid(_hud_content):
