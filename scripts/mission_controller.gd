@@ -459,7 +459,11 @@ func _create_research_facility() -> void:
     # A complete, walk-in building: floor, four walls, roof and a clear doorway.
     if stage_number == 3:
         _add_box(building, "LabFloorWest", Vector3(7.2, 0.12, 16.0), Vector3(-5.4, -0.04, 0.0), concrete)
-        _add_box(building, "LabFloorEast", Vector3(7.2, 0.12, 16.0), Vector3(5.4, -0.04, 0.0), concrete)
+        # Leave a 3.2m square lift shaft through the east side of the main hall.
+        _add_box(building, "LabFloorEastWestStrip", Vector3(2.0, 0.12, 16.0), Vector3(2.8, -0.04, 0.0), concrete)
+        _add_box(building, "LabFloorEastEastStrip", Vector3(2.0, 0.12, 16.0), Vector3(8.0, -0.04, 0.0), concrete)
+        _add_box(building, "LabFloorEastNorthStrip", Vector3(3.2, 0.12, 6.4), Vector3(5.4, -0.04, -4.8), concrete)
+        _add_box(building, "LabFloorEastSouthStrip", Vector3(3.2, 0.12, 6.4), Vector3(5.4, -0.04, 4.8), concrete)
         _add_box(building, "LabFloorRear", Vector3(3.6, 0.12, 6.2), Vector3(0.0, -0.04, -4.9), concrete)
         _add_box(building, "LabFloorFront", Vector3(3.6, 0.12, 6.2), Vector3(0.0, -0.04, 4.9), concrete)
     else:
@@ -623,6 +627,10 @@ func _create_research_facility() -> void:
         building.add_child(hatch_label)
         _create_research_wings(building, concrete, dark_concrete, glass, cyan, hazard)
         _create_underground_lab(building, concrete, dark_concrete, glass, cyan, hazard)
+        var elevator := Node3D.new()
+        elevator.name = "FunctionalResearchElevator"
+        elevator.set_script(load("res://scripts/lab_elevator.gd"))
+        building.add_child(elevator)
 
     var light := OmniLight3D.new()
     light.light_color = Color(0.32, 0.72, 1.0)
@@ -825,7 +833,11 @@ func _create_underground_lab(building: Node3D, concrete: Material, dark_concrete
     lab.position = Vector3(0.0, -8.0, 0.0)
     building.add_child(lab)
 
-    _add_box(lab, "UndergroundFloor", Vector3(18.0, 0.35, 18.0), Vector3(0.0, -0.82, 0.0), dark_concrete)
+    # Match the lift opening above so the cabin reaches the lower chamber without clipping.
+    _add_box(lab, "UndergroundFloorWest", Vector3(12.8, 0.35, 18.0), Vector3(-2.6, -0.82, 0.0), dark_concrete)
+    _add_box(lab, "UndergroundFloorEast", Vector3(2.0, 0.35, 18.0), Vector3(8.0, -0.82, 0.0), dark_concrete)
+    _add_box(lab, "UndergroundFloorNorth", Vector3(3.2, 0.35, 7.4), Vector3(5.4, -0.82, -5.3), dark_concrete)
+    _add_box(lab, "UndergroundFloorSouth", Vector3(3.2, 0.35, 7.4), Vector3(5.4, -0.82, 5.3), dark_concrete)
     _add_box(lab, "UndergroundWestWall", Vector3(0.55, 8.5, 18.0), Vector3(-9.0, 3.45, 0.0), concrete)
     _add_box(lab, "UndergroundEastWall", Vector3(0.55, 8.5, 18.0), Vector3(9.0, 3.45, 0.0), concrete)
     _add_box(lab, "UndergroundRearWall", Vector3(18.0, 8.5, 0.55), Vector3(0.0, 3.45, -9.0), concrete)
