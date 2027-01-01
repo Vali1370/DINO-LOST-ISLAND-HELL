@@ -6,8 +6,20 @@ extends CharacterBody3D
 @export var follow_speed: float = 5.2
 @export var support_range: float = 24.0
 @export var support_damage: float = 7.0
+@export var command_arrival_distance: float = 1.8
 
+const COMMAND_FOLLOW := "FOLLOW"
+const COMMAND_HOLD := "HOLD"
+const COMMAND_ADVANCE := "ADVANCE"
+const COMMAND_RETREAT := "RETREAT"
+const COMMAND_FIRE := "FIRE"
+
+var current_command: String = COMMAND_FOLLOW
+var squad_index: int = 0
+var is_selected: bool = false
+var _command_position: Vector3
 var _player: Node3D
+var _selection_ring: MeshInstance3D
 var _model_root: Node3D
 var _animator: AnimationPlayer
 var _fire_cooldown: float = 0.0
@@ -46,6 +58,47 @@ func _ready() -> void:
     _muzzle_flash.visible = false
     add_child(_muzzle_flash)
     _player = _find_player()
+    _selection_ring = MeshInstance3D.new()
+    _selection_ring.name = "SquadSelectionRing"
+    var ring_mesh := TorusMesh.new()
+    ring_mesh.inner_radius = 0.48
+    ring_mesh.outer_radius = 0.58
+    _selection_ring.mesh = ring_mesh
+    var ring_material := StandardMaterial3D.new()
+    ring_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    ring_material.albedo_color = Color(0.18, 0.82, 1.0, 0.92)
+    ring_material.emission_enabled = true
+    ring_material.emission = Color(0.05, 0.38, 0.8)
+    _selection_ring.material_override = ring_material
+    _selection_ring.position.y = 0.08
+    _selection_ring.rotation.x = PI * 0.5
+    _selection_ring.visible = false
+    add_child(_selection_ring)
+
+func set_squad_selected(selected: bool, index: int = -1) -> void:
+    is_selected = selected
+    if index >= 0:
+        squad_index = index
+    if is_instance_valid(_selection_ring):
+        _selection_ring.visible = selected
+
+func issue_command(command: String) -> void:
+    if not [COMMAND_FOLLOW, COMMAND_HOLD, COMMAND_ADVANCE, COMMAND_RETREAT, COMMAND_FIRE].has(command):
+        return
+    current_command = command
+    if command == COMMAND_ADVANCE or command == COMMAND_RETREAT:
+        _command_position = _get_player_command_position(command)
+    elif command == COMMAND_HOLD:
+        _command_position = global_position
+
+func _get_player_command_position(command: String) -> Vector3:
+    if not is_instance_valid(_player):
+        return global_position
+    var forward := -_player.global_transform.basis.z.normalized()
+    var distance := 11.0 if command == COMMAND_ADVANCE else -9.0
+    var target := _player.global_position + forward * distance
+    target.y = global_position.y
+    return target
 
 func _normalize_model_height() -> void:
     if DisplayServer.get_name() == "headless":
@@ -90,29 +143,45 @@ func _physics_process(delta: float) -> void:
     if not is_instance_valid(_player):
         return
 
-    var desired := _player.global_transform * Vector3(follow_offset.x, 0.0, follow_offset.y)
+    var desired := global_position
+    match current_command:
+        COMMAND_FOLLOW:
+            desired = _player.global_transform * Vector3(follow_offset.x, 0.0, follow_offset.y)
+        COMMAND_ADVANCE, COMMAND_RETREAT:
+            desired = _command_position
+        COMMAND_HOLD, COMMAND_FIRE:
+            desired = global_position
     var to_target := desired - global_position
     to_target.y = 0.0
-    var moving := to_target.length() > 2.4
+    var moving := current_command != COMMAND_HOLD and current_command != COMMAND_FIRE and to_target.length() > command_arrival_distance
     if moving:
         var direction := to_target.normalized()
         velocity.x = direction.x * follow_speed
         velocity.z = direction.z * follow_speed
         look_at(global_position + direction, Vector3.UP)
     else:
-        velocity.x = move_toward(velocity.x, 0.0, follow_speed * 1.5)
-        velocity.z = move_toward(velocity.z, 0.0, follow_speed * 1.5)
+        velocity.x = move_toward(velocity.x, 0.0, follow_speed * 2.0)
+        velocity.z = move_toward(velocity.z, 0.0, follow_speed * 2.0)
+        if current_command == COMMAND_FIRE:
+            _face_nearest_enemy()
     if not is_on_floor():
         velocity.y -= 24.0 * delta
     else:
         velocity.y = 0.0
     move_and_slide()
     _play_animation("Run" if moving else "Idle")
-    _provide_cover_fire()
+    if current_command == COMMAND_FIRE:
+        _provide_cover_fire()
 
-func _provide_cover_fire() -> void:
-    if _fire_cooldown > 0.0 or not is_instance_valid(_player):
-        return
+func _face_nearest_enemy() -> void:
+    var target := _find_nearest_enemy()
+    if target != null:
+        var direction := target.global_position - global_position
+        direction.y = 0.0
+        if direction.length_squared() > 0.01:
+            look_at(global_position + direction, Vector3.UP)
+
+func _find_nearest_enemy() -> Node3D:
     var nearest: Node3D
     var nearest_distance := support_range
     for candidate in get_tree().get_nodes_in_group("dinosaurs"):
@@ -123,6 +192,12 @@ func _provide_cover_fire() -> void:
         if distance < nearest_distance:
             nearest = dinosaur
             nearest_distance = distance
+    return nearest
+
+func _provide_cover_fire() -> void:
+    if _fire_cooldown > 0.0 or not is_instance_valid(_player):
+        return
+    var nearest := _find_nearest_enemy()
     if nearest == null:
         return
     nearest.call("take_damage", support_damage)
