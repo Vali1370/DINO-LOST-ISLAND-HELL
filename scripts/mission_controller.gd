@@ -683,7 +683,8 @@ func _add_imported_lab_model(building: Node3D, resource_path: String, node_name:
                 solid_body.name = node_name + "Collider"
                 solid_body.collision_layer = 1
                 solid_body.collision_mask = 1
-                solid_body.global_position = combined_bounds.position + combined_bounds.size * 0.5
+                var world_center := combined_bounds.position + combined_bounds.size * 0.5
+                solid_body.position = building.global_transform.affine_inverse() * world_center
                 var solid_shape := CollisionShape3D.new()
                 var box_shape := BoxShape3D.new()
                 box_shape.size = Vector3(maxf(combined_bounds.size.x, 0.35), maxf(combined_bounds.size.y, 0.35), maxf(combined_bounds.size.z, 0.35)) * 0.92
