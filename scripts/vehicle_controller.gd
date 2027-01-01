@@ -111,7 +111,7 @@ func _physics_process(delta: float) -> void:
     if is_instance_valid(controls) and controls.has_method("consume_interact") and controls.call("consume_interact"):
         _exit_vehicle(_driver)
         return
-    if Input.is_key_pressed(KEY_E):
+    if Input.is_key_just_pressed(KEY_E):
         _exit_vehicle(_driver)
         return
 
