@@ -3,6 +3,9 @@ name: Build Android APK
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
     inputs:
       build_apk:
@@ -133,20 +136,20 @@ jobs:
           PY
 
       - name: Set up Java
-        if: github.event_name == 'push' || inputs.build_apk == true
+        if: github.event_name == 'push' || github.event_name == 'pull_request' || inputs.build_apk == true
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Set up Android SDK
-        if: github.event_name == 'push' || inputs.build_apk == true
+        if: github.event_name == 'push' || github.event_name == 'pull_request' || inputs.build_apk == true
         uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
 
       - name: Install Android SDK components
-        if: github.event_name == 'push' || inputs.build_apk == true
+        if: github.event_name == 'push' || github.event_name == 'pull_request' || inputs.build_apk == true
         run: |
           yes | sdkmanager --licenses
           sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "cmdline-tools;latest" "cmake;3.10.2.4988404" "ndk;23.2.8568313" "emulator" "system-images;android-35;google_apis;x86_64"
@@ -161,7 +164,7 @@ jobs:
           echo "$HOME/godot" >> "$GITHUB_PATH"
 
       - name: Install Godot Android export templates
-        if: github.event_name == 'push' || inputs.build_apk == true
+        if: github.event_name == 'push' || github.event_name == 'pull_request' || inputs.build_apk == true
         run: |
           mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable" "$HOME/godot/templates"
           curl -L --fail --retry 3 "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz" -o "$HOME/godot/templates.tpz"
@@ -169,7 +172,7 @@ jobs:
           cp -a "$HOME/godot/templates/templates/." "$HOME/.local/share/godot/export_templates/4.3.stable/"
 
       - name: Configure Godot Android SDK paths
-        if: github.event_name == 'push' || inputs.build_apk == true
+        if: github.event_name == 'push' || github.event_name == 'pull_request' || inputs.build_apk == true
         run: |
           mkdir -p "$HOME/.config/godot"
           cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
@@ -186,7 +189,7 @@ jobs:
           test -d "$ANDROID_HOME/build-tools/34.0.0"
 
       - name: Prepare Android debug signing key
-        if: github.event_name == 'push' || inputs.build_apk == true
+        if: github.event_name == 'push' || github.event_name == 'pull_request' || inputs.build_apk == true
         run: |
           mkdir -p "$HOME/.android"
           keytool -genkeypair -v \
@@ -252,7 +255,7 @@ jobs:
           fi
 
       - name: Export Android APK and verify project scripts
-        if: github.event_name == 'push' || inputs.build_apk == true
+        if: github.event_name == 'push' || github.event_name == 'pull_request' || inputs.build_apk == true
         id: export_android
         run: |
           set -o pipefail
@@ -265,7 +268,7 @@ jobs:
           test -s build/DINO-LOST-ISLAND.apk
 
       - name: Re-sign APK with modern Android signature schemes and validate package
-        if: github.event_name == 'push' || inputs.build_apk == true
+        if: github.event_name == 'push' || github.event_name == 'pull_request' || inputs.build_apk == true
         run: |
           set -euo pipefail
           BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
@@ -299,7 +302,7 @@ jobs:
           echo "APK archive, parsed package manifest, and modern v2/v3 signatures validated."
 
       - name: Install and launch the exact APK on Android 15 emulator
-        if: github.event_name == 'push' || inputs.build_apk == true
+        if: github.event_name == 'push' || github.event_name == 'pull_request' || inputs.build_apk == true
         timeout-minutes: 25
         env:
           ANDROID_AVD_HOME: /home/runner/.android/avd
@@ -383,7 +386,7 @@ jobs:
           PY
           echo "ANDROID MAIN MENU STARTUP OK: runtime marker, live process and nonblank screenshot verified."
       - name: Verify APK archive integrity
-        if: github.event_name == 'push' || inputs.build_apk == true
+        if: github.event_name == 'push' || github.event_name == 'pull_request' || inputs.build_apk == true
         run: |
           set -euo pipefail
           unzip -tq build/DINO-LOST-ISLAND.apk
@@ -391,7 +394,7 @@ jobs:
           echo "APK ZIP structure is valid."
 
       - name: Calculate verified APK size
-        if: github.event_name == 'push' || inputs.build_apk == true
+        if: github.event_name == 'push' || github.event_name == 'pull_request' || inputs.build_apk == true
         id: apk_size
         run: |
           set -euo pipefail
@@ -418,7 +421,7 @@ jobs:
           retention-days: 14
 
       - name: Publish standalone APK as a GitHub Release
-        if: steps.apk_size.outputs.release_ready == 'true'
+        if: github.event_name != 'pull_request' && steps.apk_size.outputs.release_ready == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

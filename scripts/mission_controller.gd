@@ -71,10 +71,40 @@ func _spawn_companions() -> void:
         companion.set("follow_offset", member["offset"])
         companion.position = player.position + member["position"]
         add_child(companion)
+        if is_instance_valid(hud) and hud.has_method("register_companion"):
+            hud.register_companion(companion)
 
 
 func _stage_title() -> String:
     return CampaignStory.title(stage_number)
+
+func _expand_island_dinosaur_roster(roster: Array[Dictionary]) -> void:
+    if roster.is_empty():
+        return
+    # Add wildlife habitats around the outer island instead of clustering every
+    # animal beside the opening objective. Reuse each stage's own species roster.
+    # Scale wildlife population with the selected graphics preset so the
+    # island feels populated without overwhelming mid-range Android devices.
+    var quality := 2
+    if is_instance_valid(GameSettings):
+        quality = clampi(GameSettings.runtime_graphics_quality, 0, 2)
+    var habitat_points := [
+        Vector3(-92, 0, -88), Vector3(88, 0, -96),
+        Vector3(-112, 0, 18), Vector3(106, 0, 24),
+        Vector3(-78, 0, 112), Vector3(82, 0, 118),
+        Vector3(-145, 0, -18), Vector3(142, 0, -28)
+    ]
+    var habitat_count: int = [2, 4, 8][quality]
+    var rng := RandomNumberGenerator.new()
+    rng.randomize()
+    for index in range(habitat_count):
+        var source: Dictionary = roster[index % roster.size()].duplicate()
+        var base: Vector3 = habitat_points[index]
+        source["pos"] = base + Vector3(rng.randf_range(-12.0, 12.0), 0.0, rng.randf_range(-12.0, 12.0))
+        source["scale"] = rng.randf_range(1.12, 1.32)
+        source["height"] = float(source.get("height", 1.8)) * float(source["scale"])
+        source["speed"] = float(source.get("speed", 3.0)) * 0.82
+        roster.append(source)
 
 func _spawn_stage_dinosaurs() -> void:
     var enemy_scene := load("res://scenes/DinosaurEnemy.tscn") as PackedScene
@@ -117,6 +147,7 @@ func _spawn_stage_dinosaurs() -> void:
                 {"path": "res://assets/dinosaurs/expanded/giganotosaurus.glb", "pos": Vector3(-8, 0, -22), "scale": 1.0, "height": 4.1, "speed": 3.8},
                 {"path": "res://assets/dinosaurs/expanded/dilophosaurus.glb", "pos": Vector3(8, 0, -31), "scale": 1.0, "height": 2.0, "speed": 3.8}
             ]
+    _expand_island_dinosaur_roster(roster)
     for entry in roster:
         var enemy := enemy_scene.instantiate() as CharacterBody3D
         enemy.name = "Stage%d_%s" % [stage_number, String(entry["path"]).get_file().get_basename()]
@@ -125,8 +156,11 @@ func _spawn_stage_dinosaurs() -> void:
         enemy.set("model_scale", float(entry.get("scale", 1.0)))
         enemy.set("target_height_meters", float(entry.get("height", 1.8)))
         enemy.set("move_speed", float(entry["speed"]))
-        enemy.set("detection_range", 30.0)
-        enemy.set("attack_damage", 10.0 + float(stage_number) * 1.5)
+        enemy.set("detection_range", 38.0)
+        enemy.set("alert_distance", 11.0)
+        enemy.set("max_health", 360.0 + float(stage_number) * 35.0)
+        enemy.set("health", 360.0 + float(stage_number) * 35.0)
+        enemy.set("attack_damage", 12.0 + float(stage_number) * 1.5)
         add_child(enemy)
     if stage_number in [2, 4, 5, 6]:
         _spawn_pteranodon_flyby()
@@ -189,6 +223,8 @@ func _add_box(parent: Node3D, node_name: String, dimensions: Vector3, position: 
         collider_position = (parent as Area3D).position + position
     var solid_body := StaticBody3D.new()
     solid_body.name = node_name + "Collider"
+    solid_body.collision_layer = 1
+    solid_body.collision_mask = 1
     solid_body.position = collider_position
     var solid_shape := CollisionShape3D.new()
     var box_shape := BoxShape3D.new()
@@ -423,7 +459,11 @@ func _create_research_facility() -> void:
     # A complete, walk-in building: floor, four walls, roof and a clear doorway.
     if stage_number == 3:
         _add_box(building, "LabFloorWest", Vector3(7.2, 0.12, 16.0), Vector3(-5.4, -0.04, 0.0), concrete)
-        _add_box(building, "LabFloorEast", Vector3(7.2, 0.12, 16.0), Vector3(5.4, -0.04, 0.0), concrete)
+        # Leave a 3.2m square lift shaft through the east side of the main hall.
+        _add_box(building, "LabFloorEastWestStrip", Vector3(2.0, 0.12, 16.0), Vector3(2.8, -0.04, 0.0), concrete)
+        _add_box(building, "LabFloorEastEastStrip", Vector3(2.0, 0.12, 16.0), Vector3(8.0, -0.04, 0.0), concrete)
+        _add_box(building, "LabFloorEastNorthStrip", Vector3(3.2, 0.12, 6.4), Vector3(5.4, -0.04, -4.8), concrete)
+        _add_box(building, "LabFloorEastSouthStrip", Vector3(3.2, 0.12, 6.4), Vector3(5.4, -0.04, 4.8), concrete)
         _add_box(building, "LabFloorRear", Vector3(3.6, 0.12, 6.2), Vector3(0.0, -0.04, -4.9), concrete)
         _add_box(building, "LabFloorFront", Vector3(3.6, 0.12, 6.2), Vector3(0.0, -0.04, 4.9), concrete)
     else:
@@ -532,17 +572,18 @@ func _create_research_facility() -> void:
     sign_label.modulate = Color(0.68, 0.9, 0.96)
     building.add_child(sign_label)
 
-    # Interior laboratory furniture, server racks and illuminated specimen stations.
+    # Use the imported modular science equipment instead of placeholder cube furniture.
+    var kit_root := "res://assets/third_party/quaternius/modular_scifi/Modular SciFi MegaKit[Standard]/FBX (Unity)/"
+    var computer_asset := kit_root + "Props/Prop_Computer.fbx"
+    var access_asset := kit_root + "Props/Prop_AccessPoint.fbx"
     for side in [-1.0, 1.0]:
         var x: float = float(side) * 5.6
-        _add_box(building, "LabBench", Vector3(2.6, 0.28, 1.2), Vector3(x, 1.05, -2.7), dark_concrete)
-        _add_box(building, "LabCabinet", Vector3(1.9, 1.65, 0.85), Vector3(x, 0.95, -5.3), concrete)
-        _add_box(building, "LabMonitor", Vector3(1.1, 0.72, 0.12), Vector3(x, 2.0, -2.85), glass)
-        _add_box(building, "LabMonitorGlow", Vector3(0.72, 0.38, 0.05), Vector3(x, 2.02, -2.77), cyan)
+        _add_imported_lab_model(building, computer_asset, "CentralLabWorkstation_%s" % ("West" if side < 0.0 else "East"), Vector3(x, 0.0, -2.7), 1.15, true)
+        _add_imported_lab_model(building, access_asset, "CentralLabAccessTerminal_%s" % ("West" if side < 0.0 else "East"), Vector3(x, 0.0, -5.3), 0.9, true)
 
-    _add_box(building, "CentralResearchTable", Vector3(2.5, 0.95, 3.1), Vector3(0.0, 0.65, -4.2), dark_concrete)
-    _add_box(building, "SpecimenContainmentPodA", Vector3(1.15, 3.4, 1.15), Vector3(-3.5, 1.9, 2.6), glass)
-    _add_box(building, "SpecimenContainmentPodB", Vector3(1.15, 3.4, 1.15), Vector3(3.5, 1.9, 2.6), glass)
+    _add_imported_lab_model(building, computer_asset, "CentralResearchConsole", Vector3(0.0, 0.0, -4.2), 1.35, true)
+    _add_imported_lab_model(building, access_asset, "SpecimenControlTerminalA", Vector3(-3.5, 0.0, 2.6), 1.0, true)
+    _add_imported_lab_model(building, access_asset, "SpecimenControlTerminalB", Vector3(3.5, 0.0, 2.6), 1.0, true)
 
     var hazard_bar := _add_box(building, "EntranceHazardStripe", Vector3(5.6, 0.13, 0.12), Vector3(0.0, 0.52, 7.35), hazard)
     hazard_bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -586,6 +627,10 @@ func _create_research_facility() -> void:
         building.add_child(hatch_label)
         _create_research_wings(building, concrete, dark_concrete, glass, cyan, hazard)
         _create_underground_lab(building, concrete, dark_concrete, glass, cyan, hazard)
+        var elevator := Node3D.new()
+        elevator.name = "FunctionalResearchElevator"
+        elevator.set_script(load("res://scripts/lab_elevator.gd"))
+        building.add_child(elevator)
 
     var light := OmniLight3D.new()
     light.light_color = Color(0.32, 0.72, 1.0)
@@ -595,7 +640,7 @@ func _create_research_facility() -> void:
     building.add_child(light)
 
 
-func _add_imported_lab_model(building: Node3D, resource_path: String, node_name: String, local_position: Vector3, uniform_scale: float) -> Node3D:
+func _add_imported_lab_model(building: Node3D, resource_path: String, node_name: String, local_position: Vector3, uniform_scale: float, with_collision: bool = false) -> Node3D:
     if not ResourceLoader.exists(resource_path):
         push_warning("Laboratory interior asset is not present yet: " + resource_path)
         return null
@@ -620,6 +665,32 @@ func _add_imported_lab_model(building: Node3D, resource_path: String, node_name:
         push_warning("Laboratory interior has no usable geometry: " + resource_path)
     else:
         print("LAB INTERIOR MODEL IMPORTED: %s | meshes=%d | scale=%.2f" % [resource_path, valid_meshes, uniform_scale])
+        if with_collision:
+            var combined_bounds := AABB()
+            var has_bounds := false
+            for mesh_node in mesh_nodes:
+                var mesh_instance := mesh_node as MeshInstance3D
+                if mesh_instance.mesh == null:
+                    continue
+                var world_bounds: AABB = mesh_instance.global_transform * mesh_instance.get_aabb()
+                if has_bounds:
+                    combined_bounds = combined_bounds.merge(world_bounds)
+                else:
+                    combined_bounds = world_bounds
+                    has_bounds = true
+            if has_bounds:
+                var solid_body := StaticBody3D.new()
+                solid_body.name = node_name + "Collider"
+                solid_body.collision_layer = 1
+                solid_body.collision_mask = 1
+                var world_center := combined_bounds.position + combined_bounds.size * 0.5
+                solid_body.position = building.global_transform.affine_inverse() * world_center
+                var solid_shape := CollisionShape3D.new()
+                var box_shape := BoxShape3D.new()
+                box_shape.size = Vector3(maxf(combined_bounds.size.x, 0.35), maxf(combined_bounds.size.y, 0.35), maxf(combined_bounds.size.z, 0.35)) * 0.92
+                solid_shape.shape = box_shape
+                solid_body.add_child(solid_shape)
+                building.add_child(solid_body)
     return instance
 
 
@@ -788,7 +859,11 @@ func _create_underground_lab(building: Node3D, concrete: Material, dark_concrete
     lab.position = Vector3(0.0, -8.0, 0.0)
     building.add_child(lab)
 
-    _add_box(lab, "UndergroundFloor", Vector3(18.0, 0.35, 18.0), Vector3(0.0, -0.82, 0.0), dark_concrete)
+    # Match the lift opening above so the cabin reaches the lower chamber without clipping.
+    _add_box(lab, "UndergroundFloorWest", Vector3(12.8, 0.35, 18.0), Vector3(-2.6, -0.82, 0.0), dark_concrete)
+    _add_box(lab, "UndergroundFloorEast", Vector3(2.0, 0.35, 18.0), Vector3(8.0, -0.82, 0.0), dark_concrete)
+    _add_box(lab, "UndergroundFloorNorth", Vector3(3.2, 0.35, 7.4), Vector3(5.4, -0.82, -5.3), dark_concrete)
+    _add_box(lab, "UndergroundFloorSouth", Vector3(3.2, 0.35, 7.4), Vector3(5.4, -0.82, 5.3), dark_concrete)
     _add_box(lab, "UndergroundWestWall", Vector3(0.55, 8.5, 18.0), Vector3(-9.0, 3.45, 0.0), concrete)
     _add_box(lab, "UndergroundEastWall", Vector3(0.55, 8.5, 18.0), Vector3(9.0, 3.45, 0.0), concrete)
     _add_box(lab, "UndergroundRearWall", Vector3(18.0, 8.5, 0.55), Vector3(0.0, 3.45, -9.0), concrete)
@@ -805,15 +880,15 @@ func _create_underground_lab(building: Node3D, concrete: Material, dark_concrete
         _add_visual_box(building, "LadderRung_%02d" % rung_index, Vector3(1.3, 0.13, 0.18), Vector3(0.0, rung_y, ladder_z), hazard)
     _add_visual_box(building, "LadderBottomLanding", Vector3(2.0, 0.18, 1.1), Vector3(0.0, -8.5, ladder_z - 0.42), dark_concrete)
 
-    # Server racks, specimen storage and a central research bench give the
-    # lower room its own readable layout instead of a bare underground box.
+    # Replace the lower-room cube props with imported science consoles and access hardware.
+    var kit_root := "res://assets/third_party/quaternius/modular_scifi/Modular SciFi MegaKit[Standard]/FBX (Unity)/"
+    var computer_asset := kit_root + "Props/Prop_Computer.fbx"
+    var access_asset := kit_root + "Props/Prop_AccessPoint.fbx"
     for side in [-1.0, 1.0]:
         var x: float = float(side) * 6.3
-        _add_box(lab, "UndergroundServerRack", Vector3(1.2, 3.4, 1.5), Vector3(x, 0.9, -5.8), dark_concrete)
-        _add_box(lab, "ServerStatusScreen", Vector3(0.86, 0.62, 0.08), Vector3(x, 1.3, -5.0), cyan)
-    _add_box(lab, "UndergroundResearchBench", Vector3(3.8, 1.1, 1.7), Vector3(0.0, 0.55, -4.8), dark_concrete)
-    _add_box(lab, "ContainmentTankA", Vector3(1.5, 3.8, 1.5), Vector3(-4.4, 1.0, 5.4), glass)
-    _add_box(lab, "ContainmentTankB", Vector3(1.5, 3.8, 1.5), Vector3(4.4, 1.0, 5.4), glass)
+        _add_imported_lab_model(lab, computer_asset, "UndergroundServerConsole_%s" % ("West" if side < 0.0 else "East"), Vector3(x, 0.0, -5.8), 1.25, true)
+        _add_imported_lab_model(lab, access_asset, "UndergroundSpecimenTerminal_%s" % ("West" if side < 0.0 else "East"), Vector3(x, 0.0, 5.4), 1.0, true)
+    _add_imported_lab_model(lab, computer_asset, "UndergroundResearchWorkstation", Vector3(0.0, 0.0, -4.8), 1.5, true)
     _add_box(lab, "HazardWarningPanel", Vector3(4.6, 0.72, 0.16), Vector3(0.0, 4.0, -8.68), hazard)
 
     # Give the underground chamber a stronger research-facility identity:
@@ -951,8 +1026,10 @@ func _spawn_underground_ambush() -> void:
         push_error("Underground ambush could not load DinosaurEnemy.tscn.")
         return
     var ambush_roster: Array[Dictionary] = [
-        {"name": "Underground_Raptor_A", "path": "res://assets/dinosaurs/velociraptor.glb", "pos": Vector3(-6.0, -8.65, -35.0), "height": 1.8, "speed": 4.25},
-        {"name": "Underground_Deinonychus_B", "path": "res://assets/dinosaurs/expanded/deinonychus.glb", "pos": Vector3(6.0, -8.65, -35.0), "height": 1.5, "speed": 4.0}
+        # Spawn both enemies clearly inside the underground chamber, close enough
+        # to be seen immediately after the ladder descent but not on top of the player.
+        {"name": "Underground_Raptor_A", "path": "res://assets/dinosaurs/velociraptor.glb", "pos": Vector3(-3.2, -8.65, -32.5), "height": 1.8, "speed": 4.25},
+        {"name": "Underground_Deinonychus_B", "path": "res://assets/dinosaurs/expanded/deinonychus.glb", "pos": Vector3(3.2, -8.65, -32.5), "height": 1.5, "speed": 4.0}
     ]
     for entry in ambush_roster:
         var enemy := enemy_scene.instantiate() as CharacterBody3D
@@ -1051,6 +1128,10 @@ func _cut_ground_opening() -> void:
     _add_ground_section(sections, "GroundSouthOfHatch", Vector2(half_opening * 2.0, front_depth), Vector2(0.0, (opening_center_z + half_opening + half_extent) * 0.5), factor, surface_material)
 
 func _create_perimeter_fence() -> void:
+    # Chapter 3 is an enclosed multi-wing laboratory. The generic outdoor
+    # fence used by the other chapters must never spawn through its rooms.
+    if stage_number == 3:
+        return
     var fence_material := _make_material(Color(0.12, 0.16, 0.15), 0.82, 0.42)
     for side in [-1.0, 1.0]:
         for index in range(9):
