@@ -93,8 +93,8 @@ func _interact_elevator(body: Node3D) -> void:
     if _moving or not is_instance_valid(_platform):
         return
     var player_on_cabin := body.global_position.distance_to(_platform.global_position + Vector3(0.0, 1.0, 0.0)) < 3.0
-    var target_y := LIFT_BOTTOM_Y if player_on_cabin or body.global_position.y > -4.0 else LIFT_TOP_Y
     var current_level := 0 if _platform.position.y > -4.0 else 1
+    var target_y := (LIFT_BOTTOM_Y if current_level == 0 else LIFT_TOP_Y) if player_on_cabin else (LIFT_TOP_Y if body.global_position.y > -4.0 else LIFT_BOTTOM_Y)
     var target_level := 0 if target_y > -4.0 else 1
     if current_level == target_level:
         _set_doors_open(current_level, true)
