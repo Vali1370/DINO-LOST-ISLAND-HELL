@@ -223,6 +223,8 @@ func _add_box(parent: Node3D, node_name: String, dimensions: Vector3, position: 
         collider_position = (parent as Area3D).position + position
     var solid_body := StaticBody3D.new()
     solid_body.name = node_name + "Collider"
+    solid_body.collision_layer = 1
+    solid_body.collision_mask = 1
     solid_body.position = collider_position
     var solid_shape := CollisionShape3D.new()
     var box_shape := BoxShape3D.new()
@@ -1088,6 +1090,10 @@ func _cut_ground_opening() -> void:
     _add_ground_section(sections, "GroundSouthOfHatch", Vector2(half_opening * 2.0, front_depth), Vector2(0.0, (opening_center_z + half_opening + half_extent) * 0.5), factor, surface_material)
 
 func _create_perimeter_fence() -> void:
+    # Chapter 3 is an enclosed multi-wing laboratory. The generic outdoor
+    # fence used by the other chapters must never spawn through its rooms.
+    if stage_number == 3:
+        return
     var fence_material := _make_material(Color(0.12, 0.16, 0.15), 0.82, 0.42)
     for side in [-1.0, 1.0]:
         for index in range(9):
