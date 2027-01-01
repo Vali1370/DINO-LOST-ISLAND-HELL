@@ -16,6 +16,11 @@ var _speed: float = 0.0
 var _wheel_nodes: Array[Node3D] = []
 var _wheel_spin: float = 0.0
 var _steering_angle: float = 0.0
+var _exit_key_requested: bool = false
+
+func _unhandled_key_input(event: InputEvent) -> void:
+    if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E:
+        _exit_key_requested = true
 
 func _ready() -> void:
     add_to_group("vehicles")
@@ -111,7 +116,8 @@ func _physics_process(delta: float) -> void:
     if is_instance_valid(controls) and controls.has_method("consume_interact") and controls.call("consume_interact"):
         _exit_vehicle(_driver)
         return
-    if Input.is_key_just_pressed(KEY_E):
+    if _exit_key_requested:
+        _exit_key_requested = false
         _exit_vehicle(_driver)
         return
 
