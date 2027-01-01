@@ -83,15 +83,21 @@ func _expand_island_dinosaur_roster(roster: Array[Dictionary]) -> void:
         return
     # Add wildlife habitats around the outer island instead of clustering every
     # animal beside the opening objective. Reuse each stage's own species roster.
+    # Scale wildlife population with the selected graphics preset so the
+    # island feels populated without overwhelming mid-range Android devices.
+    var quality := 2
+    if is_instance_valid(GameSettings):
+        quality = clampi(GameSettings.runtime_graphics_quality, 0, 2)
     var habitat_points := [
         Vector3(-92, 0, -88), Vector3(88, 0, -96),
         Vector3(-112, 0, 18), Vector3(106, 0, 24),
         Vector3(-78, 0, 112), Vector3(82, 0, 118),
         Vector3(-145, 0, -18), Vector3(142, 0, -28)
     ]
+    var habitat_count := [2, 4, 8][quality]
     var rng := RandomNumberGenerator.new()
     rng.randomize()
-    for index in range(habitat_points.size()):
+    for index in range(habitat_count):
         var source: Dictionary = roster[index % roster.size()].duplicate()
         var base: Vector3 = habitat_points[index]
         source["pos"] = base + Vector3(rng.randf_range(-12.0, 12.0), 0.0, rng.randf_range(-12.0, 12.0))
