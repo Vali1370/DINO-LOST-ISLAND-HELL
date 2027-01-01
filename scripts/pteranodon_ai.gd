@@ -21,6 +21,7 @@ var _target: Node3D
 var health: float = 120.0
 var _hit_flash_timer: float = 0.0
 var _alerted: bool = false
+var _alert_timer: float = 0.0
 var _hit_material := StandardMaterial3D.new()
 var _flash_meshes: Array[MeshInstance3D] = []
 
@@ -82,6 +83,7 @@ func _process(delta: float) -> void:
         var players := get_tree().get_nodes_in_group("player")
         if not players.is_empty():
             _target = players[0] as Node3D
+    _update_alert_state(delta)
     var desired := flight_center + Vector3(cos(_phase) * flight_radius, flight_altitude + sin(_phase * 1.7) * 1.4, sin(_phase) * flight_radius)
     if _swoop_timer > 0.0 and is_instance_valid(_target):
         _swoop_timer -= delta
@@ -116,10 +118,24 @@ func _process(delta: float) -> void:
         DinosaurAudio.play_dinosaur_sound("pteranodon_call", global_position)
         _call_timer = randf_range(12.0, 19.0)
 
+func _update_alert_state(delta: float) -> void:
+    _alert_timer = maxf(_alert_timer - delta, 0.0)
+    if is_instance_valid(_target):
+        var distance := global_position.distance_to(_target.global_position)
+        # A close approach is enough to startle the flyer. If the player leaves,
+        # it calms down after a short memory window instead of attacking forever.
+        if distance <= alert_distance:
+            _alert_timer = maxf(_alert_timer, 8.0)
+    _alerted = _alert_timer > 0.0
+
+func set_alert(duration: float = 10.0) -> void:
+    _alert_timer = maxf(_alert_timer, duration)
+    _alerted = _alert_timer > 0.0
+
 func take_damage(amount: float) -> void:
-    if health <= 0.0:
+    if health <= 0.0 or amount <= 0.0:
         return
-    _alerted = true
+    set_alert(14.0)
     health = maxf(health - amount, 0.0)
     _hit_flash_timer = 0.16
     for mesh_instance in _flash_meshes:
