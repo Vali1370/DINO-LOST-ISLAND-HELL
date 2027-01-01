@@ -38,13 +38,13 @@ func _build_platform() -> void:
     _platform.collision_mask = 1
     _platform.position = Vector3(LIFT_X, LIFT_TOP_Y, LIFT_Z)
     add_child(_platform)
-    _platform_box(_platform, "LiftCabinFloor", Vector3(3.25, 0.28, 3.25), Vector3.ZERO, _material(Color(0.24, 0.30, 0.33), 0.58, 0.5))
-    _platform_box(_platform, "LiftCabinBackWall", Vector3(3.15, 2.65, 0.16), Vector3(0.0, 1.35, -1.55), _material(Color(0.12, 0.18, 0.21), 0.72, 0.38))
+    _platform_box(_platform, "LiftCabinFloor", Vector3(3.0, 0.28, 3.0), Vector3.ZERO, _material(Color(0.24, 0.30, 0.33), 0.58, 0.5))
+    _platform_box(_platform, "LiftCabinBackWall", Vector3(2.84, 2.65, 0.16), Vector3(0.0, 1.35, -1.42), _material(Color(0.12, 0.18, 0.21), 0.72, 0.38))
     for side in [-1.0, 1.0]:
-        _platform_box(_platform, "LiftCabinSideWall", Vector3(0.16, 2.65, 3.0), Vector3(side * 1.55, 1.35, 0.0), _material(Color(0.14, 0.20, 0.23), 0.72, 0.38))
+        _platform_box(_platform, "LiftCabinSideWall", Vector3(0.16, 2.65, 2.84), Vector3(side * 1.42, 1.35, 0.0), _material(Color(0.14, 0.20, 0.23), 0.72, 0.38))
         _platform_box(_platform, "LiftCabinLightStrip", Vector3(0.06, 2.2, 0.08), Vector3(side * 1.43, 1.38, 0.0), _material(Color(0.02, 0.55, 0.82), 0.25, 0.25, true))
     _platform_box(_platform, "LiftCabinControlPanel", Vector3(0.12, 0.9, 0.48), Vector3(1.43, 1.25, -0.75), _material(Color(0.03, 0.42, 0.62), 0.28, 0.24, true))
-    var cabin_area := _make_area("LiftCabinControlArea", Vector3(2.8, 2.7, 2.7), Vector3(0.0, 1.35, 0.0))
+    var cabin_area := _make_area("LiftCabinControlArea", Vector3(2.55, 2.7, 2.55), Vector3(0.0, 1.35, 0.0))
     _platform.add_child(cabin_area)
     cabin_area.body_entered.connect(_on_elevator_area_entered)
     cabin_area.body_exited.connect(_on_elevator_area_exited)
