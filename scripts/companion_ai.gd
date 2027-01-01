@@ -188,6 +188,9 @@ func _find_nearest_enemy() -> Node3D:
         var dinosaur := candidate as Node3D
         if not is_instance_valid(dinosaur) or dinosaur == self or not dinosaur.has_method("take_damage"):
             continue
+        var target_health: Variant = dinosaur.get("health")
+        if (dinosaur.get("is_dead") == true) or (target_health != null and float(target_health) <= 0.0):
+            continue
         var distance := global_position.distance_to(dinosaur.global_position)
         if distance < nearest_distance:
             nearest = dinosaur
