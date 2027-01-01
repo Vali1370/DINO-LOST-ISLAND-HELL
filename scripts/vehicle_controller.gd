@@ -59,9 +59,11 @@ func _enter_vehicle(body: Node3D) -> void:
     if is_instance_valid(_driver_collision):
         _driver_collision.set_deferred("disabled", true)
     _driver.reparent(self)
-    _driver.position = Vector3(0.0, 0.82, 0.0)
+    # Keep the character mesh visible in the cabin instead of hiding the whole
+    # player node. The camera remains attached to the player for a follow view.
+    _driver.position = Vector3(-0.42, 0.78, -0.12)
     _driver.rotation = Vector3.ZERO
-    _driver.visible = false
+    _driver.visible = true
     _driver.set_physics_process(false)
     _driver.set("velocity", Vector3.ZERO)
     if _driver.has_method("set_interaction_prompt"):
@@ -103,8 +105,17 @@ func _physics_process(delta: float) -> void:
         move_and_slide()
         return
 
-    var input_vector := Vector2.ZERO
+    # The player's physics loop is paused while seated, so the vehicle must
+    # consume the mobile Z/interact action itself or the exit prompt is inert.
     var controls := get_tree().get_first_node_in_group("mobile_controls")
+    if is_instance_valid(controls) and controls.has_method("consume_interact") and controls.call("consume_interact"):
+        _exit_vehicle(_driver)
+        return
+    if Input.is_key_pressed(KEY_E):
+        _exit_vehicle(_driver)
+        return
+
+    var input_vector := Vector2.ZERO
     if is_instance_valid(controls) and controls.has_method("get_move_vector"):
         input_vector = controls.call("get_move_vector")
     var keyboard_forward := float(Input.is_key_pressed(KEY_W)) - float(Input.is_key_pressed(KEY_S))
