@@ -125,6 +125,9 @@ func _load_imported_raptor() -> bool:
         if mesh_instance.mesh == null:
             mesh_instance.free()
         else:
+            # Some imported GLBs carry hidden mesh flags from their authoring scene.
+            # The gameplay capsule must never remain active while the dinosaur is invisible.
+            mesh_instance.visible = true
             renderable_mesh_count += 1
     if renderable_mesh_count == 0:
         push_warning("Dinosaur asset contains no renderable MeshInstance3D: " + model_path)
