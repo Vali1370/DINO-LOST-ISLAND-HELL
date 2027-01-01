@@ -78,6 +78,30 @@ func _spawn_companions() -> void:
 func _stage_title() -> String:
     return CampaignStory.title(stage_number)
 
+func _expand_island_dinosaur_roster(roster: Array[Dictionary]) -> void:
+    if roster.is_empty():
+        return
+    # Add wildlife habitats around the outer island instead of clustering every
+    # animal beside the opening objective. Reuse each stage's own species roster.
+    var habitat_points := [
+        Vector3(-92, 0, -88), Vector3(88, 0, -96),
+        Vector3(-112, 0, 18), Vector3(106, 0, 24),
+        Vector3(-78, 0, 112), Vector3(82, 0, 118),
+        Vector3(-145, 0, -18), Vector3(142, 0, -28),
+        Vector3(-34, 0, 146), Vector3(38, 0, -142),
+        Vector3(-154, 0, 82), Vector3(151, 0, 92)
+    ]
+    var rng := RandomNumberGenerator.new()
+    rng.randomize()
+    for index in range(habitat_points.size()):
+        var source: Dictionary = roster[index % roster.size()].duplicate()
+        var base: Vector3 = habitat_points[index]
+        source["pos"] = base + Vector3(rng.randf_range(-12.0, 12.0), 0.0, rng.randf_range(-12.0, 12.0))
+        source["scale"] = rng.randf_range(1.12, 1.32)
+        source["height"] = float(source.get("height", 1.8)) * float(source["scale"])
+        source["speed"] = float(source.get("speed", 3.0)) * 0.82
+        roster.append(source)
+
 func _spawn_stage_dinosaurs() -> void:
     var enemy_scene := load("res://scenes/DinosaurEnemy.tscn") as PackedScene
     if enemy_scene == null:
@@ -119,6 +143,7 @@ func _spawn_stage_dinosaurs() -> void:
                 {"path": "res://assets/dinosaurs/expanded/giganotosaurus.glb", "pos": Vector3(-8, 0, -22), "scale": 1.0, "height": 4.1, "speed": 3.8},
                 {"path": "res://assets/dinosaurs/expanded/dilophosaurus.glb", "pos": Vector3(8, 0, -31), "scale": 1.0, "height": 2.0, "speed": 3.8}
             ]
+    _expand_island_dinosaur_roster(roster)
     for entry in roster:
         var enemy := enemy_scene.instantiate() as CharacterBody3D
         enemy.name = "Stage%d_%s" % [stage_number, String(entry["path"]).get_file().get_basename()]
@@ -127,8 +152,11 @@ func _spawn_stage_dinosaurs() -> void:
         enemy.set("model_scale", float(entry.get("scale", 1.0)))
         enemy.set("target_height_meters", float(entry.get("height", 1.8)))
         enemy.set("move_speed", float(entry["speed"]))
-        enemy.set("detection_range", 30.0)
-        enemy.set("attack_damage", 10.0 + float(stage_number) * 1.5)
+        enemy.set("detection_range", 38.0)
+        enemy.set("alert_distance", 11.0)
+        enemy.set("max_health", 360.0 + float(stage_number) * 35.0)
+        enemy.set("health", 360.0 + float(stage_number) * 35.0)
+        enemy.set("attack_damage", 12.0 + float(stage_number) * 1.5)
         add_child(enemy)
     if stage_number in [2, 4, 5, 6]:
         _spawn_pteranodon_flyby()
