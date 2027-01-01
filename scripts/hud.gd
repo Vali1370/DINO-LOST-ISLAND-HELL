@@ -2,6 +2,7 @@ extends CanvasLayer
 
 var health_bar: ProgressBar
 var health_label: Label
+var heart_labels: Array[Label] = []
 var ammo_label: Label
 var weapon_label: Label
 var crosshair: Label
@@ -69,34 +70,29 @@ func _build_hud() -> void:
     root.move_child(cinematic_overlay, 0)
 
     health_label = Label.new()
-    health_label.text = "HEALTH"
-    health_label.position = Vector2(28, 22)
-    health_label.add_theme_font_size_override("font_size", 18)
+    health_label.text = GameSettings.text("health")
+    health_label.position = Vector2(28, 18)
+    health_label.add_theme_font_size_override("font_size", 16)
     health_label.add_theme_color_override("font_color", Color(0.9, 0.94, 0.86))
     _hud_content.add_child(health_label)
 
-    health_bar = ProgressBar.new()
-    health_bar.position = Vector2(28, 50)
-    health_bar.size = Vector2(230, 22)
-    health_bar.min_value = 0
-    health_bar.max_value = 100
-    health_bar.value = 100
-    health_bar.show_percentage = false
-    var bar_bg := StyleBoxFlat.new()
-    bar_bg.bg_color = Color(0.035, 0.045, 0.035, 0.85)
-    bar_bg.corner_radius_top_left = 4
-    bar_bg.corner_radius_top_right = 4
-    bar_bg.corner_radius_bottom_left = 4
-    bar_bg.corner_radius_bottom_right = 4
-    health_bar.add_theme_stylebox_override("background", bar_bg)
-    var bar_fill := StyleBoxFlat.new()
-    bar_fill.bg_color = Color(0.55, 0.12, 0.08, 0.95)
-    bar_fill.corner_radius_top_left = 4
-    bar_fill.corner_radius_top_right = 4
-    bar_fill.corner_radius_bottom_left = 4
-    bar_fill.corner_radius_bottom_right = 4
-    health_bar.add_theme_stylebox_override("fill", bar_fill)
-    _hud_content.add_child(health_bar)
+    var hearts_row := HBoxContainer.new()
+    hearts_row.name = "HealthHearts"
+    hearts_row.position = Vector2(26, 42)
+    hearts_row.add_theme_constant_override("separation", 8)
+    hearts_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _hud_content.add_child(hearts_row)
+    for i in range(2):
+        var heart := Label.new()
+        heart.name = "Heart_%d" % (i + 1)
+        heart.text = "♥"
+        heart.add_theme_font_size_override("font_size", 38)
+        heart.add_theme_color_override("font_color", Color(0.92, 0.12, 0.16))
+        heart.add_theme_color_override("font_shadow_color", Color(0.02, 0.02, 0.02, 0.9))
+        heart.add_theme_constant_override("shadow_offset_x", 2)
+        heart.add_theme_constant_override("shadow_offset_y", 2)
+        hearts_row.add_child(heart)
+        heart_labels.append(heart)
 
     weapon_label = Label.new()
     weapon_label.text = GameSettings.localized("ASSAULT RIFLE", "تفنگ تهاجمی")
@@ -255,9 +251,15 @@ func _connect_player() -> void:
         _on_weapon_changed(String(player.call("current_weapon_id")), int(player.get("current_weapon_index")) )
 
 func _on_health_changed(current: float, maximum: float) -> void:
-    health_bar.max_value = maximum
-    health_bar.value = current
-    health_label.text = "%s  %d%%" % [GameSettings.text("health"), int(round(current))]
+    health_label.text = GameSettings.text("health")
+    var heart_unit := maximum / 2.0
+    for i in range(heart_labels.size()):
+        var heart_health := clampf(current - float(i) * heart_unit, 0.0, heart_unit)
+        var ratio := heart_health / maxf(heart_unit, 0.001)
+        var heart := heart_labels[i]
+        heart.text = "♥" if ratio >= 0.98 else ("♡" if ratio <= 0.02 else "♥")
+        heart.add_theme_color_override("font_color", Color(0.92, 0.12, 0.16, 1.0) if ratio >= 0.98 else (Color(0.55, 0.12, 0.15, 0.9) if ratio > 0.02 else Color(0.45, 0.48, 0.45, 0.85)))
+        heart.modulate.a = 0.45 + ratio * 0.55
     if current < maximum:
         flash_layer.color = Color(0.65, 0.015, 0.01, 0.22)
         var tween := create_tween()
