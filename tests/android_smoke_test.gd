@@ -211,6 +211,36 @@ func _run_tests() -> void:
         _fail("Looping island background music is missing or not configured to loop.")
         return
     print("AUDIO SYSTEM OK: looping island score, T-Rex/raptor calls, Pteranodon cry, hurt/death and footsteps")
+
+    # Verify a nearby player startles a Pteranodon, and that it calms down
+    # after the player leaves instead of remaining hostile indefinitely.
+    var pteranodon_scene := load("res://scenes/PteranodonFlyby.tscn") as PackedScene
+    if pteranodon_scene == null:
+        _fail("Pteranodon scene could not be loaded for proximity-alert validation.")
+        return
+    var alert_probe_player := Node3D.new()
+    alert_probe_player.name = "PteranodonAlertProbePlayer"
+    alert_probe_player.add_to_group("player")
+    root.add_child(alert_probe_player)
+    var alert_probe_pteranodon := pteranodon_scene.instantiate()
+    alert_probe_pteranodon.set("flight_center", Vector3(3.0, 0.0, 0.0))
+    alert_probe_pteranodon.set("flight_radius", 0.0)
+    alert_probe_pteranodon.set("flight_altitude", 0.0)
+    root.add_child(alert_probe_pteranodon)
+    await process_frame
+    if not bool(alert_probe_pteranodon.get("_alerted")):
+        _fail("Pteranodon did not react when the player approached within its alert distance.")
+        return
+    alert_probe_player.global_position = Vector3(120.0, 0.0, 0.0)
+    alert_probe_pteranodon.call("_update_alert_state", 9.0)
+    if bool(alert_probe_pteranodon.get("_alerted")):
+        _fail("Pteranodon did not return to a calm state after the player left.")
+        return
+    alert_probe_pteranodon.queue_free()
+    alert_probe_player.queue_free()
+    await process_frame
+    print("PTERANODON AI OK: close approach triggers alert; distant player allows calm state.")
+
     var player_scene := load("res://scenes/Player.tscn") as PackedScene
     if player_scene == null:
         _fail("Player scene could not be loaded for weapon-system validation.")
