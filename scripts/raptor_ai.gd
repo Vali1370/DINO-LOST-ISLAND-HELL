@@ -9,10 +9,19 @@ extends CharacterBody3D
 @export var attack_damage: float = 12.0
 @export var attack_cooldown: float = 1.35
 @export var gravity: float = 18.0
+@export var alert_distance: float = 11.0
+@export var alert_duration: float = 16.0
+@export var wander_radius: float = 9.0
+@export var max_health: float = 360.0
 
 var target: Node3D
 var attack_timer: float = 0.0
-var health: float = 140.0
+var health: float = 360.0
+var _alert_timer: float = 0.0
+var _home_position: Vector3
+var _wander_target: Vector3
+var _wander_timer: float = 0.0
+var _rng := RandomNumberGenerator.new()
 @export_range(10.0, 180.0, 5.0) var corpse_lifetime_seconds: float = 60.0
 var is_dead: bool = false
 var _visual_time: float = 0.0
@@ -33,6 +42,10 @@ var _footstep_timer: float = 0.0
 
 func _ready() -> void:
     add_to_group("dinosaurs")
+    _rng.randomize()
+    _home_position = global_position
+    _wander_target = global_position
+    health = max_health
     _left_leg = get_node_or_null("LeftLeg")
     _right_leg = get_node_or_null("RightLeg")
     _body = get_node_or_null("Body")
@@ -75,11 +88,16 @@ func _physics_process(delta: float) -> void:
     var moving := false
     _ambient_call_timer -= delta
     _footstep_timer = maxf(_footstep_timer - delta, 0.0)
+    _alert_timer = maxf(_alert_timer - delta, 0.0)
     if is_instance_valid(target):
         var offset := target.global_position - global_position
         var distance := offset.length()
-        if distance <= detection_range:
-            if _ambient_call_timer <= 0.0 and distance <= 38.0:
+        # Wild dinosaurs remain calm at a distance. They become hostile only
+        # after a close approach or when the player attacks them.
+        if distance <= alert_distance:
+            _alert_timer = maxf(_alert_timer, 2.5)
+        if _alert_timer > 0.0 and distance <= detection_range:
+            if _ambient_call_timer <= 0.0:
                 DinosaurAudio.play_dinosaur_sound(_species_call_kind(), global_position)
                 _ambient_call_timer = randf_range(8.0, 15.0)
             var flat_direction := Vector3(offset.x, 0.0, offset.z).normalized()
@@ -96,8 +114,23 @@ func _physics_process(delta: float) -> void:
                     _attack_player()
                     attack_timer = attack_cooldown
         else:
-            velocity.x = move_toward(velocity.x, 0.0, move_speed)
-            velocity.z = move_toward(velocity.z, 0.0, move_speed)
+            _wander_timer -= delta
+            if _wander_timer <= 0.0 or global_position.distance_to(_wander_target) < 1.8:
+                var angle := _rng.randf_range(0.0, TAU)
+                var radius := _rng.randf_range(2.0, wander_radius)
+                _wander_target = _home_position + Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
+                _wander_timer = _rng.randf_range(3.0, 7.0)
+            var roam := _wander_target - global_position
+            roam.y = 0.0
+            if roam.length() > 1.8:
+                var roam_direction := roam.normalized()
+                velocity.x = roam_direction.x * move_speed * 0.32
+                velocity.z = roam_direction.z * move_speed * 0.32
+                moving = true
+                look_at(global_position + roam_direction, Vector3.UP)
+            else:
+                velocity.x = move_toward(velocity.x, 0.0, move_speed)
+                velocity.z = move_toward(velocity.z, 0.0, move_speed)
     else:
         velocity.x = move_toward(velocity.x, 0.0, move_speed)
         velocity.z = move_toward(velocity.z, 0.0, move_speed)
@@ -312,9 +345,14 @@ func _attack_player() -> void:
             _play_model_animation("Idle")
     )
 
+func set_alert(duration: float = 16.0) -> void:
+    _alert_timer = maxf(_alert_timer, duration)
+
 func take_damage(amount: float) -> void:
     if is_dead:
         return
+    set_alert(alert_duration)
+    _alert_nearby_pack_members()
     DinosaurAudio.play_dinosaur_sound("hurt", global_position)
     health -= amount
     for mesh_instance in _flash_meshes:
@@ -329,10 +367,36 @@ func take_damage(amount: float) -> void:
     if health <= 0.0:
         _die_and_leave_corpse()
 
+func _alert_nearby_pack_members() -> void:
+    for candidate in get_tree().get_nodes_in_group("dinosaurs"):
+        if candidate == self or not is_instance_valid(candidate):
+            continue
+        if candidate.has_method("set_alert") and global_position.distance_to(candidate.global_position) < 22.0:
+            candidate.call("set_alert", 10.0)
+
+func _create_blood_pool() -> void:
+    var blood := MeshInstance3D.new()
+    blood.name = "DinosaurBloodPool"
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = 0.48
+    mesh.bottom_radius = 0.48
+    mesh.height = 0.012
+    blood.mesh = mesh
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(0.19, 0.012, 0.008, 0.88)
+    material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    material.roughness = 0.92
+    blood.material_override = material
+    blood.position = Vector3(0.0, 0.025, 0.0)
+    blood.scale = Vector3(1.0, 1.0, 0.72)
+    get_parent().add_child(blood)
+    blood.global_position = global_position + Vector3(0.0, 0.025, 0.0)
+
 func _die_and_leave_corpse() -> void:
     if is_dead:
         return
     is_dead = true
+    _create_blood_pool()
     DinosaurAudio.play_dinosaur_sound("death", global_position)
     velocity = Vector3.ZERO
     set_physics_process(false)
