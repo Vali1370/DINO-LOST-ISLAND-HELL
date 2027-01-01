@@ -1,7 +1,7 @@
 extends Node3D
 
-const LIFT_TOP_Y := 0.18
-const LIFT_BOTTOM_Y := -8.52
+const LIFT_TOP_Y := 0.0
+const LIFT_BOTTOM_Y := -8.67
 const LIFT_X := 5.4
 const LIFT_Z := 0.0
 
