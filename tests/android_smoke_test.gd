@@ -364,11 +364,11 @@ func _run_tests() -> void:
             _fail("Required visual asset is missing: " + asset_path)
             return
 
-    var pteranodon_scene := load("res://scenes/PteranodonFlyby.tscn") as PackedScene
-    if pteranodon_scene == null:
+    var pteranodon_visual_scene := load("res://scenes/PteranodonFlyby.tscn") as PackedScene
+    if pteranodon_visual_scene == null:
         _fail("Pteranodon flying-creature scene could not be loaded.")
         return
-    var pteranodon_test := pteranodon_scene.instantiate() as Node3D
+    var pteranodon_test := pteranodon_visual_scene.instantiate() as Node3D
     root.add_child(pteranodon_test)
     await process_frame
     var pteranodon_model := pteranodon_test.get_node_or_null("ImportedPteranodon") as Node3D
