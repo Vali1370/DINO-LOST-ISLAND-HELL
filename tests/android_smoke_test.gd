@@ -430,3 +430,5 @@ func _run_tests() -> void:
             return
         audited_grab3d_count += 1
     print("GRAB3D PACKAGE OK: %d static GLB files present with valid binary headers; detailed geometry audited separately." % audited_grab3d_count)
+    print("ANDROID SMOKE TESTS PASSED: all gameplay checks completed.")
+    quit(0)
