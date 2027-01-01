@@ -87,9 +87,7 @@ func _expand_island_dinosaur_roster(roster: Array[Dictionary]) -> void:
         Vector3(-92, 0, -88), Vector3(88, 0, -96),
         Vector3(-112, 0, 18), Vector3(106, 0, 24),
         Vector3(-78, 0, 112), Vector3(82, 0, 118),
-        Vector3(-145, 0, -18), Vector3(142, 0, -28),
-        Vector3(-34, 0, 146), Vector3(38, 0, -142),
-        Vector3(-154, 0, 82), Vector3(151, 0, 92)
+        Vector3(-145, 0, -18), Vector3(142, 0, -28)
     ]
     var rng := RandomNumberGenerator.new()
     rng.randomize()
