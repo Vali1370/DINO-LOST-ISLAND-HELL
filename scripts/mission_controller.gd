@@ -951,8 +951,10 @@ func _spawn_underground_ambush() -> void:
         push_error("Underground ambush could not load DinosaurEnemy.tscn.")
         return
     var ambush_roster: Array[Dictionary] = [
-        {"name": "Underground_Raptor_A", "path": "res://assets/dinosaurs/velociraptor.glb", "pos": Vector3(-6.0, -8.65, -35.0), "height": 1.8, "speed": 4.25},
-        {"name": "Underground_Deinonychus_B", "path": "res://assets/dinosaurs/expanded/deinonychus.glb", "pos": Vector3(6.0, -8.65, -35.0), "height": 1.5, "speed": 4.0}
+        # Spawn both enemies clearly inside the underground chamber, close enough
+        # to be seen immediately after the ladder descent but not on top of the player.
+        {"name": "Underground_Raptor_A", "path": "res://assets/dinosaurs/velociraptor.glb", "pos": Vector3(-3.2, -8.65, -32.5), "height": 1.8, "speed": 4.25},
+        {"name": "Underground_Deinonychus_B", "path": "res://assets/dinosaurs/expanded/deinonychus.glb", "pos": Vector3(3.2, -8.65, -32.5), "height": 1.5, "speed": 4.0}
     ]
     for entry in ambush_roster:
         var enemy := enemy_scene.instantiate() as CharacterBody3D
