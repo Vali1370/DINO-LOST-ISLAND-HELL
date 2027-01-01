@@ -56,9 +56,6 @@ func _ready() -> void:
         var mesh_instance := mesh_node as MeshInstance3D
         if mesh_instance.mesh != null:
             _flash_meshes.append(mesh_instance)
-    var players := get_tree().get_nodes_in_group("player")
-    if not players.is_empty():
-        _target = players[0] as Node3D
     var animators := _model_root.find_children("*", "AnimationPlayer", true, false)
     if not animators.is_empty():
         _animation_player = animators[0] as AnimationPlayer
@@ -67,6 +64,23 @@ func _ready() -> void:
         elif _animation_player.has_animation("Glide"):
             _animation_player.play("Glide")
     position = flight_center + Vector3(flight_radius, flight_altitude, 0.0)
+    _refresh_player_target()
+
+func _refresh_player_target() -> void:
+    # A scene can contain temporary or companion player nodes. Select the
+    # nearest valid player rather than whichever node happened to enter the
+    # group first; this also makes target acquisition stable after respawns.
+    var nearest: Node3D = null
+    var nearest_distance := INF
+    for candidate in get_tree().get_nodes_in_group("player"):
+        if not is_instance_valid(candidate) or not candidate is Node3D:
+            continue
+        var player := candidate as Node3D
+        var distance := global_position.distance_squared_to(player.global_position)
+        if distance < nearest_distance:
+            nearest = player
+            nearest_distance = distance
+    _target = nearest
 
 func _process(delta: float) -> void:
     if not is_instance_valid(_model_root):
@@ -80,9 +94,7 @@ func _process(delta: float) -> void:
     _call_timer -= delta
     _swoop_cooldown -= delta
     if not is_instance_valid(_target):
-        var players := get_tree().get_nodes_in_group("player")
-        if not players.is_empty():
-            _target = players[0] as Node3D
+        _refresh_player_target()
     _update_alert_state(delta)
     var desired := flight_center + Vector3(cos(_phase) * flight_radius, flight_altitude + sin(_phase * 1.7) * 1.4, sin(_phase) * flight_radius)
     if _swoop_timer > 0.0 and is_instance_valid(_target):
