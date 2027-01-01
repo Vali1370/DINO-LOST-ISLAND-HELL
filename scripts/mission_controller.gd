@@ -71,6 +71,8 @@ func _spawn_companions() -> void:
         companion.set("follow_offset", member["offset"])
         companion.position = player.position + member["position"]
         add_child(companion)
+        if is_instance_valid(hud) and hud.has_method("register_companion"):
+            hud.register_companion(companion)
 
 
 func _stage_title() -> String:
