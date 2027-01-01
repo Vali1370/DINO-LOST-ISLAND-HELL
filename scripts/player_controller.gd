@@ -12,7 +12,10 @@ signal died
 @export var touch_sensitivity: float = 0.003
 @export var jump_velocity: float = 4.8
 @export var jump_buffer_duration: float = 0.22
-@export var max_health: float = 100.0
+@export var max_health: float = 200.0
+@export var health_regen_delay: float = 3.5
+@export var health_regen_per_second: float = 7.5
+var _health_regen_timer: float = 0.0
 const WEAPON_ORDER := ["rifle", "shotgun", "smg", "bazooka"]
 const WEAPON_DATA := {
     "rifle": {"label_en":"ASSAULT RIFLE", "label_fa":"تفنگ تهاجمی", "damage":38.0, "range":85.0, "magazine":30, "reserve":180, "reload":1.45, "interval":0.115, "pellets":1, "spread":0.0, "explosion":0.0},
@@ -643,6 +646,12 @@ func _update_ladder_traversal(delta: float) -> void:
         _ladder_completed = Callable()
 
 func _process(delta: float) -> void:
+    if health > 0.0 and health < max_health:
+        if _health_regen_timer > 0.0:
+            _health_regen_timer = maxf(_health_regen_timer - delta, 0.0)
+        else:
+            health = minf(health + health_regen_per_second * delta, max_health)
+            health_changed.emit(health, max_health)
     _camera_occlusion_timer -= delta
     if _camera_occlusion_timer <= 0.0:
         _camera_occlusion_timer = 0.05
@@ -690,7 +699,10 @@ func _update_camera_occlusion() -> void:
             _camera_occluded_meshes.append(visual)
 
 func take_damage(amount: float) -> void:
+    if health <= 0.0 or amount <= 0.0:
+        return
     health = clampf(health - amount, 0.0, max_health)
+    _health_regen_timer = health_regen_delay
     health_changed.emit(health, max_health)
     if health <= 0.0:
         set_physics_process(false)
