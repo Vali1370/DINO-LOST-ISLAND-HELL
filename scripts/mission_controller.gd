@@ -94,7 +94,7 @@ func _expand_island_dinosaur_roster(roster: Array[Dictionary]) -> void:
         Vector3(-78, 0, 112), Vector3(82, 0, 118),
         Vector3(-145, 0, -18), Vector3(142, 0, -28)
     ]
-    var habitat_count := [2, 4, 8][quality]
+    var habitat_count: int = [2, 4, 8][quality]
     var rng := RandomNumberGenerator.new()
     rng.randomize()
     for index in range(habitat_count):
