@@ -578,12 +578,12 @@ func _create_research_facility() -> void:
     var access_asset := kit_root + "Props/Prop_AccessPoint.fbx"
     for side in [-1.0, 1.0]:
         var x: float = float(side) * 5.6
-        _add_imported_lab_model(building, computer_asset, "CentralLabWorkstation_%s" % ("West" if side < 0.0 else "East"), Vector3(x, 0.0, -2.7), 1.15)
-        _add_imported_lab_model(building, access_asset, "CentralLabAccessTerminal_%s" % ("West" if side < 0.0 else "East"), Vector3(x, 0.0, -5.3), 0.9)
+        _add_imported_lab_model(building, computer_asset, "CentralLabWorkstation_%s" % ("West" if side < 0.0 else "East"), Vector3(x, 0.0, -2.7), 1.15, true)
+        _add_imported_lab_model(building, access_asset, "CentralLabAccessTerminal_%s" % ("West" if side < 0.0 else "East"), Vector3(x, 0.0, -5.3), 0.9, true)
 
-    _add_imported_lab_model(building, computer_asset, "CentralResearchConsole", Vector3(0.0, 0.0, -4.2), 1.35)
-    _add_imported_lab_model(building, access_asset, "SpecimenControlTerminalA", Vector3(-3.5, 0.0, 2.6), 1.0)
-    _add_imported_lab_model(building, access_asset, "SpecimenControlTerminalB", Vector3(3.5, 0.0, 2.6), 1.0)
+    _add_imported_lab_model(building, computer_asset, "CentralResearchConsole", Vector3(0.0, 0.0, -4.2), 1.35, true)
+    _add_imported_lab_model(building, access_asset, "SpecimenControlTerminalA", Vector3(-3.5, 0.0, 2.6), 1.0, true)
+    _add_imported_lab_model(building, access_asset, "SpecimenControlTerminalB", Vector3(3.5, 0.0, 2.6), 1.0, true)
 
     var hazard_bar := _add_box(building, "EntranceHazardStripe", Vector3(5.6, 0.13, 0.12), Vector3(0.0, 0.52, 7.35), hazard)
     hazard_bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -640,7 +640,7 @@ func _create_research_facility() -> void:
     building.add_child(light)
 
 
-func _add_imported_lab_model(building: Node3D, resource_path: String, node_name: String, local_position: Vector3, uniform_scale: float) -> Node3D:
+func _add_imported_lab_model(building: Node3D, resource_path: String, node_name: String, local_position: Vector3, uniform_scale: float, with_collision: bool = false) -> Node3D:
     if not ResourceLoader.exists(resource_path):
         push_warning("Laboratory interior asset is not present yet: " + resource_path)
         return null
@@ -665,6 +665,31 @@ func _add_imported_lab_model(building: Node3D, resource_path: String, node_name:
         push_warning("Laboratory interior has no usable geometry: " + resource_path)
     else:
         print("LAB INTERIOR MODEL IMPORTED: %s | meshes=%d | scale=%.2f" % [resource_path, valid_meshes, uniform_scale])
+        if with_collision:
+            var combined_bounds := AABB()
+            var has_bounds := false
+            for mesh_node in mesh_nodes:
+                var mesh_instance := mesh_node as MeshInstance3D
+                if mesh_instance.mesh == null:
+                    continue
+                var world_bounds: AABB = mesh_instance.global_transform * mesh_instance.get_aabb()
+                if has_bounds:
+                    combined_bounds = combined_bounds.merge(world_bounds)
+                else:
+                    combined_bounds = world_bounds
+                    has_bounds = true
+            if has_bounds:
+                var solid_body := StaticBody3D.new()
+                solid_body.name = node_name + "Collider"
+                solid_body.collision_layer = 1
+                solid_body.collision_mask = 1
+                solid_body.global_position = combined_bounds.position + combined_bounds.size * 0.5
+                var solid_shape := CollisionShape3D.new()
+                var box_shape := BoxShape3D.new()
+                box_shape.size = Vector3(maxf(combined_bounds.size.x, 0.35), maxf(combined_bounds.size.y, 0.35), maxf(combined_bounds.size.z, 0.35)) * 0.92
+                solid_shape.shape = box_shape
+                solid_body.add_child(solid_shape)
+                building.add_child(solid_body)
     return instance
 
 
@@ -860,9 +885,9 @@ func _create_underground_lab(building: Node3D, concrete: Material, dark_concrete
     var access_asset := kit_root + "Props/Prop_AccessPoint.fbx"
     for side in [-1.0, 1.0]:
         var x: float = float(side) * 6.3
-        _add_imported_lab_model(lab, computer_asset, "UndergroundServerConsole_%s" % ("West" if side < 0.0 else "East"), Vector3(x, 0.0, -5.8), 1.25)
-        _add_imported_lab_model(lab, access_asset, "UndergroundSpecimenTerminal_%s" % ("West" if side < 0.0 else "East"), Vector3(x, 0.0, 5.4), 1.0)
-    _add_imported_lab_model(lab, computer_asset, "UndergroundResearchWorkstation", Vector3(0.0, 0.0, -4.8), 1.5)
+        _add_imported_lab_model(lab, computer_asset, "UndergroundServerConsole_%s" % ("West" if side < 0.0 else "East"), Vector3(x, 0.0, -5.8), 1.25, true)
+        _add_imported_lab_model(lab, access_asset, "UndergroundSpecimenTerminal_%s" % ("West" if side < 0.0 else "East"), Vector3(x, 0.0, 5.4), 1.0, true)
+    _add_imported_lab_model(lab, computer_asset, "UndergroundResearchWorkstation", Vector3(0.0, 0.0, -4.8), 1.5, true)
     _add_box(lab, "HazardWarningPanel", Vector3(4.6, 0.72, 0.16), Vector3(0.0, 4.0, -8.68), hazard)
 
     # Give the underground chamber a stronger research-facility identity:
