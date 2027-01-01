@@ -19,7 +19,7 @@ var _steering_angle: float = 0.0
 var _exit_key_requested: bool = false
 
 func _unhandled_key_input(event: InputEvent) -> void:
-    if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E:
+    if _driver != null and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E:
         _exit_key_requested = true
 
 func _ready() -> void:
