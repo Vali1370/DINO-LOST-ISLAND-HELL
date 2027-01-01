@@ -43,8 +43,8 @@ func _ready() -> void:
         stage_index = clampi(int(stage_value), 1, 6)
     # Each sector gets a deterministic but different vegetation layout and density.
     _rng.seed = 2004 + stage_index * 7919
-    tree_count = clampi(210 - stage_index * 6, 174, 230)
-    undergrowth_count = clampi(132 - stage_index * 3, 108, 150)
+    tree_count = clampi(148 - stage_index * 4, 124, 148)
+    undergrowth_count = clampi(62 - stage_index * 2, 50, 62)
     area_radius = 154.0 + float(stage_index) * 6.0
     minimum_spacing = 3.35 + float(stage_index) * 0.14
     match stage_index:
@@ -335,7 +335,11 @@ func _create_forest() -> void:
         leaf_mesh.height = 0.035
         litter.mesh = leaf_mesh
         litter.material_override = dead_leaf if index % 3 else moss
-        litter.position = Vector3(_rng.randf_range(-area_radius, area_radius), 0.025, _rng.randf_range(-area_radius, area_radius))
+        var litter_point := Vector2(_rng.randf_range(-area_radius, area_radius), _rng.randf_range(-area_radius, area_radius))
+        if _is_landmark_clear_zone(litter_point):
+            litter.free()
+            continue
+        litter.position = Vector3(litter_point.x, 0.025, litter_point.y)
         litter.rotation.y = _rng.randf_range(0.0, TAU)
         litter.scale = Vector3(_rng.randf_range(1.0, 2.5), 1.0, _rng.randf_range(0.6, 1.4))
         add_child(litter)
@@ -563,7 +567,9 @@ func _is_landmark_clear_zone(point: Vector2) -> bool:
                 return true
         3:
             # The research campus spans three wings and a large central atrium.
-            if absf(point.x) < 35.0 and point.y > -33.0 and point.y < 13.0:
+            # The full laboratory footprint (central hall, both side wings and rear wing)
+            # must stay clear of all procedural trees, rocks and undergrowth.
+            if absf(point.x) < 43.0 and point.y > -66.0 and point.y < -10.0:
                 return true
         4:
             # Keep the swamp pools, pump station and dead cypress row walkable.
